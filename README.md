@@ -1,73 +1,146 @@
-# React + TypeScript + Vite
+# GYMRe - 极简主义健身追踪器 (Minimalist Fitness Tracker)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**GYMRe** 是一款基于 React 和 Capacitor 构建的移动优先（Mobile-First）健身记录应用。它专为 Android 平台设计，旨在提供极简、无干扰的训练记录体验，同时具备强大的计划管理和数据统计功能。
 
-Currently, two official plugins are available:
+> **核心理念：** 数据本地存储，隐私安全，无广告，启动即用。
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+---
 
-## React Compiler
+## ✨ 核心功能 (Key Features)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### 1. 📅 智能周计划 (Weekly Planning)
+*   **灵活排程**：支持周一至周日的独立计划设定。
+*   **目标设定**：可为每一天设定目标肌群（如“胸部”、“背部”）。
+*   **动作编排**：从动作库中选择动作，并预设目标组数、次数和负荷。
+*   **可视化概览**：在计划首页直观查看一周的训练安排和休息日。
 
-## Expanding the ESLint configuration
+### 2. ⏱️ 沉浸式训练记录 (Immersive Workout)
+*   **今日看板**：自动加载当天的训练计划，一键开始训练。
+*   **实时交互**：
+    *   支持按组记录（Reps/Load）。
+    *   **计时器**：自动计算训练总时长。
+    *   **打卡机制**：每组完成后点击打卡，会有视觉反馈。
+    *   **折叠/展开**：手风琴式 UI，聚焦当前进行的动作。
+*   **休息日模式**：自动识别无计划的日期，提供休息建议。
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### 3. 📊 数据可视化 (Statistics)
+*   **多维度统计**：支持按 **周 / 月 / 季度 / 年** 查看数据。
+*   **核心指标**：
+    *   🔥 **热量消耗 (Calories)**：基于 MET 值和用户体重估算。
+    *   ⏱️ **训练时长 (Duration)**。
+    *   🏋️ **训练容量 (Volume)**：总组数与总次数。
+*   **图表分析**：
+    *   **趋势图**：使用 Recharts 绘制的动态柱状图，展示训练频率和强度变化。
+    *   **部位分布**：饼图展示各肌群的训练占比，帮助发现训练平衡性。
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+### 4. ⚙️ 个性化设置 (Settings)
+*   **用户档案**：管理身高、体重、性别等基础数据（用于热量计算）。
+*   **动作库管理**：
+    *   内置常用训练动作。
+    *   **自定义动作**：支持用户添加新的动作，并设定 MET 值和肌群分类。
+    *   **搜索与筛选**：快速查找特定部位的动作。
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+---
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## 🛠️ 技术栈 (Tech Stack)
+
+本项目采用现代前端技术栈构建，确保高性能和良好的开发体验：
+
+*   **核心框架**: [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
+*   **构建工具**: [Vite](https://vitejs.dev/)
+*   **样式库**: [Tailwind CSS v4](https://tailwindcss.com/)
+*   **状态管理**: [Zustand](https://github.com/pmndrs/zustand) (配合 Persist 中间件实现本地持久化)
+*   **移动端运行时**: [Capacitor](https://capacitorjs.com/) (Android)
+*   **图表库**: [Recharts](https://recharts.org/)
+*   **图标库**: [Lucide React](https://lucide.dev/)
+*   **日期处理**: [date-fns](https://date-fns.org/)
+
+---
+
+## 📂 项目结构 (Project Structure)
+
+```bash
+src/
+├── components/   # 公共组件 (Layout, BottomNav)
+├── data/         # 静态数据 (默认动作库 exercises.ts)
+├── pages/        # 页面视图
+│   ├── Home.tsx      # 首页 (训练记录核心逻辑)
+│   ├── Plan.tsx      # 计划页 (周计划管理)
+│   ├── Stats.tsx     # 统计页 (图表分析)
+│   ├── Settings.tsx  # 设置页 (用户与动作库)
+│   └── Welcome.tsx   # 首次进入的欢迎页
+├── store/        # 全局状态管理
+│   └── useAppStore.ts # Zustand Store (包含所有业务逻辑)
+├── types/        # TypeScript 类型定义
+└── App.tsx       # 路由配置
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+---
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## 🚀 快速开始 (Getting Started)
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### 1. 环境准备
+确保你的电脑已安装：
+*   Node.js (v18+)
+*   npm 或 yarn
+*   Android Studio (如果需要编译 APK)
+
+### 2. 安装依赖
+```bash
+npm install
 ```
+
+### 3. 启动开发服务器
+```bash
+npm run dev
+```
+浏览器访问 `http://localhost:5173` 即可预览 Web 版本。
+
+---
+
+## 📱 构建 Android 版本 (Build for Android)
+
+GYMRe 使用 Capacitor 将 Web 应用打包为 Android 应用。
+
+### 1. 构建 Web 资源
+首先生成生产环境的静态文件：
+```bash
+npm run build
+```
+
+### 2. 同步到 Android 项目
+将构建产物同步到 `android/` 目录：
+```bash
+npx cap sync
+```
+
+### 3. 编译 APK
+*   **方法 A (使用 Android Studio)**:
+    打开 Android Studio：
+    ```bash
+    npx cap open android
+    ```
+    连接设备或模拟器，点击 **Run** 按钮。
+
+*   **方法 B (命令行)**:
+    确保已配置 `JAVA_HOME` 和 `ANDROID_SDK_ROOT`。
+
+---
+
+## 💾 数据存储说明
+本项目目前是一个 **纯本地 (Local-First)** 应用。
+*   所有数据（用户、计划、记录）均存储在设备的 `localStorage` 中。
+*   **优点**：无需联网，保护隐私，响应速度极快。
+*   **注意**：卸载应用或清除应用数据会导致记录丢失（未来计划添加导出/备份功能）。
+
+---
+
+## 📝 待办计划 (To-Do)
+- [ ] **数据导出/导入** (JSON 备份)
+- [ ] **触感反馈** (Haptics)
+- [ ] **深色模式** (Dark Mode)
+- [ ] **多语言支持** (i18n)
+
+---
+
+**License**: MIT
