@@ -2,10 +2,108 @@ import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { format, differenceInSeconds } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
-import { Check, Save, Dumbbell, Play, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, Save, Dumbbell, Play, ChevronDown, ChevronUp, Flame, Armchair } from 'lucide-react';
 import type { WorkoutRecord, WorkoutSet, PlannedExercise } from '../types';
+import { WARMUP_ROUTINE, COOLDOWN_ROUTINE, type RoutineItem } from '../data/routines';
 import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
+
+const RoutineSection: React.FC<{
+  title: string;
+  icon: React.ReactNode;
+  data: RoutineItem[];
+  colorTheme: 'orange' | 'indigo';
+  isExpanded: boolean;
+  onToggle: () => void;
+  completedItems: string[];
+  onItemToggle: (id: string) => void;
+  isActive: boolean;
+}> = ({ title, icon, data, colorTheme, isExpanded, onToggle, completedItems, onItemToggle, isActive }) => {
+  const progress = Math.round((completedItems.length / data.length) * 100);
+
+  // Theme styles
+  const styles = {
+    orange: {
+      bg: 'bg-orange-50',
+      border: 'border-orange-100',
+      text: 'text-orange-600',
+      fill: 'bg-orange-500',
+      headerHover: 'hover:bg-orange-100',
+      iconBg: 'bg-orange-100',
+    },
+    indigo: {
+      bg: 'bg-indigo-50',
+      border: 'border-indigo-100',
+      text: 'text-indigo-600',
+      fill: 'bg-indigo-500',
+      headerHover: 'hover:bg-indigo-100',
+      iconBg: 'bg-indigo-100',
+    }
+  }[colorTheme];
+
+  return (
+    <div className={clsx("rounded-2xl border transition-all overflow-hidden", styles.bg, styles.border, !isActive && "opacity-60 pointer-events-none grayscale")}>
+      <button 
+        onClick={onToggle}
+        className={clsx("w-full px-4 py-3 flex items-center justify-between transition-colors", styles.headerHover)}
+      >
+        <div className="flex items-center gap-3">
+          <div className={clsx("p-2 rounded-lg", styles.iconBg, styles.text)}>
+            {icon}
+          </div>
+          <div className="text-left">
+            <h3 className={clsx("font-bold text-slate-800")}>{title}</h3>
+            <div className="flex items-center gap-2 mt-0.5">
+              <div className="w-16 h-1.5 bg-white rounded-full overflow-hidden">
+                <div 
+                  className={clsx("h-full transition-all duration-500", styles.fill)} 
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+              <p className="text-[10px] text-slate-500 font-medium">{progress}%</p>
+            </div>
+          </div>
+        </div>
+        <div className="text-slate-400">
+          {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+        </div>
+      </button>
+
+      {isExpanded && (
+        <div className="px-4 pb-4 pt-1 space-y-2 animate-in slide-in-from-top-2 duration-200">
+          {data.map((item) => {
+            const isDone = completedItems.includes(item.id);
+            return (
+              <div 
+                key={item.id} 
+                onClick={() => onItemToggle(item.id)}
+                className="flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-100 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
+              >
+                <div className={clsx(
+                  "w-5 h-5 rounded border flex items-center justify-center transition-colors shrink-0",
+                  isDone ? styles.fill + " border-transparent text-white" : "border-slate-300 bg-slate-50"
+                )}>
+                  {isDone && <Check size={12} strokeWidth={3} />}
+                </div>
+                <div>
+                  <div className="flex justify-between items-center w-full">
+                     <p className={clsx("font-bold text-sm", isDone ? "text-slate-400 line-through" : "text-slate-700")}>
+                       {item.nameZh}
+                     </p>
+                     <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded ml-2 whitespace-nowrap">
+                       {item.durationOrReps}
+                     </span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-0.5 leading-tight">{item.instructions}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -31,6 +129,12 @@ const Home: React.FC = () => {
 
   // Expanded Exercise State (Accordion) - Default all collapsed
   const [expandedExercises, setExpandedExercises] = useState<string[]>([]);
+  
+  // Routine State
+  const [showWarmup, setShowWarmup] = useState(false);
+  const [showCooldown, setShowCooldown] = useState(false);
+  const [completedWarmups, setCompletedWarmups] = useState<string[]>([]);
+  const [completedCooldowns, setCompletedCooldowns] = useState<string[]>([]);
 
   // Initialize Session from Plan
   useEffect(() => {
@@ -104,7 +208,8 @@ const Home: React.FC = () => {
 
   const handleStartWorkout = () => {
     startSession();
-    // Auto expand first exercise?
+    // Auto expand Warmup and first exercise?
+    setShowWarmup(true); 
     if (sessionData.length > 0) {
       setExpandedExercises([sessionData[0].exerciseId]);
     }
@@ -250,9 +355,20 @@ const Home: React.FC = () => {
         </div>
       )}
 
-      {/* Exercises List - Only show details if started, but maybe show list names even if pending? 
-          Let's show the list but disabled/collapsed if not started.
-      */}
+      {/* WARM UP SECTION */}
+      <RoutineSection 
+        title="训练前热身"
+        icon={<Flame size={20} />}
+        data={WARMUP_ROUTINE}
+        colorTheme="orange"
+        isExpanded={showWarmup}
+        onToggle={() => setShowWarmup(!showWarmup)}
+        completedItems={completedWarmups}
+        onItemToggle={(id) => setCompletedWarmups(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
+        isActive={activeSession.isActive}
+      />
+
+      {/* Exercises List */}
       <div className={clsx("space-y-4 transition-opacity duration-500", !activeSession.isActive && "opacity-50 pointer-events-none grayscale")}>
         {sessionData.map((exSession, exIdx) => {
           const exDef = exercises.find((e) => e.id === exSession.exerciseId);
@@ -357,6 +473,19 @@ const Home: React.FC = () => {
           );
         })}
       </div>
+
+      {/* COOL DOWN SECTION */}
+      <RoutineSection 
+        title="训练后拉伸"
+        icon={<Armchair size={20} />}
+        data={COOLDOWN_ROUTINE}
+        colorTheme="indigo"
+        isExpanded={showCooldown}
+        onToggle={() => setShowCooldown(!showCooldown)}
+        completedItems={completedCooldowns}
+        onItemToggle={(id) => setCompletedCooldowns(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
+        isActive={activeSession.isActive}
+      />
 
       {activeSession.isActive && (
         <button
