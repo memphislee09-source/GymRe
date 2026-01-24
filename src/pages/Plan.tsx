@@ -1,8 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { useAppStore } from '../store/useAppStore';
-import type { MuscleGroup, PlannedExercise, Exercise } from '../types';
-import { Plus, Trash2, Save, Dumbbell, ChevronRight, ArrowLeft } from 'lucide-react';
+import type { MuscleGroup, PlannedExercise, Exercise, RoutineItem } from '../types';
+import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
+import { Plus, Trash2, Save, Dumbbell, ChevronRight, ArrowLeft, Flame, Activity, X, ChevronUp, Edit2 } from 'lucide-react';
 import clsx from 'clsx';
+// Removed uuid import as it's not installed
 
 const DAYS = [
   { id: 1, label: '周一' },
@@ -32,6 +34,15 @@ const Plan: React.FC = () => {
   // Editing State
   const [editingMuscles, setEditingMuscles] = useState<MuscleGroup[]>([]);
   const [editingExercises, setEditingExercises] = useState<PlannedExercise[]>([]);
+  const [editingWarmup, setEditingWarmup] = useState<RoutineItem[]>([]);
+  const [editingCooldown, setEditingCooldown] = useState<RoutineItem[]>([]);
+  const [editWarmupExpanded, setEditWarmupExpanded] = useState(false);
+  const [editCooldownExpanded, setEditCooldownExpanded] = useState(false);
+  
+  // Custom Routine Item Input State
+  const [showAddRoutineModal, setShowAddRoutineModal] = useState<'warmup' | 'cooldown' | null>(null);
+  const [newRoutineName, setNewRoutineName] = useState('');
+  const [newRoutineDuration, setNewRoutineDuration] = useState('');
 
   // Get current plan for selected day
   const currentPlan = useMemo(() => 
@@ -43,6 +54,11 @@ const Plan: React.FC = () => {
   const startEditing = () => {
     setEditingMuscles(currentPlan?.muscleGroups || []);
     setEditingExercises(currentPlan?.exercises || []);
+    // Default to standard routines if not present in plan
+    setEditingWarmup(currentPlan?.warmup || [...WARMUP_ROUTINE]);
+    setEditingCooldown(currentPlan?.cooldown || [...COOLDOWN_ROUTINE]);
+    setEditWarmupExpanded(false);
+    setEditCooldownExpanded(false);
     setIsEditing(true);
   };
 
@@ -52,6 +68,8 @@ const Plan: React.FC = () => {
         dayOfWeek: selectedDay,
         muscleGroups: editingMuscles,
         exercises: editingExercises,
+        warmup: editingWarmup,
+        cooldown: editingCooldown,
       });
       setIsEditing(false);
     }
@@ -99,6 +117,39 @@ const Plan: React.FC = () => {
     setEditingExercises(newEx);
   };
 
+  // Routine Management
+  const removeRoutineItem = (type: 'warmup' | 'cooldown', id: string) => {
+    if (type === 'warmup') {
+      setEditingWarmup(editingWarmup.filter(item => item.id !== id));
+    } else {
+      setEditingCooldown(editingCooldown.filter(item => item.id !== id));
+    }
+  };
+
+  const addCustomRoutineItem = () => {
+    if (!newRoutineName || !newRoutineDuration || !showAddRoutineModal) return;
+
+    const newItem: RoutineItem = {
+      id: `custom-${Date.now()}`,
+      nameZh: newRoutineName,
+      nameEn: 'Custom Exercise',
+      target: 'Custom',
+      durationOrReps: newRoutineDuration,
+      isCustom: true
+    };
+
+    if (showAddRoutineModal === 'warmup') {
+      setEditingWarmup([...editingWarmup, newItem]);
+    } else {
+      setEditingCooldown([...editingCooldown, newItem]);
+    }
+
+    // Reset and close
+    setNewRoutineName('');
+    setNewRoutineDuration('');
+    setShowAddRoutineModal(null);
+  };
+
   // VIEW: Weekly Overview
   if (selectedDay === null) {
     return (
@@ -143,17 +194,21 @@ const Plan: React.FC = () => {
 
   // VIEW: Detail / Edit for Selected Day
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] bg-slate-50">
-      <div className="bg-white px-4 py-3 flex items-center gap-2 border-b border-slate-100">
-         <button onClick={handleBackToOverview} className="p-1 -ml-1 text-slate-600">
-           <ArrowLeft size={24} />
-         </button>
-         <h1 className="text-lg font-bold">{DAYS.find(d => d.id === selectedDay)?.label}计划</h1>
+    <div className="flex flex-col h-[calc(100vh-4rem)] bg-slate-50 relative">
+      {/* Top Bar */}
+      <div className="bg-white px-4 py-3 flex items-center justify-between border-b border-slate-100">
+         <div className="flex items-center gap-2">
+           <button onClick={handleBackToOverview} className="p-1 -ml-1 text-slate-600">
+             <ArrowLeft size={24} />
+           </button>
+           <h1 className="text-lg font-bold">{DAYS.find(d => d.id === selectedDay)?.label}计划</h1>
+         </div>
+         {/* Removed the top right button as requested */}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 pb-24">
+      <div className="flex-1 overflow-y-auto p-4 pb-32">
         {!isEditing ? (
-          // VIEW MODE
+          // === VIEW MODE ===
           <div className="space-y-6">
             <div className="flex justify-between items-end">
               <div>
@@ -161,46 +216,97 @@ const Plan: React.FC = () => {
                   {currentPlan ? `目标: ${currentPlan.muscleGroups.map((m) => MUSCLE_GROUPS.find((mg) => mg.value === m)?.label).join(', ')}` : '未制定计划'}
                 </p>
               </div>
-              <button
-                onClick={startEditing}
-                className="px-4 py-2 bg-sky-100 text-sky-700 rounded-lg font-bold text-sm hover:bg-sky-200 transition-colors"
-              >
-                {currentPlan ? '修改计划' : '制定计划'}
-              </button>
             </div>
 
             {currentPlan?.exercises.length ? (
-              <div className="grid gap-3">
-                {currentPlan.exercises.map((planItem, idx) => {
-                  const exDef = exercises.find((e) => e.id === planItem.exerciseId);
-                  return (
-                    <div key={idx} className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-slate-100 rounded-lg text-slate-500">
-                          <Dumbbell size={20} />
-                        </div>
-                        <div>
-                          <h3 className="font-bold text-slate-900">{exDef?.nameZh || '未知动作'}</h3>
-                          <p className="text-xs text-slate-500">
-                            {planItem.targetSets}组 × {planItem.targetReps}次 {planItem.targetLoad > 0 && `@ ${planItem.targetLoad}kg`}
-                          </p>
-                        </div>
+              <>
+                {/* 1. Warm-up Section (Read-only) */}
+                <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                  <div className="flex items-center gap-2 mb-3 text-orange-500 font-bold">
+                    <Flame size={18} />
+                    <h3>热身 ({currentPlan.warmup?.length || 0})</h3>
+                  </div>
+                  <div className="space-y-2">
+                    {(currentPlan.warmup || []).map(item => (
+                      <div key={item.id} className="text-sm text-slate-600 flex justify-between">
+                        <span>{item.nameZh}</span>
+                        <span className="text-slate-400">{item.durationOrReps}</span>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center py-12 text-slate-400">
-                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
-                  <Plus size={32} />
+                    ))}
+                    {(!currentPlan.warmup || currentPlan.warmup.length === 0) && (
+                      <p className="text-xs text-slate-400">无热身安排</p>
+                    )}
+                  </div>
                 </div>
-                <p>点击上方按钮开始制定计划</p>
+
+                {/* 2. Main Workout Section (Read-only) */}
+                <div className="space-y-3">
+                   <h3 className="font-bold text-slate-800 flex items-center gap-2">
+                     <Dumbbell size={18} className="text-sky-500"/> 
+                     训练内容
+                   </h3>
+                   {currentPlan.exercises.map((planItem, idx) => {
+                     const exDef = exercises.find((e) => e.id === planItem.exerciseId);
+                     return (
+                       <div key={idx} className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+                         <div className="flex items-center gap-3">
+                           <div>
+                             <h3 className="font-bold text-slate-900">{exDef?.nameZh || '未知动作'}</h3>
+                             <p className="text-xs text-slate-500">
+                               {planItem.targetSets}组 × {planItem.targetReps}次 {planItem.targetLoad > 0 && `@ ${planItem.targetLoad}kg`}
+                             </p>
+                           </div>
+                         </div>
+                       </div>
+                     );
+                   })}
+                </div>
+
+                {/* 3. Cool-down Section (Read-only) */}
+                <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                  <div className="flex items-center gap-2 mb-3 text-indigo-500 font-bold">
+                    <Activity size={18} />
+                    <h3>拉伸 ({currentPlan.cooldown?.length || 0})</h3>
+                  </div>
+                  <div className="space-y-2">
+                    {(currentPlan.cooldown || []).map(item => (
+                      <div key={item.id} className="text-sm text-slate-600 flex justify-between">
+                        <span>{item.nameZh}</span>
+                        <span className="text-slate-400">{item.durationOrReps}</span>
+                      </div>
+                    ))}
+                     {(!currentPlan.cooldown || currentPlan.cooldown.length === 0) && (
+                      <p className="text-xs text-slate-400">无拉伸安排</p>
+                    )}
+                  </div>
+                </div>
+                
+                {/* Floating Edit Button for existing plan */}
+                <div className="flex justify-center mt-8">
+                  <button 
+                    onClick={startEditing}
+                    className="flex items-center gap-2 px-6 py-3 bg-sky-100 text-sky-700 rounded-full font-bold shadow-sm hover:bg-sky-200 transition-colors"
+                  >
+                     修改计划
+                  </button>
+                </div>
+              </>
+            ) : (
+              // Empty State - Click to create
+              <div 
+                onClick={startEditing}
+                className="flex flex-col items-center justify-center py-20 text-slate-400 cursor-pointer hover:bg-slate-100 rounded-2xl transition-colors border-2 border-dashed border-slate-200"
+              >
+                <div className="w-20 h-20 bg-sky-50 rounded-full flex items-center justify-center mb-4 text-sky-500">
+                  <Plus size={40} />
+                </div>
+                <p className="font-bold text-lg text-slate-600">点击制定计划</p>
+                <p className="text-sm">包含热身、训练和拉伸</p>
               </div>
             )}
           </div>
         ) : (
-          // EDIT MODE
+          // === EDIT MODE ===
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
             <div className="flex justify-between items-center">
               <h2 className="text-xl font-bold">编辑计划</h2>
@@ -223,7 +329,7 @@ const Plan: React.FC = () => {
 
             {/* Step 1: Muscle Groups */}
             <div className="bg-white p-4 rounded-xl shadow-sm space-y-3">
-              <label className="text-sm font-bold text-slate-700">1. 选择训练部位</label>
+              <label className="text-sm font-bold text-slate-700 block">1. 选择训练部位</label>
               <div className="flex flex-wrap gap-2">
                 {MUSCLE_GROUPS.map((group) => (
                   <button
@@ -248,9 +354,54 @@ const Plan: React.FC = () => {
               </div>
             </div>
 
-            {/* Step 2: Exercises List */}
+            {/* Step 2: Warm-up */}
+            <div className="bg-white p-4 rounded-xl shadow-sm space-y-3">
+               <div className="flex justify-between items-center">
+                 <div className="flex items-center gap-2">
+                   <label className="text-sm font-bold text-orange-600 flex items-center gap-1">
+                     <Flame size={14} /> 2. 热身环节
+                   </label>
+                   {!editWarmupExpanded && (
+                     <span className="text-xs text-slate-400">({editingWarmup.length}个动作)</span>
+                   )}
+                 </div>
+                 <button 
+                   onClick={() => setEditWarmupExpanded(!editWarmupExpanded)}
+                   className="text-xs text-slate-500 font-medium flex items-center gap-1 bg-slate-100 px-2 py-1 rounded hover:bg-slate-200 transition-colors"
+                 >
+                   {editWarmupExpanded ? <ChevronUp size={14} /> : <Edit2 size={12} />}
+                   {editWarmupExpanded ? '收起' : '编辑'}
+                 </button>
+               </div>
+               
+               {editWarmupExpanded && (
+                 <div className="space-y-2 animate-in slide-in-from-top-2 duration-200">
+                   {editingWarmup.map((item) => (
+                     <div key={item.id} className="flex justify-between items-center p-2 bg-slate-50 rounded-lg border border-slate-100">
+                       <div>
+                         <div className="text-sm font-medium text-slate-800">{item.nameZh}</div>
+                         <div className="text-xs text-slate-400">{item.durationOrReps}</div>
+                       </div>
+                       <button onClick={() => removeRoutineItem('warmup', item.id)} className="text-slate-400 hover:text-red-500">
+                         <Trash2 size={16} />
+                       </button>
+                     </div>
+                   ))}
+                   {editingWarmup.length === 0 && <p className="text-xs text-slate-400 text-center py-2">暂无热身动作</p>}
+                   
+                   <button 
+                     onClick={() => setShowAddRoutineModal('warmup')}
+                     className="w-full py-2 text-xs text-sky-600 font-bold border border-dashed border-sky-300 rounded-lg hover:bg-sky-50 transition-colors mt-2"
+                   >
+                     + 添加热身动作
+                   </button>
+                 </div>
+               )}
+            </div>
+
+            {/* Step 3: Exercises List */}
             <div className="space-y-3">
-              <label className="text-sm font-bold text-slate-700">2. 安排动作</label>
+              <label className="text-sm font-bold text-slate-700 block">3. 训练动作</label>
               
               {editingExercises.map((planItem, index) => {
                  const exDef = exercises.find((e) => e.id === planItem.exerciseId);
@@ -316,9 +467,96 @@ const Plan: React.FC = () => {
                 </div>
               )}
             </div>
+
+            {/* Step 4: Cool-down */}
+            <div className="bg-white p-4 rounded-xl shadow-sm space-y-3">
+               <div className="flex justify-between items-center">
+                 <div className="flex items-center gap-2">
+                   <label className="text-sm font-bold text-indigo-600 flex items-center gap-1">
+                     <Activity size={14} /> 4. 拉伸/放松
+                   </label>
+                   {!editCooldownExpanded && (
+                     <span className="text-xs text-slate-400">({editingCooldown.length}个动作)</span>
+                   )}
+                 </div>
+                 <button 
+                   onClick={() => setEditCooldownExpanded(!editCooldownExpanded)}
+                   className="text-xs text-slate-500 font-medium flex items-center gap-1 bg-slate-100 px-2 py-1 rounded hover:bg-slate-200 transition-colors"
+                 >
+                   {editCooldownExpanded ? <ChevronUp size={14} /> : <Edit2 size={12} />}
+                   {editCooldownExpanded ? '收起' : '编辑'}
+                 </button>
+               </div>
+               
+               {editCooldownExpanded && (
+                 <div className="space-y-2 animate-in slide-in-from-top-2 duration-200">
+                   {editingCooldown.map((item) => (
+                     <div key={item.id} className="flex justify-between items-center p-2 bg-slate-50 rounded-lg border border-slate-100">
+                       <div>
+                         <div className="text-sm font-medium text-slate-800">{item.nameZh}</div>
+                         <div className="text-xs text-slate-400">{item.durationOrReps}</div>
+                       </div>
+                       <button onClick={() => removeRoutineItem('cooldown', item.id)} className="text-slate-400 hover:text-red-500">
+                         <Trash2 size={16} />
+                       </button>
+                     </div>
+                   ))}
+                   {editingCooldown.length === 0 && <p className="text-xs text-slate-400 text-center py-2">暂无拉伸动作</p>}
+                   
+                   <button 
+                     onClick={() => setShowAddRoutineModal('cooldown')}
+                     className="w-full py-2 text-xs text-sky-600 font-bold border border-dashed border-sky-300 rounded-lg hover:bg-sky-50 transition-colors mt-2"
+                   >
+                     + 添加拉伸动作
+                   </button>
+                 </div>
+               )}
+            </div>
           </div>
         )}
       </div>
+
+      {/* Add Custom Routine Modal Overlay */}
+      {showAddRoutineModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-xs rounded-xl p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-bold">添加{showAddRoutineModal === 'warmup' ? '热身' : '拉伸'}动作</h3>
+              <button onClick={() => setShowAddRoutineModal(null)} className="text-slate-400">
+                <X size={20} />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-bold text-slate-500 block mb-1">动作名称</label>
+                <input 
+                  autoFocus
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none"
+                  placeholder="例如: 慢跑"
+                  value={newRoutineName}
+                  onChange={(e) => setNewRoutineName(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-500 block mb-1">时长/次数</label>
+                <input 
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none"
+                  placeholder="例如: 5分钟"
+                  value={newRoutineDuration}
+                  onChange={(e) => setNewRoutineDuration(e.target.value)}
+                />
+              </div>
+              <button 
+                onClick={addCustomRoutineItem}
+                disabled={!newRoutineName || !newRoutineDuration}
+                className="w-full bg-sky-500 text-white py-2 rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+              >
+                确认添加
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

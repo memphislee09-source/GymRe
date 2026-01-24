@@ -1,5 +1,15 @@
 export type MuscleGroup = 'chest' | 'back' | 'legs' | 'shoulders' | 'arms' | 'core' | 'cardio' | 'other';
 
+export interface RoutineItem {
+  id: string;
+  nameZh: string;
+  nameEn: string;
+  target: string;
+  durationOrReps: string; // e.g., "30秒" or "15次"
+  instructions?: string;
+  isCustom?: boolean; // Added to distinguish user added items
+}
+
 export interface User {
   name: string;
   birthDate: string; // ISO date string
@@ -39,6 +49,8 @@ export interface DailyPlan {
   dayOfWeek: number; // 1-7 (Mon-Sun)
   muscleGroups: MuscleGroup[];
   exercises: PlannedExercise[];
+  warmup?: RoutineItem[];
+  cooldown?: RoutineItem[];
 }
 
 export interface WorkoutRecord {

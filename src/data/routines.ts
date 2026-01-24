@@ -1,12 +1,4 @@
-
-export interface RoutineItem {
-  id: string;
-  nameZh: string;
-  nameEn: string;
-  target: string;
-  durationOrReps: string; // e.g., "30秒" or "15次"
-  instructions?: string;
-}
+import type { RoutineItem } from '../types';
 
 // Data sourced from NASM, ACSM, Mayo Clinic
 export const WARMUP_ROUTINE: RoutineItem[] = [

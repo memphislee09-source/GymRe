@@ -13,6 +13,8 @@ interface AppState {
   activeSession: {
     isActive: boolean;
     startTime: string | null;
+    stage: 'warmup' | 'workout' | 'cooldown';
+    currentExerciseIndex: number;
   };
 
   setUser: (user: User) => void;
@@ -22,6 +24,8 @@ interface AppState {
   updateRecord: (record: WorkoutRecord) => void;
   
   startSession: () => void;
+  setSessionStage: (stage: 'warmup' | 'workout' | 'cooldown') => void;
+  setSessionExerciseIndex: (index: number) => void;
   endSession: () => void;
   
   resetData: () => void;
@@ -38,6 +42,8 @@ export const useAppStore = create<AppState>()(
       activeSession: {
         isActive: false,
         startTime: null,
+        stage: 'warmup',
+        currentExerciseIndex: 0,
       },
 
       setUser: (user: User) => set({ user }),
@@ -67,14 +73,26 @@ export const useAppStore = create<AppState>()(
       startSession: () => set({
         activeSession: {
           isActive: true,
-          startTime: new Date().toISOString()
+          startTime: new Date().toISOString(),
+          stage: 'warmup',
+          currentExerciseIndex: 0,
         }
       }),
+
+      setSessionStage: (stage) => set((state) => ({
+        activeSession: { ...state.activeSession, stage }
+      })),
+
+      setSessionExerciseIndex: (index) => set((state) => ({
+        activeSession: { ...state.activeSession, currentExerciseIndex: index }
+      })),
 
       endSession: () => set({
         activeSession: {
           isActive: false,
-          startTime: null
+          startTime: null,
+          stage: 'warmup',
+          currentExerciseIndex: 0
         }
       }),
 
@@ -83,7 +101,7 @@ export const useAppStore = create<AppState>()(
         exercises: defaultExercises, 
         plans: [], 
         records: [],
-        activeSession: { isActive: false, startTime: null }
+        activeSession: { isActive: false, startTime: null, stage: 'warmup', currentExerciseIndex: 0 }
       }),
     }),
     {

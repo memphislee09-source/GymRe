@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { format, differenceInSeconds } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
-import { Check, Save, Dumbbell, Play, ChevronDown, ChevronUp, Flame, Armchair } from 'lucide-react';
-import type { WorkoutRecord, WorkoutSet, PlannedExercise } from '../types';
-import { WARMUP_ROUTINE, COOLDOWN_ROUTINE, type RoutineItem } from '../data/routines';
+import { Check, Dumbbell, Play, ChevronDown, ChevronUp, Flame, Armchair, ArrowRight, PartyPopper, Trophy } from 'lucide-react';
+import type { WorkoutRecord, WorkoutSet, PlannedExercise, RoutineItem } from '../types';
+import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
 import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
 
@@ -18,7 +18,8 @@ const RoutineSection: React.FC<{
   completedItems: string[];
   onItemToggle: (id: string) => void;
   isActive: boolean;
-}> = ({ title, icon, data, colorTheme, isExpanded, onToggle, completedItems, onItemToggle, isActive }) => {
+  actionButton?: React.ReactNode;
+}> = ({ title, icon, data, colorTheme, isExpanded, onToggle, completedItems, onItemToggle, isActive, actionButton }) => {
   const progress = Math.round((completedItems.length / data.length) * 100);
 
   // Theme styles
@@ -42,7 +43,7 @@ const RoutineSection: React.FC<{
   }[colorTheme];
 
   return (
-    <div className={clsx("rounded-2xl border transition-all overflow-hidden", styles.bg, styles.border, !isActive && "opacity-60 pointer-events-none grayscale")}>
+    <div className={clsx("rounded-2xl border transition-all overflow-hidden", styles.bg, styles.border)}>
       <button 
         onClick={onToggle}
         className={clsx("w-full px-4 py-3 flex items-center justify-between transition-colors", styles.headerHover)}
@@ -70,7 +71,7 @@ const RoutineSection: React.FC<{
       </button>
 
       {isExpanded && (
-        <div className="px-4 pb-4 pt-1 space-y-2 animate-in slide-in-from-top-2 duration-200">
+        <div className={clsx("px-4 pb-4 pt-1 space-y-2 animate-in slide-in-from-top-2 duration-200", !isActive && "pointer-events-none")}>
           {data.map((item) => {
             const isDone = completedItems.includes(item.id);
             return (
@@ -99,15 +100,63 @@ const RoutineSection: React.FC<{
               </div>
             );
           })}
+          {actionButton && (
+            <div className="pt-2">
+              {actionButton}
+            </div>
+          )}
         </div>
       )}
     </div>
   );
 };
 
+const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: number, calories: number, exercises: number } }> = ({ onClose, stats }) => {
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-sky-500 text-white p-6 animate-in fade-in zoom-in duration-300">
+      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
+        {/* Simple CSS particles/confetti could go here */}
+        <div className="absolute top-1/4 left-1/4 w-4 h-4 bg-yellow-300 rounded-full animate-bounce delay-100 opacity-50"></div>
+        <div className="absolute top-1/3 right-1/4 w-3 h-3 bg-pink-300 rounded-full animate-ping delay-300 opacity-50"></div>
+        <div className="absolute bottom-1/3 left-1/2 w-5 h-5 bg-white rounded-full animate-pulse delay-500 opacity-30"></div>
+      </div>
+      
+      <div className="bg-white/20 p-6 rounded-full mb-6 animate-bounce">
+        <Trophy size={64} className="text-yellow-300 drop-shadow-lg" />
+      </div>
+      
+      <h2 className="text-4xl font-extrabold mb-2 text-center drop-shadow-md">太棒了!</h2>
+      <p className="text-xl opacity-90 mb-8 text-center font-medium">你完成了今天的训练目标!</p>
+      
+      <div className="grid grid-cols-3 gap-4 w-full max-w-sm mb-12">
+        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
+          <p className="text-xs opacity-75 uppercase mb-1">时长</p>
+          <p className="text-xl font-bold">{Math.floor(stats.duration / 60)}<span className="text-xs font-normal ml-1">min</span></p>
+        </div>
+        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
+          <p className="text-xs opacity-75 uppercase mb-1">消耗</p>
+          <p className="text-xl font-bold">{stats.calories}<span className="text-xs font-normal ml-1">cal</span></p>
+        </div>
+        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
+          <p className="text-xs opacity-75 uppercase mb-1">动作</p>
+          <p className="text-xl font-bold">{stats.exercises}<span className="text-xs font-normal ml-1">个</span></p>
+        </div>
+      </div>
+      
+      <button 
+        onClick={onClose}
+        className="w-full max-w-xs py-4 bg-white text-sky-600 rounded-2xl font-bold shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2"
+      >
+        <Check size={20} />
+        完成并退出
+      </button>
+    </div>
+  );
+};
+
 const Home: React.FC = () => {
   const navigate = useNavigate();
-  const { user, plans, records, exercises, addRecord, activeSession, startSession, endSession } = useAppStore();
+  const { user, plans, records, exercises, addRecord, activeSession, startSession, endSession, setSessionStage, setSessionExerciseIndex } = useAppStore();
   
   // Date Logic
   const today = new Date();
@@ -127,20 +176,24 @@ const Home: React.FC = () => {
     sets: WorkoutSet[];
   }[]>([]);
 
-  // Expanded Exercise State (Accordion) - Default all collapsed
+  // Expanded Exercise State (Accordion) - Focus Mode Logic
+  // Instead of allowing arbitrary expansion, we now control this via currentExerciseIndex in "workout" stage
   const [expandedExercises, setExpandedExercises] = useState<string[]>([]);
   
   // Routine State
-  const [showWarmup, setShowWarmup] = useState(false);
-  const [showCooldown, setShowCooldown] = useState(false);
   const [completedWarmups, setCompletedWarmups] = useState<string[]>([]);
   const [completedCooldowns, setCompletedCooldowns] = useState<string[]>([]);
+  
+  // Preview Expansion State (for Idle mode)
+  const [previewWarmupOpen, setPreviewWarmupOpen] = useState(false);
+  const [previewCooldownOpen, setPreviewCooldownOpen] = useState(false);
+  
+  // Celebration State
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [lastWorkoutStats, setLastWorkoutStats] = useState({ duration: 0, calories: 0, exercises: 0 });
 
   // Initialize Session from Plan
   useEffect(() => {
-    // Only init if we have a plan, no record for today, and no local session data yet
-    // If activeSession exists in store (persisted), we should probably respect that? 
-    // For simplicity, we trust the component state for now, but in a real app we'd sync this with store.
     if (plan && !existingRecord && sessionData.length === 0) {
       const initData = plan.exercises.map((p: PlannedExercise) => ({
         exerciseId: p.exerciseId,
@@ -155,14 +208,32 @@ const Home: React.FC = () => {
     }
   }, [plan, existingRecord, sessionData.length]);
 
+  // Sync expanded state with current active exercise index
+  useEffect(() => {
+    if (activeSession.isActive && activeSession.stage === 'workout' && sessionData.length > 0) {
+      const currentIndex = activeSession.currentExerciseIndex;
+      if (sessionData[currentIndex]) {
+        setExpandedExercises([sessionData[currentIndex].exerciseId]);
+      }
+    } else {
+      setExpandedExercises([]);
+    }
+  }, [activeSession.stage, activeSession.currentExerciseIndex, activeSession.isActive, sessionData]);
+
+  // Actions
   const toggleExerciseExpand = (id: string) => {
+    // In strict guided mode, maybe we don't allow manual toggle?
+    // User requirement: "Click expand button to expand check details". 
+    // This implies manual control is still allowed or required.
+    // However, for "step by step", we usually auto-expand.
+    // Let's allow manual toggle but auto-expand current step.
     setExpandedExercises(prev => 
       prev.includes(id) ? prev.filter(e => e !== id) : [...prev, id]
     );
   };
 
   const toggleSetComplete = (exIdx: number, setIdx: number) => {
-    if (!activeSession.isActive) return; // Must start workout first
+    if (!activeSession.isActive) return;
 
     const newData = [...sessionData];
     const currentSet = newData[exIdx].sets[setIdx];
@@ -174,9 +245,7 @@ const Home: React.FC = () => {
         ...currentSet,
         completed: true,
         endTime: now,
-        startTime: currentSet.startTime || now // If not started explicitly, start=end (instant) or we could set start time when expanded? 
-        // Better: Set start time when previous set finished? 
-        // For simple logic: Just set endTime.
+        startTime: currentSet.startTime || now 
       };
     } else {
       // Uncheck
@@ -187,13 +256,12 @@ const Home: React.FC = () => {
       };
     }
     setSessionData(newData);
+    
+    // Auto-advance logic (optional, but requested "sequence")
+    // If all sets in current exercise are done, we could prompt next?
+    // Let's stick to manual "Next" button for safety.
   };
 
-  // Explicitly start a set (Play button logic - optional enhancement if we wanted row-level start)
-  // Request says "Record start and completion time". 
-  // We can just assume start time is when they click "Play" on the set row?
-  // Let's stick to the checkbox being "Finish". "Start" can be implicit or explicit.
-  // Let's add a "Start Set" button to the row.
   const startSet = (exIdx: number, setIdx: number) => {
     const newData = [...sessionData];
     newData[exIdx].sets[setIdx].startTime = new Date().toISOString();
@@ -207,11 +275,20 @@ const Home: React.FC = () => {
   };
 
   const handleStartWorkout = () => {
-    startSession();
-    // Auto expand Warmup and first exercise?
-    setShowWarmup(true); 
-    if (sessionData.length > 0) {
-      setExpandedExercises([sessionData[0].exerciseId]);
+    startSession(); // sets stage to 'warmup'
+  };
+
+  const handleWarmupComplete = () => {
+    setSessionStage('workout');
+    setSessionExerciseIndex(0);
+  };
+
+  const handleNextExercise = () => {
+    const nextIndex = activeSession.currentExerciseIndex + 1;
+    if (nextIndex < sessionData.length) {
+      setSessionExerciseIndex(nextIndex);
+    } else {
+      setSessionStage('cooldown');
     }
   };
 
@@ -226,10 +303,6 @@ const Home: React.FC = () => {
         const exDef = exercises.find((e) => e.id === exSession.exerciseId);
         const completedSets = exSession.sets.filter((s) => s.completed).length;
         if(exDef) {
-            // Estimate based on time? Or volume?
-            // Original logic: Sets * 2.5 mins. 
-            // New logic: We have durationSeconds. But per-exercise duration is tricky unless we tracked it.
-            // Let's stick to the estimate for calories but record the REAL total duration.
             const timeHours = (completedSets * 2.5) / 60;
             totalCalories += exDef.metValue * user.weight * timeHours;
         }
@@ -247,6 +320,14 @@ const Home: React.FC = () => {
 
     addRecord(record);
     endSession();
+    
+    // Show Celebration
+    setLastWorkoutStats({
+      duration: durationSeconds,
+      calories: Math.round(totalCalories),
+      exercises: sessionData.length
+    });
+    setShowCelebration(true);
   };
 
   // RENDER: Rest Day
@@ -268,65 +349,70 @@ const Home: React.FC = () => {
     );
   }
 
-  // RENDER: Summary View (Finished)
+  // RENDER: Summary View (Finished) - or Celebration Overlay
   if (existingRecord) {
     return (
-      <div className="p-6 space-y-6">
-        <div className="bg-sky-500 text-white p-6 rounded-2xl shadow-lg shadow-sky-200">
-          <div className="flex justify-between items-start mb-4">
-            <div>
-              <h2 className="text-3xl font-bold">已完成!</h2>
-              <p className="opacity-90">{format(today, 'MMMdo EEEE', { locale: zhCN })}</p>
+      <>
+        {showCelebration && <CelebrationOverlay onClose={() => setShowCelebration(false)} stats={lastWorkoutStats} />}
+        <div className="p-6 space-y-6">
+          <div className="bg-sky-500 text-white p-6 rounded-2xl shadow-lg shadow-sky-200">
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <h2 className="text-3xl font-bold">已完成!</h2>
+                <p className="opacity-90">{format(today, 'MMMdo EEEE', { locale: zhCN })}</p>
+              </div>
+              <div className="bg-white/20 p-2 rounded-lg">
+                <Check size={24} />
+              </div>
             </div>
-            <div className="bg-white/20 p-2 rounded-lg">
-              <Check size={24} />
-            </div>
-          </div>
-          <div className="flex justify-between">
-             <div>
-                <p className="text-xs opacity-75 uppercase">消耗</p>
-                <p className="text-xl font-bold">{existingRecord.totalCalories} <span className="text-xs font-normal">kcal</span></p>
-             </div>
-             <div>
-                <p className="text-xs opacity-75 uppercase">时长</p>
-                <p className="text-xl font-bold">
-                    {Math.floor((existingRecord.durationSeconds || 0) / 60)} <span className="text-xs font-normal">min</span>
-                </p>
-             </div>
-             <div>
-                <p className="text-xs opacity-75 uppercase">动作</p>
-                <p className="text-xl font-bold">{existingRecord.exercises.length} <span className="text-xs font-normal">个</span></p>
-             </div>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="font-bold text-slate-700">训练详情</h3>
-          {existingRecord.exercises.map((exRec, i) => {
-             const exDef = exercises.find((e) => e.id === exRec.exerciseId);
-             const completedSets = exRec.sets.filter((s) => s.completed).length;
-             return (
-               <div key={i} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex justify-between items-center">
-                 <div>
-                    <h4 className="font-bold text-slate-800">{exDef?.nameZh}</h4>
-                    <p className="text-xs text-slate-500">{completedSets} / {exRec.sets.length} 组</p>
-                 </div>
-                 <div className="text-right">
-                    {exRec.sets.some((s) => s.load > 0) && (
-                        <p className="text-sm font-bold text-sky-600">
-                            Max {Math.max(...exRec.sets.map((s) => s.load))}kg
-                        </p>
-                    )}
-                 </div>
+            <div className="flex justify-between">
+               <div>
+                  <p className="text-xs opacity-75 uppercase">消耗</p>
+                  <p className="text-xl font-bold">{existingRecord.totalCalories} <span className="text-xs font-normal">kcal</span></p>
                </div>
-             )
-          })}
+               <div>
+                  <p className="text-xs opacity-75 uppercase">时长</p>
+                  <p className="text-xl font-bold">
+                      {Math.floor((existingRecord.durationSeconds || 0) / 60)} <span className="text-xs font-normal">min</span>
+                  </p>
+               </div>
+               <div>
+                  <p className="text-xs opacity-75 uppercase">动作</p>
+                  <p className="text-xl font-bold">{existingRecord.exercises.length} <span className="text-xs font-normal">个</span></p>
+               </div>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="font-bold text-slate-700">训练详情</h3>
+            {existingRecord.exercises.map((exRec, i) => {
+               const exDef = exercises.find((e) => e.id === exRec.exerciseId);
+               const completedSets = exRec.sets.filter((s) => s.completed).length;
+               return (
+                 <div key={i} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex justify-between items-center">
+                   <div>
+                      <h4 className="font-bold text-slate-800">{exDef?.nameZh}</h4>
+                      <p className="text-xs text-slate-500">{completedSets} / {exRec.sets.length} 组</p>
+                   </div>
+                   <div className="text-right">
+                      {exRec.sets.some((s) => s.load > 0) && (
+                          <p className="text-sm font-bold text-sky-600">
+                              Max {Math.max(...exRec.sets.map((s) => s.load))}kg
+                          </p>
+                      )}
+                   </div>
+                 </div>
+               )
+            })}
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   // RENDER: Active/Pending Workout
+  const currentStage = activeSession.isActive ? activeSession.stage : 'idle';
+
   return (
     <div className="p-4 pb-24 space-y-6">
       <header>
@@ -355,146 +441,195 @@ const Home: React.FC = () => {
         </div>
       )}
 
-      {/* WARM UP SECTION */}
-      <RoutineSection 
-        title="训练前热身"
-        icon={<Flame size={20} />}
-        data={WARMUP_ROUTINE}
-        colorTheme="orange"
-        isExpanded={showWarmup}
-        onToggle={() => setShowWarmup(!showWarmup)}
-        completedItems={completedWarmups}
-        onItemToggle={(id) => setCompletedWarmups(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
-        isActive={activeSession.isActive}
-      />
+      {/* WARM UP STAGE */}
+      {(currentStage === 'warmup' || currentStage === 'idle') && (
+        <div className={clsx("transition-all duration-500", currentStage !== 'warmup' && currentStage !== 'idle' && "opacity-50 hidden")}>
+          <RoutineSection 
+            title="训练前热身"
+            icon={<Flame size={20} />}
+            data={plan?.warmup && plan.warmup.length > 0 ? plan.warmup : WARMUP_ROUTINE}
+            colorTheme="orange"
+            isExpanded={currentStage === 'warmup' ? true : previewWarmupOpen} 
+            onToggle={() => currentStage === 'idle' && setPreviewWarmupOpen(!previewWarmupOpen)} 
+            completedItems={completedWarmups}
+            onItemToggle={(id) => setCompletedWarmups(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
+            isActive={currentStage === 'warmup'}
+            actionButton={
+              currentStage === 'warmup' ? (
+                <button 
+                  onClick={handleWarmupComplete}
+                  className="w-full mt-4 py-3 bg-orange-500 text-white rounded-xl font-bold shadow-md shadow-orange-200 hover:bg-orange-600 flex items-center justify-center gap-2"
+                >
+                  完成热身，开始训练 <ArrowRight size={18} />
+                </button>
+              ) : undefined
+            }
+          />
+        </div>
+      )}
 
-      {/* Exercises List */}
-      <div className={clsx("space-y-4 transition-opacity duration-500", !activeSession.isActive && "opacity-50 pointer-events-none grayscale")}>
-        {sessionData.map((exSession, exIdx) => {
-          const exDef = exercises.find((e) => e.id === exSession.exerciseId);
-          const isExpanded = expandedExercises.includes(exSession.exerciseId);
-          const completedCount = exSession.sets.filter(s => s.completed).length;
+      {/* EXERCISE STAGE */}
+      {(currentStage === 'workout' || currentStage === 'idle') && (
+        <div className={clsx("space-y-4 transition-opacity duration-500", currentStage !== 'workout' && currentStage !== 'idle' && "hidden")}>
+          {sessionData.map((exSession, exIdx) => {
+            const exDef = exercises.find((e) => e.id === exSession.exerciseId);
+            // Logic: If idle, show all collapsed. If workout, show only current expanded, others collapsed/dimmed.
+            const isCurrent = activeSession.currentExerciseIndex === exIdx;
+            const isPast = activeSession.currentExerciseIndex > exIdx;
+            const isFuture = activeSession.currentExerciseIndex < exIdx;
+            
+            // Only show if we are in idle (preview) or if it's the current/past/future logic
+            // Actually request says: "Sequential". 
+            // Let's Show ALL, but highlight Current.
+            
+            const isExpanded = expandedExercises.includes(exSession.exerciseId);
+            const completedCount = exSession.sets.filter(s => s.completed).length;
 
-          return (
-            <div key={exSession.exerciseId} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden transition-all">
-              {/* Exercise Header (Click to expand) */}
-              <button 
-                onClick={() => toggleExerciseExpand(exSession.exerciseId)}
-                className="w-full bg-slate-50 px-4 py-4 flex justify-between items-center hover:bg-slate-100 transition-colors"
+            return (
+              <div 
+                key={exSession.exerciseId} 
+                className={clsx(
+                  "bg-white rounded-2xl shadow-sm border overflow-hidden transition-all duration-300",
+                  isCurrent ? "border-sky-400 ring-2 ring-sky-100 scale-[1.02]" : "border-slate-100",
+                  (isPast && currentStage === 'workout') ? "opacity-60 grayscale" : "",
+                  (isFuture && currentStage === 'workout') ? "opacity-60" : ""
+                )}
               >
-                <div className="flex items-center gap-3">
-                   <div className={clsx("p-2 rounded-lg transition-colors", completedCount === exSession.sets.length ? "bg-emerald-100 text-emerald-600" : "bg-white text-sky-500")}>
-                      <Dumbbell size={20} />
-                   </div>
-                   <div className="text-left">
-                      <h3 className="font-bold text-slate-800 text-base">{exDef?.nameZh}</h3>
-                      <p className="text-xs text-slate-400">
-                        {completedCount}/{exSession.sets.length} 组
-                      </p>
-                   </div>
-                </div>
-                <div className="text-slate-400">
-                  {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-                </div>
-              </button>
-              
-              {/* Exercise Details (Accordion Body) */}
-              {isExpanded && (
-                <div className="p-3 border-t border-slate-100 animate-in slide-in-from-top-2 duration-200">
-                  <div className="grid grid-cols-10 gap-2 text-[10px] text-slate-400 mb-2 px-2 text-center">
-                     <div className="col-span-1">#</div>
-                     <div className="col-span-3">次数</div>
-                     <div className="col-span-3">负荷(kg)</div>
-                     <div className="col-span-3">操作</div>
+                {/* Exercise Header */}
+                <button 
+                  onClick={() => toggleExerciseExpand(exSession.exerciseId)}
+                  className="w-full bg-slate-50 px-4 py-4 flex justify-between items-center hover:bg-slate-100 transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                     <div className={clsx("p-2 rounded-lg transition-colors", completedCount === exSession.sets.length ? "bg-emerald-100 text-emerald-600" : "bg-white text-sky-500")}>
+                        <Dumbbell size={20} />
+                     </div>
+                     <div className="text-left">
+                        <h3 className="font-bold text-slate-800 text-base">{exDef?.nameZh}</h3>
+                        <p className="text-xs text-slate-400">
+                          {exSession.sets.length} 组  {/* Requirement 1: Only show total sets */}
+                        </p>
+                     </div>
                   </div>
-                  
-                  {exSession.sets.map((set, setIdx) => {
-                    const isStarted = !!set.startTime;
-                    const isCompleted = set.completed;
+                  <div className="text-slate-400 p-1 rounded-full hover:bg-slate-200 transition-colors">
+                    {/* Requirement 2: Explicit expand button area (though whole row is clickable, this is visual cue) */}
+                    {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                  </div>
+                </button>
+                
+                {/* Exercise Details (Accordion Body) */}
+                {isExpanded && (
+                  <div className="p-3 border-t border-slate-100 animate-in slide-in-from-top-2 duration-200">
+                    <div className="grid grid-cols-10 gap-2 text-[10px] text-slate-400 mb-2 px-2 text-center">
+                       <div className="col-span-1">#</div>
+                       <div className="col-span-3">次数</div>
+                       <div className="col-span-3">负荷(kg)</div>
+                       <div className="col-span-3">操作</div>
+                    </div>
+                    
+                    {exSession.sets.map((set, setIdx) => {
+                      const isStarted = !!set.startTime;
+                      const isCompleted = set.completed;
 
-                    return (
-                      <div key={set.id} className={clsx("grid grid-cols-10 gap-2 items-center py-2 px-2 rounded-lg transition-colors mb-1", isCompleted ? "bg-emerald-50/50" : "bg-slate-50")}>
-                        {/* Set Number (No #) */}
-                        <div className="col-span-1 text-center font-bold text-slate-400">{setIdx + 1}</div>
-                        
-                        {/* Reps */}
-                        <div className="col-span-3">
-                          <input 
-                            type="number"
-                            className="w-full bg-white border border-slate-200 rounded py-1.5 text-center font-bold text-slate-700 focus:ring-2 focus:ring-sky-500 outline-none"
-                            value={set.reps}
-                            onChange={(e) => updateSet(exIdx, setIdx, 'reps', parseFloat(e.target.value))}
-                            disabled={isCompleted}
-                          />
+                      return (
+                        <div key={set.id} className={clsx("grid grid-cols-10 gap-2 items-center py-2 px-2 rounded-lg transition-colors mb-1", isCompleted ? "bg-emerald-50/50" : "bg-slate-50")}>
+                          <div className="col-span-1 text-center font-bold text-slate-400">{setIdx + 1}</div>
+                          <div className="col-span-3">
+                            <input 
+                              type="number"
+                              className="w-full bg-white border border-slate-200 rounded py-1.5 text-center font-bold text-slate-700 focus:ring-2 focus:ring-sky-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
+                              value={set.reps}
+                              onChange={(e) => updateSet(exIdx, setIdx, 'reps', parseFloat(e.target.value))}
+                              disabled={isCompleted || !activeSession.isActive}
+                            />
+                          </div>
+                          <div className="col-span-3">
+                            <input 
+                              type="number"
+                              className="w-full bg-white border border-slate-200 rounded py-1.5 text-center font-bold text-slate-700 focus:ring-2 focus:ring-sky-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
+                              value={set.load}
+                              onChange={(e) => updateSet(exIdx, setIdx, 'load', parseFloat(e.target.value))}
+                              disabled={isCompleted || !activeSession.isActive}
+                            />
+                          </div>
+                          <div className="col-span-3 flex justify-center gap-1">
+                             {!isStarted && !isCompleted && (
+                               <button
+                                 onClick={() => startSet(exIdx, setIdx)}
+                                 className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-sky-500 hover:border-sky-500 transition-all"
+                               >
+                                 <Play size={14} fill="currentColor" />
+                               </button>
+                             )}
+                             {(isStarted || isCompleted) && (
+                               <button
+                                 onClick={() => toggleSetComplete(exIdx, setIdx)}
+                                 className={clsx(
+                                   "w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-sm",
+                                   isCompleted 
+                                     ? "bg-emerald-500 text-white shadow-emerald-200 scale-105" 
+                                     : "bg-white border-2 border-sky-500 text-sky-500 animate-pulse"
+                                 )}
+                               >
+                                 {isCompleted ? <Check size={16} /> : <div className="w-2.5 h-2.5 bg-sky-500 rounded-[1px]" />}
+                               </button>
+                             )}
+                          </div>
                         </div>
+                      );
+                    })}
 
-                        {/* Load */}
-                        <div className="col-span-3">
-                          <input 
-                            type="number"
-                            className="w-full bg-white border border-slate-200 rounded py-1.5 text-center font-bold text-slate-700 focus:ring-2 focus:ring-sky-500 outline-none"
-                            value={set.load}
-                            onChange={(e) => updateSet(exIdx, setIdx, 'load', parseFloat(e.target.value))}
-                            disabled={isCompleted}
-                          />
-                        </div>
-
-                        {/* Action: Start or Finish */}
-                        <div className="col-span-3 flex justify-center gap-1">
-                           {!isStarted && !isCompleted && (
-                             <button
-                               onClick={() => startSet(exIdx, setIdx)}
-                               className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-sky-500 hover:border-sky-500 transition-all"
-                             >
-                               <Play size={14} fill="currentColor" />
-                             </button>
-                           )}
-
-                           {(isStarted || isCompleted) && (
-                             <button
-                               onClick={() => toggleSetComplete(exIdx, setIdx)}
-                               className={clsx(
-                                 "w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-sm",
-                                 isCompleted 
-                                   ? "bg-emerald-500 text-white shadow-emerald-200 scale-105" 
-                                   : "bg-white border-2 border-sky-500 text-sky-500 animate-pulse"
-                               )}
-                             >
-                               {isCompleted ? <Check size={16} /> : <div className="w-2.5 h-2.5 bg-sky-500 rounded-[1px]" />}
-                             </button>
-                           )}
-                        </div>
+                    {/* Next Action Button for Current Exercise */}
+                    {isCurrent && currentStage === 'workout' && (
+                      <div className="mt-4 pt-2 border-t border-slate-100">
+                        <button 
+                          onClick={handleNextExercise}
+                          className={clsx(
+                            "w-full py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all",
+                            completedCount === exSession.sets.length 
+                              ? "bg-sky-500 text-white shadow-lg shadow-sky-200 hover:bg-sky-600" 
+                              : "bg-slate-100 text-slate-400 hover:bg-slate-200"
+                          )}
+                        >
+                          {exIdx === sessionData.length - 1 ? "完成所有动作，进入拉伸" : "下一个动作"}
+                          <ArrowRight size={18} />
+                        </button>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
-      {/* COOL DOWN SECTION */}
-      <RoutineSection 
-        title="训练后拉伸"
-        icon={<Armchair size={20} />}
-        data={COOLDOWN_ROUTINE}
-        colorTheme="indigo"
-        isExpanded={showCooldown}
-        onToggle={() => setShowCooldown(!showCooldown)}
-        completedItems={completedCooldowns}
-        onItemToggle={(id) => setCompletedCooldowns(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
-        isActive={activeSession.isActive}
-      />
-
-      {activeSession.isActive && (
-        <button
-          onClick={finishWorkout}
-          className="fixed bottom-20 left-4 right-4 py-4 bg-sky-500 text-white rounded-2xl font-bold shadow-xl shadow-sky-200/50 hover:bg-sky-600 active:scale-95 transition-all flex items-center justify-center gap-2 z-20"
-        >
-          <Save size={20} />
-          完成训练 ({Math.floor(differenceInSeconds(new Date(), new Date(activeSession.startTime!)) / 60)} min)
-        </button>
+      {/* COOL DOWN STAGE */}
+      {(currentStage === 'cooldown' || currentStage === 'idle') && (
+        <div className={clsx("transition-all duration-500", currentStage !== 'cooldown' && currentStage !== 'idle' && "hidden")}>
+          <RoutineSection 
+            title="训练后拉伸"
+            icon={<Armchair size={20} />}
+            data={plan?.cooldown && plan.cooldown.length > 0 ? plan.cooldown : COOLDOWN_ROUTINE}
+            colorTheme="indigo"
+            isExpanded={currentStage === 'cooldown' ? true : previewCooldownOpen}
+            onToggle={() => currentStage === 'idle' && setPreviewCooldownOpen(!previewCooldownOpen)} 
+            completedItems={completedCooldowns}
+            onItemToggle={(id) => setCompletedCooldowns(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
+            isActive={currentStage === 'cooldown'}
+            actionButton={
+              currentStage === 'cooldown' ? (
+                <button 
+                  onClick={finishWorkout}
+                  className="w-full mt-4 py-3 bg-indigo-500 text-white rounded-xl font-bold shadow-md shadow-indigo-200 hover:bg-indigo-600 flex items-center justify-center gap-2"
+                >
+                  <PartyPopper size={18} />
+                  结束本次训练
+                </button>
+              ) : undefined
+            }
+          />
+        </div>
       )}
     </div>
   );
