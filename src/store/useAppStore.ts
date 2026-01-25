@@ -30,6 +30,8 @@ interface AppState {
   
   resetData: () => void;
   importData: (data: Partial<AppState>) => void;
+  deleteExercise: (id: string) => void;
+  updateExercise: (exercise: Exercise) => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -65,6 +67,14 @@ export const useAppStore = create<AppState>()(
 
       addExercise: (exercise: Exercise) => set((state: AppState) => ({
         exercises: [...state.exercises, exercise] 
+      })),
+
+      deleteExercise: (id: string) => set((state: AppState) => ({
+        exercises: state.exercises.filter((e) => e.id !== id)
+      })),
+
+      updateExercise: (updatedExercise: Exercise) => set((state: AppState) => ({
+        exercises: state.exercises.map((e) => e.id === updatedExercise.id ? updatedExercise : e)
       })),
       
       updatePlan: (newPlan: DailyPlan) => set((state: AppState) => {
