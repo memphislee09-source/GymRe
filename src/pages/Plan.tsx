@@ -328,8 +328,11 @@ const Plan: React.FC = () => {
             </div>
 
             {/* Step 1: Muscle Groups */}
-            <div className="bg-white p-4 rounded-xl shadow-sm space-y-3">
-              <label className="text-sm font-bold text-slate-700 block">1. 选择训练部位</label>
+            <div className="bg-sky-50 p-5 rounded-2xl shadow-md border-2 border-sky-400 space-y-4 animate-in zoom-in-95 duration-300">
+              <label className="text-lg font-bold text-sky-800 block flex items-center gap-2">
+                <Dumbbell size={20} className="fill-sky-800" />
+                选择训练部位
+              </label>
               <div className="flex flex-wrap gap-2">
                 {MUSCLE_GROUPS.map((group) => (
                   <button
@@ -342,10 +345,10 @@ const Plan: React.FC = () => {
                       );
                     }}
                     className={clsx(
-                      "px-3 py-1.5 rounded-lg text-sm font-medium border transition-all active:scale-95",
+                      "px-4 py-2 rounded-xl text-sm font-bold border-2 transition-all active:scale-95",
                       editingMuscles.includes(group.value)
-                        ? "bg-sky-500 text-white border-sky-500 shadow-md shadow-sky-200"
-                        : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                        ? "bg-sky-500 text-white border-sky-500 shadow-lg shadow-sky-200 scale-105"
+                        : "bg-white border-slate-200 text-slate-600 hover:border-sky-300"
                     )}
                   >
                     {group.label}
