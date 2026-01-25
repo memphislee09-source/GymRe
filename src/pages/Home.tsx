@@ -540,6 +540,7 @@ const Home: React.FC = () => {
                               className="w-full bg-white border border-slate-200 rounded py-1.5 text-center font-bold text-slate-700 focus:ring-2 focus:ring-sky-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
                               value={set.reps}
                               onChange={(e) => updateSet(exIdx, setIdx, 'reps', parseFloat(e.target.value))}
+                              onFocus={(e) => e.target.select()}
                               disabled={isCompleted || !activeSession.isActive}
                             />
                           </div>
@@ -549,6 +550,7 @@ const Home: React.FC = () => {
                               className="w-full bg-white border border-slate-200 rounded py-1.5 text-center font-bold text-slate-700 focus:ring-2 focus:ring-sky-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
                               value={set.load}
                               onChange={(e) => updateSet(exIdx, setIdx, 'load', parseFloat(e.target.value))}
+                              onFocus={(e) => e.target.select()}
                               disabled={isCompleted || !activeSession.isActive}
                             />
                           </div>

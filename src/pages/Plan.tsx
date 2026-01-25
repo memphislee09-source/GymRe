@@ -421,6 +421,7 @@ const Plan: React.FC = () => {
                               className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-center font-bold focus:ring-1 focus:ring-sky-500 outline-none"
                               value={planItem.targetSets}
                               onChange={(e) => updateExerciseParam(index, 'targetSets', parseInt(e.target.value) || 0)}
+                              onFocus={(e) => e.target.select()}
                            />
                         </div>
                         <div>
@@ -430,6 +431,7 @@ const Plan: React.FC = () => {
                               className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-center font-bold focus:ring-1 focus:ring-sky-500 outline-none"
                               value={planItem.targetReps}
                               onChange={(e) => updateExerciseParam(index, 'targetReps', parseInt(e.target.value) || 0)}
+                              onFocus={(e) => e.target.select()}
                            />
                         </div>
                         <div>
@@ -439,6 +441,7 @@ const Plan: React.FC = () => {
                               className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-center font-bold focus:ring-1 focus:ring-sky-500 outline-none"
                               value={planItem.targetLoad}
                               onChange={(e) => updateExerciseParam(index, 'targetLoad', parseInt(e.target.value) || 0)}
+                              onFocus={(e) => e.target.select()}
                            />
                         </div>
                       </div>
@@ -535,6 +538,7 @@ const Plan: React.FC = () => {
                   placeholder="例如: 慢跑"
                   value={newRoutineName}
                   onChange={(e) => setNewRoutineName(e.target.value)}
+                  onFocus={(e) => e.target.select()}
                 />
               </div>
               <div>
@@ -544,6 +548,7 @@ const Plan: React.FC = () => {
                   placeholder="例如: 5分钟"
                   value={newRoutineDuration}
                   onChange={(e) => setNewRoutineDuration(e.target.value)}
+                  onFocus={(e) => e.target.select()}
                 />
               </div>
               <button 

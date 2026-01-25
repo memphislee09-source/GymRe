@@ -268,12 +268,14 @@ const Settings: React.FC = () => {
                 className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
                 value={newExercise.nameZh}
                 onChange={(e) => setNewExercise({...newExercise, nameZh: e.target.value})}
+                onFocus={(e) => e.target.select()}
               />
               <input
                 placeholder="英文名称 (可选)"
                 className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
                 value={newExercise.nameEn}
                 onChange={(e) => setNewExercise({...newExercise, nameEn: e.target.value})}
+                onFocus={(e) => e.target.select()}
               />
               <div>
                 <label className="block text-sm text-slate-500 mb-2">主要肌肉群</label>
@@ -311,6 +313,7 @@ const Settings: React.FC = () => {
                 className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
                 value={newExercise.metValue}
                 onChange={(e) => setNewExercise({...newExercise, metValue: parseFloat(e.target.value)})}
+                onFocus={(e) => e.target.select()}
               />
               
               <div className="flex gap-3 mt-6">
