@@ -4,6 +4,8 @@ import type { MuscleGroup, PlannedExercise, Exercise, RoutineItem } from '../typ
 import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
 import { Plus, Trash2, Save, Dumbbell, ChevronRight, ArrowLeft, Flame, Activity, X, ChevronUp, Edit2 } from 'lucide-react';
 import clsx from 'clsx';
+import { haptics } from '../utils/haptics';
+import { NotificationType } from '@capacitor/haptics';
 // Removed uuid import as it's not installed
 
 const DAYS = [
@@ -64,6 +66,7 @@ const Plan: React.FC = () => {
 
   const savePlan = () => {
     if (selectedDay) {
+      haptics.notification(NotificationType.Success);
       updatePlan({
         dayOfWeek: selectedDay,
         muscleGroups: editingMuscles,

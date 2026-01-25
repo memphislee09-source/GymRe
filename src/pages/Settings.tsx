@@ -4,6 +4,9 @@ import { differenceInYears } from 'date-fns';
 import { Search, Plus, Dumbbell, User as UserIcon, Download, Upload, Trash2, ChevronRight, ArrowLeft, Pencil } from 'lucide-react';
 import type { MuscleGroup, Exercise } from '../types';
 import clsx from 'clsx';
+import { Capacitor } from '@capacitor/core';
+import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 
 const muscleGroups: { value: MuscleGroup; label: string }[] = [
   { value: 'chest', label: '胸部' },
@@ -105,7 +108,7 @@ const Settings: React.FC = () => {
     setNewExercise({ nameZh: '', nameEn: '', muscleGroup: [], metValue: 3.5, isCustom: true });
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     const data = {
       user,
       exercises,
@@ -115,15 +118,43 @@ const Settings: React.FC = () => {
       version: '1.0'
     };
     
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `gymre-backup-${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    const jsonString = JSON.stringify(data, null, 2);
+    const fileName = `gymre-backup-${new Date().toISOString().split('T')[0]}.json`;
+
+    if (Capacitor.isNativePlatform()) {
+      try {
+        // Write to cache directory first
+        const writeResult = await Filesystem.writeFile({
+          path: fileName,
+          data: jsonString,
+          directory: Directory.Cache,
+          encoding: Encoding.UTF8,
+        });
+
+        // Share the file (triggers native share sheet)
+        await Share.share({
+          title: 'GYMRe 数据备份',
+          text: `备份日期: ${new Date().toLocaleDateString()}`,
+          url: writeResult.uri,
+          dialogTitle: '保存备份文件',
+        });
+        
+      } catch (error) {
+        console.error('Export failed:', error);
+        alert('导出失败，请重试');
+      }
+    } else {
+      // Web implementation
+      const blob = new Blob([jsonString], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {

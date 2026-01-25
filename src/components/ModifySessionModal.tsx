@@ -1,0 +1,247 @@
+import React, { useState } from 'react';
+import { X, Plus, Trash2, ArrowUp, ArrowDown, Search } from 'lucide-react';
+import clsx from 'clsx';
+import type { MuscleGroup, WorkoutSet } from '../types';
+import { useAppStore } from '../store/useAppStore';
+
+interface ModifySessionModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  currentExercises: { exerciseId: string; sets: WorkoutSet[] }[];
+  onSave: (newExercises: { exerciseId: string; sets: WorkoutSet[] }[]) => void;
+}
+
+const muscleGroups: { value: MuscleGroup; label: string }[] = [
+  { value: 'chest', label: '胸部' },
+  { value: 'back', label: '背部' },
+  { value: 'legs', label: '腿部' },
+  { value: 'shoulders', label: '肩部' },
+  { value: 'arms', label: '手臂' },
+  { value: 'core', label: '核心' },
+  { value: 'cardio', label: '有氧' },
+];
+
+export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, onClose, currentExercises, onSave }) => {
+  const { exercises } = useAppStore();
+  const [localExercises, setLocalExercises] = useState(currentExercises);
+  const [view, setView] = useState<'list' | 'add'>('list');
+  
+  // Add View State
+  const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup | 'all'>('all');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Reset local state when opening
+  React.useEffect(() => {
+    if (isOpen) {
+      setLocalExercises(currentExercises);
+      setView('list');
+    }
+  }, [isOpen, currentExercises]);
+
+  if (!isOpen) return null;
+
+  const handleSave = () => {
+    onSave(localExercises);
+    onClose();
+  };
+
+  const handleRemove = (index: number) => {
+    setLocalExercises(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleMove = (index: number, direction: 'up' | 'down') => {
+    if (direction === 'up' && index === 0) return;
+    if (direction === 'down' && index === localExercises.length - 1) return;
+    
+    setLocalExercises(prev => {
+      const newList = [...prev];
+      const targetIndex = direction === 'up' ? index - 1 : index + 1;
+      [newList[index], newList[targetIndex]] = [newList[targetIndex], newList[index]];
+      return newList;
+    });
+  };
+
+  const handleAddExercise = (exerciseId: string) => {
+    // Default: 3 sets, 10 reps, 0 load (or inherit based on logic, but for now simple defaults)
+    const newSets: WorkoutSet[] = Array.from({ length: 3 }).map((_, i) => ({
+      id: `${exerciseId}-${Date.now()}-${i}`,
+      reps: 10,
+      load: 0,
+      completed: false
+    }));
+
+    setLocalExercises(prev => [
+      ...prev,
+      { exerciseId, sets: newSets }
+    ]);
+    setView('list');
+  };
+
+  const filteredLibrary = exercises.filter(e => {
+    const matchSearch = e.nameZh.includes(searchTerm) || e.nameEn.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchMuscle = selectedMuscle === 'all' || e.muscleGroup.includes(selectedMuscle);
+    return matchSearch && matchMuscle;
+  });
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white w-full max-w-lg h-[90vh] sm:h-auto sm:max-h-[85vh] sm:rounded-2xl rounded-t-2xl flex flex-col shadow-2xl animate-in slide-in-from-bottom-10 duration-300">
+        
+        {/* Header */}
+        <div className="flex items-center justify-between p-4 border-b border-slate-100">
+          {view === 'add' ? (
+            <button 
+              onClick={() => setView('list')}
+              className="text-slate-500 hover:text-slate-800"
+            >
+              取消
+            </button>
+          ) : (
+            <button 
+              onClick={onClose}
+              className="text-slate-500 hover:text-slate-800"
+            >
+              <X size={24} />
+            </button>
+          )}
+          
+          <h2 className="text-lg font-bold text-slate-800">
+            {view === 'add' ? '添加动作' : '调整当前计划'}
+          </h2>
+          
+          {view === 'list' ? (
+            <button 
+              onClick={handleSave}
+              className="text-sky-500 font-bold"
+            >
+              保存
+            </button>
+          ) : (
+             <div className="w-8" /> // Spacer
+          )}
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-4 bg-slate-50">
+          {view === 'list' ? (
+            <div className="space-y-3">
+              {localExercises.length === 0 && (
+                <div className="text-center py-10 text-slate-400">
+                  <p>暂无动作，点击下方按钮添加</p>
+                </div>
+              )}
+              
+              {localExercises.map((item, index) => {
+                const exDef = exercises.find(e => e.id === item.exerciseId);
+                return (
+                  <div key={`${item.exerciseId}-${index}`} className="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between">
+                    <div>
+                      <h3 className="font-bold text-slate-800">{exDef?.nameZh || '未知动作'}</h3>
+                      <p className="text-xs text-slate-400">{item.sets.length} 组</p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button 
+                        onClick={() => handleMove(index, 'up')}
+                        disabled={index === 0}
+                        className="p-1.5 text-slate-400 hover:text-slate-600 disabled:opacity-30"
+                      >
+                        <ArrowUp size={18} />
+                      </button>
+                      <button 
+                        onClick={() => handleMove(index, 'down')}
+                        disabled={index === localExercises.length - 1}
+                        className="p-1.5 text-slate-400 hover:text-slate-600 disabled:opacity-30"
+                      >
+                        <ArrowDown size={18} />
+                      </button>
+                      <div className="w-px h-4 bg-slate-200 mx-1" />
+                      <button 
+                        onClick={() => handleRemove(index)}
+                        className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+
+              <button 
+                onClick={() => setView('add')}
+                className="w-full py-3 mt-4 border-2 border-dashed border-slate-300 rounded-xl text-slate-500 font-bold flex items-center justify-center gap-2 hover:border-sky-400 hover:text-sky-500 hover:bg-sky-50 transition-all"
+              >
+                <Plus size={20} />
+                添加动作
+              </button>
+            </div>
+          ) : (
+            // Add View
+            <div className="space-y-4">
+              {/* Search & Filter */}
+              <div className="sticky top-0 bg-slate-50 pt-2 pb-4 z-10 space-y-3">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                  <input
+                    type="text"
+                    placeholder="搜索动作..."
+                    className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
+                <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+                  <button
+                    onClick={() => setSelectedMuscle('all')}
+                    className={clsx(
+                      "px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors",
+                      selectedMuscle === 'all' ? "bg-slate-800 text-white" : "bg-white border border-slate-200 text-slate-600"
+                    )}
+                  >
+                    全部
+                  </button>
+                  {muscleGroups.map((group) => (
+                    <button
+                      key={group.value}
+                      onClick={() => setSelectedMuscle(group.value)}
+                      className={clsx(
+                        "px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors",
+                        selectedMuscle === group.value ? "bg-slate-800 text-white" : "bg-white border border-slate-200 text-slate-600"
+                      )}
+                    >
+                      {group.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* List */}
+              <div className="grid gap-2">
+                {filteredLibrary.map(ex => (
+                  <button
+                    key={ex.id}
+                    onClick={() => handleAddExercise(ex.id)}
+                    className="bg-white p-4 rounded-xl border border-slate-100 flex items-center justify-between hover:border-sky-300 transition-colors text-left"
+                  >
+                    <div>
+                      <h3 className="font-bold text-slate-900">{ex.nameZh}</h3>
+                      <div className="flex gap-2 mt-1">
+                        {ex.muscleGroup.map(m => (
+                          <span key={m} className="text-[10px] bg-slate-100 text-slate-500 px-1.5 rounded">
+                            {muscleGroups.find(mg => mg.value === m)?.label}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="w-8 h-8 rounded-full bg-sky-50 text-sky-500 flex items-center justify-center">
+                      <Plus size={18} />
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

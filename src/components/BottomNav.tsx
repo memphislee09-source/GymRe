@@ -2,6 +2,8 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { Home, Calendar, BarChart2, User } from 'lucide-react';
 import clsx from 'clsx';
+import { haptics } from '../utils/haptics';
+import { ImpactStyle } from '@capacitor/haptics';
 
 export const BottomNav: React.FC = () => {
   const navItems = [
@@ -18,6 +20,7 @@ export const BottomNav: React.FC = () => {
           <NavLink
             key={to}
             to={to}
+            onClick={() => haptics.impact(ImpactStyle.Light)}
             className={({ isActive }) =>
               clsx(
                 "flex flex-col items-center justify-center w-full h-full transition-colors",

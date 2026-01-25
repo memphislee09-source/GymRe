@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { User, Exercise, DailyPlan, WorkoutRecord } from '../types';
+import type { User, Exercise, DailyPlan, WorkoutRecord, WorkoutSet, RoutineItem } from '../types';
 import { defaultExercises } from '../data/exercises';
+import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
 
 interface AppState {
   user: User | null;
@@ -15,6 +16,11 @@ interface AppState {
     startTime: string | null;
     stage: 'warmup' | 'workout' | 'cooldown';
     currentExerciseIndex: number;
+    exercises: { exerciseId: string; sets: WorkoutSet[] }[];
+    warmup: RoutineItem[];
+    cooldown: RoutineItem[];
+    completedWarmups: string[];
+    completedCooldowns: string[];
   };
 
   setUser: (user: User) => void;
@@ -23,9 +29,12 @@ interface AppState {
   addRecord: (record: WorkoutRecord) => void;
   updateRecord: (record: WorkoutRecord) => void;
   
-  startSession: () => void;
+  startSession: (plan: DailyPlan) => void;
   setSessionStage: (stage: 'warmup' | 'workout' | 'cooldown') => void;
   setSessionExerciseIndex: (index: number) => void;
+  updateActiveSessionExercises: (exercises: { exerciseId: string; sets: WorkoutSet[] }[]) => void;
+  toggleActiveSessionWarmup: (id: string) => void;
+  toggleActiveSessionCooldown: (id: string) => void;
   endSession: () => void;
   
   resetData: () => void;
@@ -47,6 +56,11 @@ export const useAppStore = create<AppState>()(
         startTime: null,
         stage: 'warmup',
         currentExerciseIndex: 0,
+        exercises: [],
+        warmup: [],
+        cooldown: [],
+        completedWarmups: [],
+        completedCooldowns: [],
       },
 
       setUser: (user: User) => set({ user }),
@@ -54,11 +68,7 @@ export const useAppStore = create<AppState>()(
       importData: (data: Partial<AppState>) => set((state) => ({
         ...state,
         ...data,
-        // Ensure activeSession is reset or safe if not provided
         activeSession: data.activeSession || state.activeSession, 
-        // Merge exercises to avoid losing defaults if not present, 
-        // but usually import replaces everything. 
-        // Let's assume full replacement for these fields to avoid duplicates.
         user: data.user || state.user,
         exercises: data.exercises || state.exercises,
         plans: data.plans || state.plans,
@@ -95,12 +105,25 @@ export const useAppStore = create<AppState>()(
         records: state.records.map((r: WorkoutRecord) => r.id === updatedRecord.id ? updatedRecord : r)
       })),
 
-      startSession: () => set({
+      startSession: (plan: DailyPlan) => set({
         activeSession: {
           isActive: true,
           startTime: new Date().toISOString(),
           stage: 'warmup',
           currentExerciseIndex: 0,
+          exercises: plan.exercises.map((p) => ({
+            exerciseId: p.exerciseId,
+            sets: Array.from({ length: p.targetSets }).map((_, idx) => ({
+              id: `${p.exerciseId}-${idx}-${Date.now()}`,
+              reps: p.targetReps,
+              load: p.targetLoad,
+              completed: false
+            }))
+          })),
+          warmup: plan.warmup && plan.warmup.length > 0 ? plan.warmup : WARMUP_ROUTINE,
+          cooldown: plan.cooldown && plan.cooldown.length > 0 ? plan.cooldown : COOLDOWN_ROUTINE,
+          completedWarmups: [],
+          completedCooldowns: [],
         }
       }),
 
@@ -112,12 +135,45 @@ export const useAppStore = create<AppState>()(
         activeSession: { ...state.activeSession, currentExerciseIndex: index }
       })),
 
+      updateActiveSessionExercises: (exercises) => set((state) => ({
+        activeSession: { ...state.activeSession, exercises }
+      })),
+
+      toggleActiveSessionWarmup: (id) => set((state) => {
+        const { completedWarmups } = state.activeSession;
+        return {
+          activeSession: {
+            ...state.activeSession,
+            completedWarmups: completedWarmups.includes(id)
+              ? completedWarmups.filter((i) => i !== id)
+              : [...completedWarmups, id]
+          }
+        };
+      }),
+
+      toggleActiveSessionCooldown: (id) => set((state) => {
+        const { completedCooldowns } = state.activeSession;
+        return {
+          activeSession: {
+            ...state.activeSession,
+            completedCooldowns: completedCooldowns.includes(id)
+              ? completedCooldowns.filter((i) => i !== id)
+              : [...completedCooldowns, id]
+          }
+        };
+      }),
+
       endSession: () => set({
         activeSession: {
           isActive: false,
           startTime: null,
           stage: 'warmup',
-          currentExerciseIndex: 0
+          currentExerciseIndex: 0,
+          exercises: [],
+          warmup: [],
+          cooldown: [],
+          completedWarmups: [],
+          completedCooldowns: [],
         }
       }),
 
@@ -126,7 +182,17 @@ export const useAppStore = create<AppState>()(
         exercises: defaultExercises, 
         plans: [], 
         records: [],
-        activeSession: { isActive: false, startTime: null, stage: 'warmup', currentExerciseIndex: 0 }
+        activeSession: { 
+          isActive: false, 
+          startTime: null, 
+          stage: 'warmup', 
+          currentExerciseIndex: 0,
+          exercises: [],
+          warmup: [],
+          cooldown: [],
+          completedWarmups: [],
+          completedCooldowns: [],
+        }
       }),
     }),
     {

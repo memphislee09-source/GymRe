@@ -3,10 +3,11 @@ import { useAppStore } from '../store/useAppStore';
 import { format, differenceInSeconds } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
 import { Check, Dumbbell, Play, ChevronDown, ChevronUp, Flame, Armchair, ArrowRight, PartyPopper, Trophy } from 'lucide-react';
-import type { WorkoutRecord, WorkoutSet, PlannedExercise, RoutineItem } from '../types';
-import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
+import type { WorkoutRecord, WorkoutSet, RoutineItem } from '../types';
 import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
+import { haptics } from '../utils/haptics';
+import { ImpactStyle, NotificationType } from '@capacitor/haptics';
 
 const RoutineSection: React.FC<{
   title: string;
@@ -20,8 +21,7 @@ const RoutineSection: React.FC<{
   isActive: boolean;
   actionButton?: React.ReactNode;
 }> = ({ title, icon, data, colorTheme, isExpanded, onToggle, completedItems, onItemToggle, isActive, actionButton }) => {
-  const progress = Math.round((completedItems.length / data.length) * 100);
-
+  const progress = data.length > 0 ? Math.round((completedItems.length / data.length) * 100) : 0;
   // Theme styles
   const styles = {
     orange: {
@@ -45,7 +45,10 @@ const RoutineSection: React.FC<{
   return (
     <div className={clsx("rounded-2xl border transition-all overflow-hidden", styles.bg, styles.border)}>
       <button 
-        onClick={onToggle}
+        onClick={() => {
+          haptics.impact(ImpactStyle.Light);
+          onToggle();
+        }}
         className={clsx("w-full px-4 py-3 flex items-center justify-between transition-colors", styles.headerHover)}
       >
         <div className="flex items-center gap-3">
@@ -69,7 +72,6 @@ const RoutineSection: React.FC<{
           {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
         </div>
       </button>
-
       {isExpanded && (
         <div className={clsx("px-4 pb-4 pt-1 space-y-2 animate-in slide-in-from-top-2 duration-200", !isActive && "pointer-events-none")}>
           {data.map((item) => {
@@ -77,7 +79,10 @@ const RoutineSection: React.FC<{
             return (
               <div 
                 key={item.id} 
-                onClick={() => onItemToggle(item.id)}
+                onClick={() => {
+                  haptics.impact(ImpactStyle.Light);
+                  onItemToggle(item.id);
+                }}
                 className="flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-100 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
               >
                 <div className={clsx(
@@ -86,7 +91,7 @@ const RoutineSection: React.FC<{
                 )}>
                   {isDone && <Check size={12} strokeWidth={3} />}
                 </div>
-                <div>
+                <div className="flex-1">
                   <div className="flex justify-between items-center w-full">
                      <p className={clsx("font-bold text-sm", isDone ? "text-slate-400 line-through" : "text-slate-700")}>
                        {item.nameZh}
@@ -110,12 +115,10 @@ const RoutineSection: React.FC<{
     </div>
   );
 };
-
 const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: number, calories: number, exercises: number } }> = ({ onClose, stats }) => {
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-sky-500 text-white p-6 animate-in fade-in zoom-in duration-300">
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-        {/* Simple CSS particles/confetti could go here */}
         <div className="absolute top-1/4 left-1/4 w-4 h-4 bg-yellow-300 rounded-full animate-bounce delay-100 opacity-50"></div>
         <div className="absolute top-1/3 right-1/4 w-3 h-3 bg-pink-300 rounded-full animate-ping delay-300 opacity-50"></div>
         <div className="absolute bottom-1/3 left-1/2 w-5 h-5 bg-white rounded-full animate-pulse delay-500 opacity-30"></div>
@@ -144,7 +147,10 @@ const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: num
       </div>
       
       <button 
-        onClick={onClose}
+        onClick={() => {
+          haptics.impact(ImpactStyle.Medium);
+          onClose();
+        }}
         className="w-full max-w-xs py-4 bg-white text-sky-600 rounded-2xl font-bold shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2"
       >
         <Check size={20} />
@@ -153,10 +159,15 @@ const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: num
     </div>
   );
 };
+import { ModifySessionModal } from '../components/ModifySessionModal';
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
-  const { user, plans, records, exercises, addRecord, activeSession, startSession, endSession, setSessionStage, setSessionExerciseIndex } = useAppStore();
+  const { 
+    user, plans, records, exercises, addRecord, activeSession, 
+    startSession, endSession, setSessionStage, setSessionExerciseIndex,
+    updateActiveSessionExercises, toggleActiveSessionWarmup, toggleActiveSessionCooldown
+  } = useAppStore();
   
   // Date Logic
   const today = new Date();
@@ -167,22 +178,11 @@ const Home: React.FC = () => {
   // Check if already finished today
   const existingRecord = records.find((r) => r.date === dateStr);
   
-  // Get Plan
+  // Get Permanent Plan
   const plan = plans.find((p) => p.dayOfWeek === appDay);
 
-  // Session State
-  const [sessionData, setSessionData] = useState<{
-    exerciseId: string;
-    sets: WorkoutSet[];
-  }[]>([]);
-
-  // Expanded Exercise State (Accordion) - Focus Mode Logic
-  // Instead of allowing arbitrary expansion, we now control this via currentExerciseIndex in "workout" stage
+  // Expanded Exercise State (Accordion)
   const [expandedExercises, setExpandedExercises] = useState<string[]>([]);
-  
-  // Routine State
-  const [completedWarmups, setCompletedWarmups] = useState<string[]>([]);
-  const [completedCooldowns, setCompletedCooldowns] = useState<string[]>([]);
   
   // Preview Expansion State (for Idle mode)
   const [previewWarmupOpen, setPreviewWarmupOpen] = useState(false);
@@ -192,55 +192,36 @@ const Home: React.FC = () => {
   const [showCelebration, setShowCelebration] = useState(false);
   const [lastWorkoutStats, setLastWorkoutStats] = useState({ duration: 0, calories: 0, exercises: 0 });
 
-  // Initialize Session from Plan
-  useEffect(() => {
-    if (plan && !existingRecord && sessionData.length === 0) {
-      const initData = plan.exercises.map((p: PlannedExercise) => ({
-        exerciseId: p.exerciseId,
-        sets: Array.from({ length: p.targetSets }).map((_, idx) => ({
-          id: `${p.exerciseId}-${idx}`,
-          reps: p.targetReps,
-          load: p.targetLoad,
-          completed: false
-        }))
-      }));
-      setSessionData(initData);
-    }
-  }, [plan, existingRecord, sessionData.length]);
+  // Modify Modal State
+  const [showModifyModal, setShowModifyModal] = useState(false);
 
   // Sync expanded state with current active exercise index
   useEffect(() => {
-    if (activeSession.isActive && activeSession.stage === 'workout' && sessionData.length > 0) {
+    if (activeSession.isActive && activeSession.stage === 'workout' && activeSession.exercises.length > 0) {
       const currentIndex = activeSession.currentExerciseIndex;
-      if (sessionData[currentIndex]) {
-        setExpandedExercises([sessionData[currentIndex].exerciseId]);
+      if (activeSession.exercises[currentIndex]) {
+        setExpandedExercises([activeSession.exercises[currentIndex].exerciseId]);
       }
     } else {
       setExpandedExercises([]);
     }
-  }, [activeSession.stage, activeSession.currentExerciseIndex, activeSession.isActive, sessionData]);
+  }, [activeSession.stage, activeSession.currentExerciseIndex, activeSession.isActive, activeSession.exercises]);
 
   // Actions
   const toggleExerciseExpand = (id: string) => {
-    // In strict guided mode, maybe we don't allow manual toggle?
-    // User requirement: "Click expand button to expand check details". 
-    // This implies manual control is still allowed or required.
-    // However, for "step by step", we usually auto-expand.
-    // Let's allow manual toggle but auto-expand current step.
     setExpandedExercises(prev => 
       prev.includes(id) ? prev.filter(e => e !== id) : [...prev, id]
     );
   };
-
   const toggleSetComplete = (exIdx: number, setIdx: number) => {
     if (!activeSession.isActive) return;
 
-    const newData = [...sessionData];
+    const newData = [...activeSession.exercises];
     const currentSet = newData[exIdx].sets[setIdx];
     const now = new Date().toISOString();
 
     if (!currentSet.completed) {
-      // Mark as complete
+      haptics.impact(ImpactStyle.Heavy);
       newData[exIdx].sets[setIdx] = {
         ...currentSet,
         completed: true,
@@ -248,44 +229,44 @@ const Home: React.FC = () => {
         startTime: currentSet.startTime || now 
       };
     } else {
-      // Uncheck
+      haptics.impact(ImpactStyle.Light);
       newData[exIdx].sets[setIdx] = {
         ...currentSet,
         completed: false,
         endTime: undefined
       };
     }
-    setSessionData(newData);
-    
-    // Auto-advance logic (optional, but requested "sequence")
-    // If all sets in current exercise are done, we could prompt next?
-    // Let's stick to manual "Next" button for safety.
+    updateActiveSessionExercises(newData);
   };
 
   const startSet = (exIdx: number, setIdx: number) => {
-    const newData = [...sessionData];
+    const newData = [...activeSession.exercises];
     newData[exIdx].sets[setIdx].startTime = new Date().toISOString();
-    setSessionData(newData);
+    updateActiveSessionExercises(newData);
   };
 
   const updateSet = (exIdx: number, setIdx: number, field: 'reps' | 'load', value: number) => {
-    const newData = [...sessionData];
+    const newData = [...activeSession.exercises];
     newData[exIdx].sets[setIdx] = { ...newData[exIdx].sets[setIdx], [field]: value };
-    setSessionData(newData);
+    updateActiveSessionExercises(newData);
   };
 
   const handleStartWorkout = () => {
-    startSession(); // sets stage to 'warmup'
+    if (plan) {
+      haptics.notification(NotificationType.Success);
+      startSession(plan);
+    }
   };
-
   const handleWarmupComplete = () => {
+    haptics.impact(ImpactStyle.Medium);
     setSessionStage('workout');
     setSessionExerciseIndex(0);
   };
 
   const handleNextExercise = () => {
+    haptics.impact(ImpactStyle.Medium);
     const nextIndex = activeSession.currentExerciseIndex + 1;
-    if (nextIndex < sessionData.length) {
+    if (nextIndex < activeSession.exercises.length) {
       setSessionExerciseIndex(nextIndex);
     } else {
       setSessionStage('cooldown');
@@ -294,12 +275,14 @@ const Home: React.FC = () => {
 
   const finishWorkout = () => {
     if (!user || !activeSession.startTime) return;
+    
+    haptics.notification(NotificationType.Success);
 
     const endTime = new Date().toISOString();
     const durationSeconds = differenceInSeconds(new Date(endTime), new Date(activeSession.startTime));
 
     let totalCalories = 0;
-    sessionData.forEach((exSession) => {
+    activeSession.exercises.forEach((exSession) => {
         const exDef = exercises.find((e) => e.id === exSession.exerciseId);
         const completedSets = exSession.sets.filter((s) => s.completed).length;
         if(exDef) {
@@ -314,24 +297,24 @@ const Home: React.FC = () => {
       startTime: activeSession.startTime,
       endTime,
       durationSeconds,
-      exercises: sessionData,
+      exercises: activeSession.exercises,
       totalCalories: Math.round(totalCalories),
     };
 
     addRecord(record);
-    endSession();
     
     // Show Celebration
     setLastWorkoutStats({
       duration: durationSeconds,
       calories: Math.round(totalCalories),
-      exercises: sessionData.length
+      exercises: activeSession.exercises.length
     });
     setShowCelebration(true);
+    
+    endSession();
   };
-
   // RENDER: Rest Day
-  if (!plan && !existingRecord) {
+  if (!plan && !existingRecord && !activeSession.isActive) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[80vh] p-6 text-center">
         <div className="w-24 h-24 bg-sky-50 text-sky-300 rounded-full flex items-center justify-center mb-6">
@@ -349,7 +332,7 @@ const Home: React.FC = () => {
     );
   }
 
-  // RENDER: Summary View (Finished) - or Celebration Overlay
+  // RENDER: Summary View (Finished)
   if (existingRecord) {
     return (
       <>
@@ -382,7 +365,6 @@ const Home: React.FC = () => {
                </div>
             </div>
           </div>
-
           <div className="space-y-4">
             <h3 className="font-bold text-slate-700">训练详情</h3>
             {existingRecord.exercises.map((exRec, i) => {
@@ -412,6 +394,21 @@ const Home: React.FC = () => {
 
   // RENDER: Active/Pending Workout
   const currentStage = activeSession.isActive ? activeSession.stage : 'idle';
+  const displayExercises = activeSession.isActive ? activeSession.exercises : (plan?.exercises.map(p => ({
+    exerciseId: p.exerciseId,
+    sets: Array.from({ length: p.targetSets }).map((_, idx) => ({
+      id: `${p.exerciseId}-${idx}`,
+      reps: p.targetReps,
+      load: p.targetLoad,
+      completed: false,
+      startTime: undefined, // Explicitly undefined to match WorkoutSet type
+      endTime: undefined
+    } as WorkoutSet))
+  })) || []);
+  const displayWarmup = activeSession.isActive ? activeSession.warmup : (plan?.warmup || []);
+  const displayCooldown = activeSession.isActive ? activeSession.cooldown : (plan?.cooldown || []);
+  const completedWarmups = activeSession.isActive ? activeSession.completedWarmups : [];
+  const completedCooldowns = activeSession.isActive ? activeSession.completedCooldowns : [];
 
   return (
     <div className="p-4 pb-24 space-y-6">
@@ -440,19 +437,18 @@ const Home: React.FC = () => {
            </button>
         </div>
       )}
-
       {/* WARM UP STAGE */}
       {(currentStage === 'warmup' || currentStage === 'idle') && (
         <div className={clsx("transition-all duration-500", currentStage !== 'warmup' && currentStage !== 'idle' && "opacity-50 hidden")}>
           <RoutineSection 
             title="训练前热身"
             icon={<Flame size={20} />}
-            data={plan?.warmup && plan.warmup.length > 0 ? plan.warmup : WARMUP_ROUTINE}
+            data={displayWarmup}
             colorTheme="orange"
             isExpanded={currentStage === 'warmup' ? true : previewWarmupOpen} 
             onToggle={() => currentStage === 'idle' && setPreviewWarmupOpen(!previewWarmupOpen)} 
             completedItems={completedWarmups}
-            onItemToggle={(id) => setCompletedWarmups(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
+            onItemToggle={(id) => activeSession.isActive ? toggleActiveSessionWarmup(id) : null}
             isActive={currentStage === 'warmup'}
             actionButton={
               currentStage === 'warmup' ? (
@@ -471,16 +467,12 @@ const Home: React.FC = () => {
       {/* EXERCISE STAGE */}
       {(currentStage === 'workout' || currentStage === 'idle') && (
         <div className={clsx("space-y-4 transition-opacity duration-500", currentStage !== 'workout' && currentStage !== 'idle' && "hidden")}>
-          {sessionData.map((exSession, exIdx) => {
+          {/* EXERCISE LIST */}
+          {displayExercises.map((exSession, exIdx) => {
             const exDef = exercises.find((e) => e.id === exSession.exerciseId);
-            // Logic: If idle, show all collapsed. If workout, show only current expanded, others collapsed/dimmed.
             const isCurrent = activeSession.currentExerciseIndex === exIdx;
             const isPast = activeSession.currentExerciseIndex > exIdx;
             const isFuture = activeSession.currentExerciseIndex < exIdx;
-            
-            // Only show if we are in idle (preview) or if it's the current/past/future logic
-            // Actually request says: "Sequential". 
-            // Let's Show ALL, but highlight Current.
             
             const isExpanded = expandedExercises.includes(exSession.exerciseId);
             const completedCount = exSession.sets.filter(s => s.completed).length;
@@ -507,12 +499,11 @@ const Home: React.FC = () => {
                      <div className="text-left">
                         <h3 className="font-bold text-slate-800 text-base">{exDef?.nameZh}</h3>
                         <p className="text-xs text-slate-400">
-                          {exSession.sets.length} 组  {/* Requirement 1: Only show total sets */}
+                          {exSession.sets.length} 组
                         </p>
                      </div>
                   </div>
                   <div className="text-slate-400 p-1 rounded-full hover:bg-slate-200 transition-colors">
-                    {/* Requirement 2: Explicit expand button area (though whole row is clickable, this is visual cue) */}
                     {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
                   </div>
                 </button>
@@ -526,7 +517,6 @@ const Home: React.FC = () => {
                        <div className="col-span-3">负荷(kg)</div>
                        <div className="col-span-3">操作</div>
                     </div>
-                    
                     {exSession.sets.map((set, setIdx) => {
                       const isStarted = !!set.startTime;
                       const isCompleted = set.completed;
@@ -580,7 +570,6 @@ const Home: React.FC = () => {
                         </div>
                       );
                     })}
-
                     {/* Next Action Button for Current Exercise */}
                     {isCurrent && currentStage === 'workout' && (
                       <div className="mt-4 pt-2 border-t border-slate-100">
@@ -593,7 +582,7 @@ const Home: React.FC = () => {
                               : "bg-slate-100 text-slate-400 hover:bg-slate-200"
                           )}
                         >
-                          {exIdx === sessionData.length - 1 ? "完成所有动作，进入拉伸" : "下一个动作"}
+                          {exIdx === displayExercises.length - 1 ? "完成所有动作，进入拉伸" : "下一个动作"}
                           <ArrowRight size={18} />
                         </button>
                       </div>
@@ -603,21 +592,36 @@ const Home: React.FC = () => {
               </div>
             );
           })}
+
+          {/* Modify Plan Button (Only in Workout Stage) */}
+          {currentStage === 'workout' && (
+            <div className="pt-2 pb-4">
+              <button
+                onClick={() => {
+                  haptics.impact(ImpactStyle.Medium);
+                  setShowModifyModal(true);
+                }}
+                className="w-full py-3 bg-slate-100 text-slate-500 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-slate-200 hover:text-slate-700 transition-all border border-slate-200 border-dashed"
+              >
+                <Dumbbell size={18} />
+                调整当前计划
+              </button>
+            </div>
+          )}
         </div>
       )}
-
       {/* COOL DOWN STAGE */}
       {(currentStage === 'cooldown' || currentStage === 'idle') && (
         <div className={clsx("transition-all duration-500", currentStage !== 'cooldown' && currentStage !== 'idle' && "hidden")}>
           <RoutineSection 
             title="训练后拉伸"
             icon={<Armchair size={20} />}
-            data={plan?.cooldown && plan.cooldown.length > 0 ? plan.cooldown : COOLDOWN_ROUTINE}
+            data={displayCooldown}
             colorTheme="indigo"
             isExpanded={currentStage === 'cooldown' ? true : previewCooldownOpen}
             onToggle={() => currentStage === 'idle' && setPreviewCooldownOpen(!previewCooldownOpen)} 
             completedItems={completedCooldowns}
-            onItemToggle={(id) => setCompletedCooldowns(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id])}
+            onItemToggle={(id) => activeSession.isActive ? toggleActiveSessionCooldown(id) : null}
             isActive={currentStage === 'cooldown'}
             actionButton={
               currentStage === 'cooldown' ? (
@@ -633,6 +637,17 @@ const Home: React.FC = () => {
           />
         </div>
       )}
+
+      {/* Modify Session Modal */}
+      <ModifySessionModal
+        isOpen={showModifyModal}
+        onClose={() => setShowModifyModal(false)}
+        currentExercises={activeSession.exercises}
+        onSave={(newExercises) => {
+          updateActiveSessionExercises(newExercises);
+          haptics.notification(NotificationType.Success);
+        }}
+      />
     </div>
   );
 };
