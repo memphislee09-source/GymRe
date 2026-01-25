@@ -311,19 +311,7 @@ const Plan: React.FC = () => {
             <div className="flex justify-between items-center">
               <h2 className="text-xl font-bold">编辑计划</h2>
               <div className="flex gap-2">
-                <button 
-                  onClick={() => setIsEditing(false)}
-                  className="px-3 py-1.5 text-slate-500 text-sm font-medium"
-                >
-                  取消
-                </button>
-                <button 
-                  onClick={savePlan}
-                  className="px-3 py-1.5 bg-sky-500 text-white rounded-lg text-sm font-bold flex items-center gap-1 shadow-md shadow-sky-200"
-                >
-                  <Save size={14} />
-                  保存
-                </button>
+                 {/* Top buttons removed as requested */}
               </div>
             </div>
 
@@ -519,14 +507,21 @@ const Plan: React.FC = () => {
                )}
             </div>
 
-            {/* Bottom Save Button */}
-            <div className="pt-4 pb-8">
+            {/* Bottom Buttons */}
+            <div className="pt-4 pb-8 space-y-3">
               <button 
                 onClick={savePlan}
                 className="w-full py-3 bg-sky-500 text-white rounded-xl font-bold shadow-lg shadow-sky-200 flex items-center justify-center gap-2 hover:bg-sky-600 active:scale-95 transition-all"
               >
                 <Save size={20} />
                 保存计划
+              </button>
+              
+              <button 
+                onClick={() => setIsEditing(false)}
+                className="w-full py-3 text-slate-500 font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-slate-100 active:scale-95 transition-all"
+              >
+                取消
               </button>
             </div>
 
