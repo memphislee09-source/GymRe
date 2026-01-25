@@ -362,7 +362,7 @@ const Plan: React.FC = () => {
                <div className="flex justify-between items-center">
                  <div className="flex items-center gap-2">
                    <label className="text-sm font-bold text-orange-600 flex items-center gap-1">
-                     <Flame size={14} /> 2. 热身环节
+                     <Flame size={14} /> 1. 热身环节
                    </label>
                    {!editWarmupExpanded && (
                      <span className="text-xs text-slate-400">({editingWarmup.length}个动作)</span>
@@ -404,7 +404,7 @@ const Plan: React.FC = () => {
 
             {/* Step 3: Exercises List */}
             <div className="space-y-3">
-              <label className="text-sm font-bold text-slate-700 block">3. 训练动作</label>
+              <label className="text-sm font-bold text-slate-700 block">2. 训练动作</label>
               
               {editingExercises.map((planItem, index) => {
                  const exDef = exercises.find((e) => e.id === planItem.exerciseId);
@@ -479,7 +479,7 @@ const Plan: React.FC = () => {
                <div className="flex justify-between items-center">
                  <div className="flex items-center gap-2">
                    <label className="text-sm font-bold text-indigo-600 flex items-center gap-1">
-                     <Activity size={14} /> 4. 拉伸/放松
+                     <Activity size={14} /> 3. 拉伸/放松
                    </label>
                    {!editCooldownExpanded && (
                      <span className="text-xs text-slate-400">({editingCooldown.length}个动作)</span>
@@ -518,6 +518,18 @@ const Plan: React.FC = () => {
                  </div>
                )}
             </div>
+
+            {/* Bottom Save Button */}
+            <div className="pt-4 pb-8">
+              <button 
+                onClick={savePlan}
+                className="w-full py-3 bg-sky-500 text-white rounded-xl font-bold shadow-lg shadow-sky-200 flex items-center justify-center gap-2 hover:bg-sky-600 active:scale-95 transition-all"
+              >
+                <Save size={20} />
+                保存计划
+              </button>
+            </div>
+
           </div>
         )}
       </div>
