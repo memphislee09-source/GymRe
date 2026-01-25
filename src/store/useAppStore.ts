@@ -29,6 +29,7 @@ interface AppState {
   endSession: () => void;
   
   resetData: () => void;
+  importData: (data: Partial<AppState>) => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -48,7 +49,21 @@ export const useAppStore = create<AppState>()(
 
       setUser: (user: User) => set({ user }),
       
-      addExercise: (exercise: Exercise) => set((state: AppState) => ({ 
+      importData: (data: Partial<AppState>) => set((state) => ({
+        ...state,
+        ...data,
+        // Ensure activeSession is reset or safe if not provided
+        activeSession: data.activeSession || state.activeSession, 
+        // Merge exercises to avoid losing defaults if not present, 
+        // but usually import replaces everything. 
+        // Let's assume full replacement for these fields to avoid duplicates.
+        user: data.user || state.user,
+        exercises: data.exercises || state.exercises,
+        plans: data.plans || state.plans,
+        records: data.records || state.records,
+      })),
+
+      addExercise: (exercise: Exercise) => set((state: AppState) => ({
         exercises: [...state.exercises, exercise] 
       })),
       

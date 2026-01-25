@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { differenceInYears } from 'date-fns';
-import { Search, Plus, Dumbbell, User as UserIcon } from 'lucide-react';
+import { Search, Plus, Dumbbell, User as UserIcon, Download, Upload, Trash2 } from 'lucide-react';
 import type { MuscleGroup, Exercise } from '../types';
 import clsx from 'clsx';
 
@@ -16,10 +16,11 @@ const muscleGroups: { value: MuscleGroup; label: string }[] = [
 ];
 
 const Settings: React.FC = () => {
-  const { user, exercises, addExercise } = useAppStore();
+  const { user, exercises, addExercise, plans, records, importData, resetData } = useAppStore();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup | 'all'>('all');
   const [showAddForm, setShowAddForm] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // New Exercise State
   const [newExercise, setNewExercise] = useState<Partial<Exercise>>({
@@ -50,6 +51,58 @@ const Settings: React.FC = () => {
       } as Exercise);
       setShowAddForm(false);
       setNewExercise({ nameZh: '', nameEn: '', muscleGroup: [], metValue: 3.5, isCustom: true });
+    }
+  };
+
+  const handleExport = () => {
+    const data = {
+      user,
+      exercises,
+      plans,
+      records,
+      exportDate: new Date().toISOString(),
+      version: '1.0'
+    };
+    
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `gymre-backup-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const data = JSON.parse(event.target?.result as string);
+        if (confirm('确定要导入数据吗？这将覆盖当前的所有数据。')) {
+          importData(data);
+          alert('数据导入成功！');
+        }
+      } catch (error) {
+        alert('导入失败：文件格式错误');
+        console.error(error);
+      }
+    };
+    reader.readAsText(file);
+    // Reset input so same file can be selected again
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleReset = () => {
+    if (confirm('确定要重置所有数据吗？此操作无法撤销！')) {
+      resetData();
+      alert('数据已重置');
     }
   };
 
@@ -142,6 +195,64 @@ const Settings: React.FC = () => {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Data Management Section */}
+      <div>
+        <h2 className="text-lg font-bold mb-4">数据管理</h2>
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+          <button 
+            onClick={handleExport}
+            className="w-full flex items-center justify-between p-4 hover:bg-slate-50 transition-colors border-b border-slate-100"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-green-100 text-green-600 rounded-full flex items-center justify-center">
+                <Download size={20} />
+              </div>
+              <div className="text-left">
+                <div className="font-bold text-slate-900">导出数据</div>
+                <div className="text-xs text-slate-500">备份所有计划和记录</div>
+              </div>
+            </div>
+          </button>
+          
+          <button 
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full flex items-center justify-between p-4 hover:bg-slate-50 transition-colors border-b border-slate-100"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center">
+                <Upload size={20} />
+              </div>
+              <div className="text-left">
+                <div className="font-bold text-slate-900">导入数据</div>
+                <div className="text-xs text-slate-500">恢复之前的备份</div>
+              </div>
+            </div>
+            <input 
+              type="file" 
+              ref={fileInputRef}
+              onChange={handleImport}
+              accept=".json"
+              className="hidden"
+            />
+          </button>
+
+          <button 
+            onClick={handleReset}
+            className="w-full flex items-center justify-between p-4 hover:bg-red-50 transition-colors"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-red-100 text-red-600 rounded-full flex items-center justify-center">
+                <Trash2 size={20} />
+              </div>
+              <div className="text-left">
+                <div className="font-bold text-red-600">重置应用</div>
+                <div className="text-xs text-red-400">清除所有本地数据</div>
+              </div>
+            </div>
+          </button>
         </div>
       </div>
 
