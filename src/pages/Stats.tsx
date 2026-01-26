@@ -4,12 +4,17 @@ import {
   BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, 
   PieChart, Pie, Cell 
 } from 'recharts';
-import { eachDayOfInterval, format, subDays, subMonths, eachWeekOfInterval, endOfWeek, startOfWeek, eachMonthOfInterval } from 'date-fns';
+import { 
+  eachDayOfInterval, format, startOfWeek, endOfWeek, 
+  startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, 
+  startOfYear, endOfYear, eachWeekOfInterval, 
+  eachMonthOfInterval, eachYearOfInterval, min 
+} from 'date-fns';
 import { zhCN } from 'date-fns/locale';
 import clsx from 'clsx';
 import type { Exercise, MuscleGroup, WorkoutRecord, WorkoutSet } from '../types';
 
-type DateRange = 'week' | 'month' | 'quarter' | 'year';
+type DateRange = 'week' | 'month' | 'quarter' | 'year' | 'all';
 type MetricType = 'calories' | 'duration' | 'workouts' | 'sets';
 
 const Stats: React.FC = () => {
@@ -17,20 +22,48 @@ const Stats: React.FC = () => {
   const [range, setRange] = useState<DateRange>('week');
   const [activeMetric, setActiveMetric] = useState<MetricType>('calories');
 
-  // Calculate Summary (Totals across all time? Or just selected range? Typically Summary is "All Time" or "Selected Range". 
-  // Let's make Summary depend on Range for "dynamic" feeling, or stick to All Time?
-  // Request says "Default displays calorie stats chart... click top total count to show count chart".
-  // This implies the cards act as selectors. Usually cards show the total for the *current view*, or all time.
-  // Let's make them show totals for the *Selected Range* to be consistent with the chart below.
-  const summary = useMemo(() => {
-    // Filter records by range first
+  // Calculate Date Range Bounds
+  const { startDate, endDate } = useMemo(() => {
     const today = new Date();
-    let startDate = subDays(today, 6); // default week
-    if (range === 'month') startDate = subDays(today, 29);
-    if (range === 'quarter') startDate = subMonths(today, 3);
-    if (range === 'year') startDate = subMonths(today, 12);
+    let start = today;
+    let end = today;
 
-    const filteredRecords = records.filter(r => new Date(r.date) >= startDate && new Date(r.date) <= today);
+    if (range === 'week') {
+      start = startOfWeek(today, { weekStartsOn: 1 });
+      end = endOfWeek(today, { weekStartsOn: 1 });
+    } else if (range === 'month') {
+      start = startOfMonth(today);
+      end = endOfMonth(today);
+    } else if (range === 'quarter') {
+      start = startOfQuarter(today);
+      end = endOfQuarter(today);
+    } else if (range === 'year') {
+      start = startOfYear(today);
+      end = endOfYear(today);
+    } else if (range === 'all') {
+      // Find min date from records
+      const recordDates = records.map(r => new Date(r.date));
+      if (recordDates.length > 0) {
+        start = min(recordDates);
+        // If min date is later than start of this year, just use start of this year for cleaner chart?
+        // Or strictly use min record date. Let's use start of that year to look nice on chart.
+        start = startOfYear(start); 
+      } else {
+        start = startOfYear(today);
+      }
+      end = today;
+    }
+
+    return { startDate: start, endDate: end };
+  }, [range, records]);
+
+  // Calculate Summary based on Range
+  const summary = useMemo(() => {
+    // Filter records within range
+    const filteredRecords = records.filter(r => {
+        const d = new Date(r.date);
+        return d >= startDate && d <= endDate;
+    });
 
     return {
       totalWorkouts: filteredRecords.length,
@@ -38,30 +71,26 @@ const Stats: React.FC = () => {
       totalSets: filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + r.exercises.reduce((s: number, e: { sets: WorkoutSet[] }) => s + e.sets.filter((x: WorkoutSet) => x.completed).length, 0), 0),
       totalDurationMinutes: Math.round(filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + (r.durationSeconds || 0), 0) / 60)
     };
-  }, [records, range]);
+  }, [records, startDate, endDate]);
 
   // Calculate Chart Data
   const chartData = useMemo(() => {
-    const today = new Date();
     let dataPoints: { date: Date; label: string }[] = [];
 
     if (range === 'week') {
-      const start = subDays(today, 6);
-      dataPoints = eachDayOfInterval({ start, end: today }).map(d => ({ date: d, label: format(d, 'EEE', { locale: zhCN }) }));
+      dataPoints = eachDayOfInterval({ start: startDate, end: endDate }).map(d => ({ date: d, label: format(d, 'EEE', { locale: zhCN }) }));
     } else if (range === 'month') {
-      const start = subDays(today, 29);
-      dataPoints = eachDayOfInterval({ start, end: today }).map(d => ({ date: d, label: format(d, 'MM/dd') }));
+      dataPoints = eachDayOfInterval({ start: startDate, end: endDate }).map(d => ({ date: d, label: format(d, 'MM/dd') }));
     } else if (range === 'quarter') {
-      // Weekly bars for quarter
-      const start = subMonths(today, 3);
-      // Align to weeks
-      const weeks = eachWeekOfInterval({ start, end: today }, { locale: zhCN });
-      // Filter out weeks before strict start? Or just show weeks.
+      // Weekly bars
+      const weeks = eachWeekOfInterval({ start: startDate, end: endDate }, { locale: zhCN, weekStartsOn: 1 });
       dataPoints = weeks.map(d => ({ date: d, label: format(d, 'MM/dd') }));
     } else if (range === 'year') {
-      // Monthly bars for year
-      const start = subMonths(today, 12);
-      dataPoints = eachMonthOfInterval({ start, end: today }).map(d => ({ date: d, label: format(d, 'yyyy/MM') }));
+      // Monthly bars
+      dataPoints = eachMonthOfInterval({ start: startDate, end: endDate }).map(d => ({ date: d, label: format(d, 'M月') }));
+    } else if (range === 'all') {
+      // Yearly bars
+      dataPoints = eachYearOfInterval({ start: startDate, end: endDate }).map(d => ({ date: d, label: format(d, 'yyyy') }));
     }
 
     return dataPoints.map((point) => {
@@ -74,8 +103,8 @@ const Stats: React.FC = () => {
         matchRecords = records.filter(r => r.date === dayStr);
       } else if (range === 'quarter') {
         // Weekly match
-        const weekStart = startOfWeek(point.date, { locale: zhCN });
-        const weekEnd = endOfWeek(point.date, { locale: zhCN });
+        const weekStart = startOfWeek(point.date, { locale: zhCN, weekStartsOn: 1 });
+        const weekEnd = endOfWeek(point.date, { locale: zhCN, weekStartsOn: 1 });
         matchRecords = records.filter(r => {
            const d = new Date(r.date);
            return d >= weekStart && d <= weekEnd;
@@ -84,6 +113,10 @@ const Stats: React.FC = () => {
         // Monthly match
         const mStr = format(point.date, 'yyyy-MM');
         matchRecords = records.filter(r => r.date.startsWith(mStr));
+      } else if (range === 'all') {
+        // Yearly match
+        const yStr = format(point.date, 'yyyy');
+        matchRecords = records.filter(r => r.date.startsWith(yStr));
       }
 
       const valCalories = matchRecords.reduce((sum, r) => sum + r.totalCalories, 0);
@@ -91,32 +124,26 @@ const Stats: React.FC = () => {
       const valWorkouts = matchRecords.length;
       const valSets = matchRecords.reduce((sum, r) => sum + r.exercises.reduce((s, e) => s + e.sets.filter(x => x.completed).length, 0), 0);
 
-      // Return dynamic value based on activeMetric, but actually let's return all and let Bar choose dataKey
-      // Recharts is flexible.
       return {
         label: point.label,
         calories: valCalories,
         duration: valDuration,
         workouts: valWorkouts,
         sets: valSets,
-        // The one we care about for the chart main display
         value: activeMetric === 'calories' ? valCalories : 
                activeMetric === 'duration' ? valDuration : 
                activeMetric === 'workouts' ? valWorkouts : valSets
       };
     });
-  }, [records, range, activeMetric]);
+  }, [records, range, activeMetric, startDate, endDate]);
 
-  // Calculate Muscle Distribution (All Time? Or Range? Range makes sense)
+  // Calculate Muscle Distribution
   const muscleData = useMemo(() => {
-    // Filter records by range first (Same logic as summary)
-    const today = new Date();
-    let startDate = subDays(today, 6);
-    if (range === 'month') startDate = subDays(today, 29);
-    if (range === 'quarter') startDate = subMonths(today, 3);
-    if (range === 'year') startDate = subMonths(today, 12);
-
-    const filteredRecords = records.filter(r => new Date(r.date) >= startDate && new Date(r.date) <= today);
+    // Filter records by range first
+    const filteredRecords = records.filter(r => {
+        const d = new Date(r.date);
+        return d >= startDate && d <= endDate;
+    });
 
     const counts: Record<string, number> = {};
     filteredRecords.forEach((r: WorkoutRecord) => {
@@ -133,7 +160,7 @@ const Stats: React.FC = () => {
     return Object.entries(counts)
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
-  }, [records, exercises, range]);
+  }, [records, exercises, startDate, endDate]);
 
   // Sky/Fresh Color Palette
   const COLORS = ['#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#6366f1'];
@@ -166,8 +193,8 @@ const Stats: React.FC = () => {
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold">数据统计</h1>
         {/* Range Selector */}
-        <div className="bg-white rounded-lg p-1 border border-slate-200 flex text-xs font-medium overflow-x-auto no-scrollbar max-w-[60%]">
-          {(['week', 'month', 'quarter', 'year'] as DateRange[]).map((r) => (
+        <div className="bg-white rounded-lg p-1 border border-slate-200 flex text-xs font-medium overflow-x-auto no-scrollbar max-w-[65%]">
+          {(['week', 'month', 'quarter', 'year', 'all'] as DateRange[]).map((r) => (
             <button 
               key={r}
               onClick={() => setRange(r)}
@@ -176,7 +203,7 @@ const Stats: React.FC = () => {
                 range === r ? "bg-slate-900 text-white shadow-sm" : "text-slate-500"
               )}
             >
-              {r === 'week' ? '本周' : r === 'month' ? '本月' : r === 'quarter' ? '季度' : '本年'}
+              {r === 'week' ? '本周' : r === 'month' ? '本月' : r === 'quarter' ? '季度' : r === 'year' ? '本年' : '全部'}
             </button>
           ))}
         </div>
