@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import type { MuscleGroup, PlannedExercise, Exercise, RoutineItem } from '../types';
 import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
+import { PLAN_FOOTER_TIP, EDUCATIONAL_CONTENT } from '../data/tips';
 import { Plus, Trash2, Save, Dumbbell, ChevronRight, ArrowLeft, Flame, Activity, X, ChevronUp, Edit2 } from 'lucide-react';
 import clsx from 'clsx';
 import { haptics } from '../utils/haptics';
@@ -187,13 +188,13 @@ const Plan: React.FC = () => {
                    </div>
                  </div>
                  <ChevronRight className="text-slate-300" size={20} />
-               </button>
-             );
-          })}
+                 </button>
+               );
+            })}
+          </div>
         </div>
-      </div>
-    );
-  }
+      );
+    }
 
   // VIEW: Detail / Edit for Selected Day
   return (
@@ -296,15 +297,38 @@ const Plan: React.FC = () => {
               </>
             ) : (
               // Empty State - Click to create
-              <div 
-                onClick={startEditing}
-                className="flex flex-col items-center justify-center py-20 text-slate-400 cursor-pointer hover:bg-slate-100 rounded-2xl transition-colors border-2 border-dashed border-slate-200"
-              >
-                <div className="w-20 h-20 bg-sky-50 rounded-full flex items-center justify-center mb-4 text-sky-500">
-                  <Plus size={40} />
+              <div className="flex flex-col items-center">
+                <div 
+                  onClick={startEditing}
+                  className="w-full flex flex-col items-center justify-center py-16 text-slate-400 cursor-pointer hover:bg-slate-100 rounded-2xl transition-colors border-2 border-dashed border-slate-200 mb-8"
+                >
+                  <div className="w-20 h-20 bg-sky-50 rounded-full flex items-center justify-center mb-4 text-sky-500">
+                    <Plus size={40} />
+                  </div>
+                  <p className="font-bold text-lg text-slate-600">点击制定计划</p>
+                  <p className="text-sm">包含热身、训练和拉伸</p>
+                  
+                  <div className="mt-6 mx-4 px-2 py-2 bg-amber-50 text-amber-600 rounded-lg text-xs font-bold border border-amber-100 italic whitespace-nowrap">
+                    {PLAN_FOOTER_TIP}
+                  </div>
                 </div>
-                <p className="font-bold text-lg text-slate-600">点击制定计划</p>
-                <p className="text-sm">包含热身、训练和拉伸</p>
+
+                <div className="text-left bg-white p-5 rounded-2xl shadow-sm border border-slate-100 w-full">
+                    <h3 className="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <span className="text-xl">💡</span> 计划制定指南
+                    </h3>
+                    <p className="text-sm text-slate-600 leading-relaxed mb-4 text-justify">
+                        {EDUCATIONAL_CONTENT.intro}
+                    </p>
+                    <ul className="space-y-2">
+                        {EDUCATIONAL_CONTENT.points.map((point, index) => (
+                            <li key={index} className="flex gap-3 text-sm text-slate-600">
+                                <span className="font-bold text-sky-500 shrink-0">{index + 1}.</span>
+                                <span>{point}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
               </div>
             )}
           </div>

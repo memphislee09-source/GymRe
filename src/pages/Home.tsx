@@ -8,6 +8,7 @@ import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
 import { haptics } from '../utils/haptics';
 import { ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { MOTIVATIONAL_QUOTES } from '../data/tips';
 
 const RoutineSection: React.FC<{
   title: string;
@@ -194,6 +195,12 @@ const Home: React.FC = () => {
 
   // Modify Modal State
   const [showModifyModal, setShowModifyModal] = useState(false);
+
+  // Tips State
+  const [dailyQuote] = useState(() => {
+    const randomIndex = Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length);
+    return MOTIVATIONAL_QUOTES[randomIndex];
+  });
 
   // Sync expanded state with current active exercise index
   useEffect(() => {
@@ -637,6 +644,13 @@ const Home: React.FC = () => {
           />
         </div>
       )}
+
+      {/* Daily Quote */}
+      <div className="pt-8 pb-4 text-center">
+        <p className="text-xs text-slate-400 italic font-medium px-8">
+            "{dailyQuote}"
+        </p>
+      </div>
 
       {/* Modify Session Modal */}
       <ModifySessionModal
