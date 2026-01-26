@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { differenceInYears } from 'date-fns';
-import { Search, Plus, Dumbbell, User as UserIcon, Download, Upload, Trash2, ChevronRight, ArrowLeft, Pencil } from 'lucide-react';
-import type { MuscleGroup, Exercise } from '../types';
+import { Search, Plus, Dumbbell, User as UserIcon, Download, Upload, Trash2, ChevronRight, ArrowLeft, Pencil, X } from 'lucide-react';
+import type { MuscleGroup, Exercise, User } from '../types';
 import clsx from 'clsx';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
@@ -19,10 +19,14 @@ const muscleGroups: { value: MuscleGroup; label: string }[] = [
 ];
 
 const Settings: React.FC = () => {
-  const { user, exercises, addExercise, updateExercise, deleteExercise, plans, records, importData, resetData } = useAppStore();
+  const { user, exercises, addExercise, updateExercise, deleteExercise, plans, records, importData, resetData, setUser } = useAppStore();
   
   // View State
   const [view, setView] = useState<'main' | 'library'>('main');
+
+  // Profile Edit State
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profileForm, setProfileForm] = useState<Partial<User>>({});
 
   // Exercise Library State
   const [searchTerm, setSearchTerm] = useState('');
@@ -178,6 +182,25 @@ const Settings: React.FC = () => {
     // Reset input so same file can be selected again
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
+    }
+  };
+
+  const handleEditProfile = () => {
+    if (user) {
+        setProfileForm({ ...user });
+        setShowProfileModal(true);
+    }
+  };
+
+  const saveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (user && profileForm.name && profileForm.gender && profileForm.birthDate && profileForm.weight) {
+        // Merge existing user with form data to ensure no fields are lost
+        setUser({ 
+            ...user, 
+            ...profileForm as User 
+        });
+        setShowProfileModal(false);
     }
   };
 
@@ -377,16 +400,24 @@ const Settings: React.FC = () => {
           <h1 className="text-2xl font-bold">设置</h1>
 
           {/* User Profile Card */}
-          <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center space-x-4">
-            <div className="w-16 h-16 bg-sky-100 rounded-full flex items-center justify-center text-sky-500">
-              <UserIcon size={32} />
+          <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+                <div className="w-16 h-16 bg-sky-100 rounded-full flex items-center justify-center text-sky-500">
+                <UserIcon size={32} />
+                </div>
+                <div>
+                <h2 className="text-xl font-bold">{user?.name}</h2>
+                <p className="text-sm text-slate-500">
+                    {age}岁 · {user?.gender === 'male' ? '男' : '女'} · {user?.weight}kg
+                </p>
+                </div>
             </div>
-            <div>
-              <h2 className="text-xl font-bold">{user?.name}</h2>
-              <p className="text-sm text-slate-500">
-                {age}岁 · {user?.gender === 'male' ? '男' : '女'} · {user?.weight}kg
-              </p>
-            </div>
+            <button 
+                onClick={handleEditProfile}
+                className="p-2 text-slate-400 hover:text-sky-500 hover:bg-sky-50 rounded-full transition-colors"
+            >
+                <Pencil size={20} />
+            </button>
           </div>
 
           {/* General Settings Group */}
@@ -470,6 +501,91 @@ const Settings: React.FC = () => {
             </div>
           </div>
         </>
+      )}
+      
+      {/* Profile Edit Modal */}
+      {showProfileModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl animate-in zoom-in-95 duration-200">
+                <div className="flex justify-between items-center mb-6">
+                    <h3 className="text-xl font-bold">编辑个人信息</h3>
+                    <button onClick={() => setShowProfileModal(false)} className="text-slate-400">
+                        <X size={24} />
+                    </button>
+                </div>
+                <form onSubmit={saveProfile} className="space-y-4">
+                    <div>
+                        <label className="block text-xs font-bold text-slate-500 mb-1">姓名</label>
+                        <input
+                            required
+                            className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                            value={profileForm.name || ''}
+                            onChange={(e) => setProfileForm({...profileForm, name: e.target.value})}
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-bold text-slate-500 mb-1">性别</label>
+                        <div className="flex gap-4">
+                            {['male', 'female'].map((g) => (
+                                <button
+                                    key={g}
+                                    type="button"
+                                    className={clsx(
+                                        "flex-1 py-2 px-4 rounded-lg border transition-all",
+                                        profileForm.gender === g
+                                            ? "bg-sky-50 border-sky-500 text-sky-600"
+                                            : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                                    )}
+                                    onClick={() => setProfileForm({ ...profileForm, gender: g as 'male' | 'female' })}
+                                >
+                                    {g === 'male' ? '男' : '女'}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                    <div>
+                        <label className="block text-xs font-bold text-slate-500 mb-1">出生日期</label>
+                        <input
+                            type="date"
+                            required
+                            className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                            value={profileForm.birthDate || ''}
+                            onChange={(e) => setProfileForm({...profileForm, birthDate: e.target.value})}
+                        />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">体重 (kg)</label>
+                            <input
+                                type="number"
+                                required
+                                step="0.1"
+                                className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                                value={profileForm.weight || ''}
+                                onChange={(e) => setProfileForm({...profileForm, weight: parseFloat(e.target.value)})}
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">身高 (cm)</label>
+                            <input
+                                type="number"
+                                step="1"
+                                className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                                value={profileForm.height || ''}
+                                onChange={(e) => setProfileForm({...profileForm, height: parseFloat(e.target.value)})}
+                            />
+                        </div>
+                    </div>
+
+                    <button 
+                        type="submit"
+                        className="w-full mt-2 py-3 bg-sky-500 text-white rounded-xl font-bold shadow-lg shadow-sky-200 hover:bg-sky-600 active:scale-95 transition-all"
+                    >
+                        保存修改
+                    </button>
+                </form>
+            </div>
+        </div>
       )}
     </div>
   );

@@ -24,17 +24,22 @@ const muscleGroups: { value: MuscleGroup; label: string }[] = [
 export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, onClose, currentExercises, onSave }) => {
   const { exercises } = useAppStore();
   const [localExercises, setLocalExercises] = useState(currentExercises);
-  const [view, setView] = useState<'list' | 'add'>('list');
+  const [view, setView] = useState<'list' | 'add' | 'config'>('list');
   
   // Add View State
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup | 'all'>('all');
   const [searchTerm, setSearchTerm] = useState('');
+
+  // Config View State
+  const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
+  const [configParams, setConfigParams] = useState({ sets: 3, reps: 10, load: 0 });
 
   // Reset local state when opening
   React.useEffect(() => {
     if (isOpen) {
       setLocalExercises(currentExercises);
       setView('list');
+      setConfigParams({ sets: 3, reps: 10, load: 0 });
     }
   }, [isOpen, currentExercises]);
 
@@ -61,20 +66,34 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
     });
   };
 
-  const handleAddExercise = (exerciseId: string) => {
-    // Default: 3 sets, 10 reps, 0 load (or inherit based on logic, but for now simple defaults)
-    const newSets: WorkoutSet[] = Array.from({ length: 3 }).map((_, i) => ({
-      id: `${exerciseId}-${Date.now()}-${i}`,
-      reps: 10,
-      load: 0,
+  const handleSelectExercise = (exerciseId: string) => {
+    setSelectedExerciseId(exerciseId);
+    // Try to find default values from exercise definition if available, otherwise defaults
+    const exDef = exercises.find(e => e.id === exerciseId);
+    setConfigParams({ 
+        sets: exDef?.defaultSets || 3, 
+        reps: exDef?.defaultReps || 10, 
+        load: 0 
+    });
+    setView('config');
+  };
+
+  const handleConfirmAdd = () => {
+    if (!selectedExerciseId) return;
+
+    const newSets: WorkoutSet[] = Array.from({ length: configParams.sets }).map((_, i) => ({
+      id: `${selectedExerciseId}-${Date.now()}-${i}`,
+      reps: configParams.reps,
+      load: configParams.load,
       completed: false
     }));
 
     setLocalExercises(prev => [
       ...prev,
-      { exerciseId, sets: newSets }
+      { exerciseId: selectedExerciseId, sets: newSets }
     ]);
     setView('list');
+    setSelectedExerciseId(null);
   };
 
   const filteredLibrary = exercises.filter(e => {
@@ -96,6 +115,13 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
             >
               取消
             </button>
+          ) : view === 'config' ? (
+            <button 
+              onClick={() => setView('add')}
+              className="text-slate-500 hover:text-slate-800"
+            >
+              返回
+            </button>
           ) : (
             <button 
               onClick={onClose}
@@ -106,7 +132,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
           )}
           
           <h2 className="text-lg font-bold text-slate-800">
-            {view === 'add' ? '添加动作' : '调整当前计划'}
+            {view === 'add' ? '选择动作' : view === 'config' ? '配置参数' : '调整当前计划'}
           </h2>
           
           {view === 'list' ? (
@@ -174,6 +200,57 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                 添加动作
               </button>
             </div>
+          ) : view === 'config' ? (
+             // Config View
+             <div className="space-y-6 animate-in slide-in-from-right duration-200">
+                <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 text-center">
+                    <h3 className="text-xl font-bold text-slate-800 mb-1">
+                        {exercises.find(e => e.id === selectedExerciseId)?.nameZh}
+                    </h3>
+                    <p className="text-slate-400 text-sm">设定该动作的训练参数</p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-4">
+                    <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
+                        <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">组数</label>
+                        <input 
+                            type="number" 
+                            value={configParams.sets}
+                            onChange={(e) => setConfigParams({...configParams, sets: parseInt(e.target.value) || 0})}
+                            onFocus={(e) => e.target.select()}
+                            className="w-full text-center text-2xl font-bold text-slate-800 focus:outline-none border-b-2 border-slate-100 focus:border-sky-500 transition-colors pb-1"
+                        />
+                    </div>
+                    <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
+                        <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">每组次数</label>
+                        <input 
+                            type="number" 
+                            value={configParams.reps}
+                            onChange={(e) => setConfigParams({...configParams, reps: parseInt(e.target.value) || 0})}
+                            onFocus={(e) => e.target.select()}
+                            className="w-full text-center text-2xl font-bold text-slate-800 focus:outline-none border-b-2 border-slate-100 focus:border-sky-500 transition-colors pb-1"
+                        />
+                    </div>
+                    <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
+                        <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">负荷 (kg)</label>
+                        <input 
+                            type="number" 
+                            value={configParams.load}
+                            onChange={(e) => setConfigParams({...configParams, load: parseInt(e.target.value) || 0})}
+                            onFocus={(e) => e.target.select()}
+                            className="w-full text-center text-2xl font-bold text-slate-800 focus:outline-none border-b-2 border-slate-100 focus:border-sky-500 transition-colors pb-1"
+                        />
+                    </div>
+                </div>
+
+                <button 
+                    onClick={handleConfirmAdd}
+                    className="w-full py-4 bg-sky-500 text-white rounded-xl font-bold shadow-lg shadow-sky-200 hover:bg-sky-600 active:scale-95 transition-all flex items-center justify-center gap-2"
+                >
+                    <Plus size={20} />
+                    确认添加
+                </button>
+             </div>
           ) : (
             // Add View
             <div className="space-y-4">
@@ -219,7 +296,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                 {filteredLibrary.map(ex => (
                   <button
                     key={ex.id}
-                    onClick={() => handleAddExercise(ex.id)}
+                    onClick={() => handleSelectExercise(ex.id)}
                     className="bg-white p-4 rounded-xl border border-slate-100 flex items-center justify-between hover:border-sky-300 transition-colors text-left"
                   >
                     <div>
