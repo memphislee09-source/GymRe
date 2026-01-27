@@ -17,6 +17,8 @@ import type { Exercise, MuscleGroup, WorkoutRecord, WorkoutSet } from '../types'
 type DateRange = 'week' | 'month' | 'quarter' | 'year' | 'all';
 type MetricType = 'calories' | 'duration' | 'workouts' | 'sets';
 
+import { PageTransition } from '../components/PageTransition';
+
 const Stats: React.FC = () => {
   const { records, exercises } = useAppStore();
   const [range, setRange] = useState<DateRange>('week');
@@ -207,8 +209,9 @@ const Stats: React.FC = () => {
   };
 
   return (
-    <div className="p-4 pb-24 space-y-6">
-      <div className="flex justify-between items-center">
+    <PageTransition>
+      <div className="p-4 pb-24 space-y-6">
+        <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold">数据统计</h1>
         {/* Range Selector */}
         <div className="bg-white rounded-lg p-1 border border-slate-200 flex text-xs font-medium overflow-x-auto no-scrollbar max-w-[65%]">
@@ -341,7 +344,8 @@ const Stats: React.FC = () => {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </PageTransition>
   );
 };
 

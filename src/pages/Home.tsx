@@ -84,7 +84,7 @@ const RoutineSection: React.FC<{
                   haptics.impact(ImpactStyle.Light);
                   onItemToggle(item.id);
                 }}
-                className="flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-100 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
+                className="flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-100 shadow-sm active:scale-95 transition-all cursor-pointer"
               >
                 <div className={clsx(
                   "w-5 h-5 rounded border flex items-center justify-center transition-colors shrink-0",
@@ -161,6 +161,7 @@ const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: num
   );
 };
 import { ModifySessionModal } from '../components/ModifySessionModal';
+import { PageTransition } from '../components/PageTransition';
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -323,19 +324,21 @@ const Home: React.FC = () => {
   // RENDER: Rest Day
   if (!plan && !existingRecord && !activeSession.isActive) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[80vh] p-6 text-center">
-        <div className="w-24 h-24 bg-sky-50 text-sky-300 rounded-full flex items-center justify-center mb-6">
-          <Dumbbell size={48} />
+      <PageTransition>
+        <div className="flex flex-col items-center justify-center min-h-[80vh] p-6 text-center">
+          <div className="w-24 h-24 bg-sky-50 text-sky-300 rounded-full flex items-center justify-center mb-6">
+            <Dumbbell size={48} />
+          </div>
+          <h2 className="text-2xl font-bold text-slate-700 mb-2">今天是休息日</h2>
+          <p className="text-slate-500 mb-8">好好休息，恢复体力，为下一次训练做好准备。</p>
+          <button 
+              onClick={() => navigate('/plan')}
+              className="px-6 py-3 bg-white border border-slate-200 text-slate-600 rounded-xl font-bold shadow-sm hover:border-sky-400 hover:text-sky-500 transition-colors"
+          >
+              去制定计划
+          </button>
         </div>
-        <h2 className="text-2xl font-bold text-slate-700 mb-2">今天是休息日</h2>
-        <p className="text-slate-500 mb-8">好好休息，恢复体力，为下一次训练做好准备。</p>
-        <button 
-            onClick={() => navigate('/plan')}
-            className="px-6 py-3 bg-white border border-slate-200 text-slate-600 rounded-xl font-bold shadow-sm hover:border-sky-400 hover:text-sky-500 transition-colors"
-        >
-            去制定计划
-        </button>
-      </div>
+      </PageTransition>
     );
   }
 
@@ -344,57 +347,59 @@ const Home: React.FC = () => {
     return (
       <>
         {showCelebration && <CelebrationOverlay onClose={() => setShowCelebration(false)} stats={lastWorkoutStats} />}
-        <div className="p-6 space-y-6">
-          <div className="bg-sky-500 text-white p-6 rounded-2xl shadow-lg shadow-sky-200">
-            <div className="flex justify-between items-start mb-4">
-              <div>
-                <h2 className="text-3xl font-bold">已完成!</h2>
-                <p className="opacity-90">{format(today, 'MMMdo EEEE', { locale: zhCN })}</p>
+        <PageTransition>
+          <div className="p-6 space-y-6">
+            <div className="bg-sky-500 text-white p-6 rounded-2xl shadow-lg shadow-sky-200">
+              <div className="flex justify-between items-start mb-4">
+                <div>
+                  <h2 className="text-3xl font-bold">已完成!</h2>
+                  <p className="opacity-90">{format(today, 'MMMdo EEEE', { locale: zhCN })}</p>
+                </div>
+                <div className="bg-white/20 p-2 rounded-lg">
+                  <Check size={24} />
+                </div>
               </div>
-              <div className="bg-white/20 p-2 rounded-lg">
-                <Check size={24} />
-              </div>
-            </div>
-            <div className="flex justify-between">
-               <div>
-                  <p className="text-xs opacity-75 uppercase">消耗</p>
-                  <p className="text-xl font-bold">{existingRecord.totalCalories} <span className="text-xs font-normal">kcal</span></p>
-               </div>
-               <div>
-                  <p className="text-xs opacity-75 uppercase">时长</p>
-                  <p className="text-xl font-bold">
-                      {Math.floor((existingRecord.durationSeconds || 0) / 60)} <span className="text-xs font-normal">min</span>
-                  </p>
-               </div>
-               <div>
-                  <p className="text-xs opacity-75 uppercase">动作</p>
-                  <p className="text-xl font-bold">{existingRecord.exercises.length} <span className="text-xs font-normal">个</span></p>
-               </div>
-            </div>
-          </div>
-          <div className="space-y-4">
-            <h3 className="font-bold text-slate-700">训练详情</h3>
-            {existingRecord.exercises.map((exRec, i) => {
-               const exDef = exercises.find((e) => e.id === exRec.exerciseId);
-               const completedSets = exRec.sets.filter((s) => s.completed).length;
-               return (
-                 <div key={i} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex justify-between items-center">
-                   <div>
-                      <h4 className="font-bold text-slate-800">{exDef?.nameZh}</h4>
-                      <p className="text-xs text-slate-500">{completedSets} / {exRec.sets.length} 组</p>
-                   </div>
-                   <div className="text-right">
-                      {exRec.sets.some((s) => s.load > 0) && (
-                          <p className="text-sm font-bold text-sky-600">
-                              Max {Math.max(...exRec.sets.map((s) => s.load))}kg
-                          </p>
-                      )}
-                   </div>
+              <div className="flex justify-between">
+                 <div>
+                    <p className="text-xs opacity-75 uppercase">消耗</p>
+                    <p className="text-xl font-bold">{existingRecord.totalCalories} <span className="text-xs font-normal">kcal</span></p>
                  </div>
-               )
-            })}
+                 <div>
+                    <p className="text-xs opacity-75 uppercase">时长</p>
+                    <p className="text-xl font-bold">
+                        {Math.floor((existingRecord.durationSeconds || 0) / 60)} <span className="text-xs font-normal">min</span>
+                    </p>
+                 </div>
+                 <div>
+                    <p className="text-xs opacity-75 uppercase">动作</p>
+                    <p className="text-xl font-bold">{existingRecord.exercises.length} <span className="text-xs font-normal">个</span></p>
+                 </div>
+              </div>
+            </div>
+            <div className="space-y-4">
+              <h3 className="font-bold text-slate-700">训练详情</h3>
+              {existingRecord.exercises.map((exRec, i) => {
+                 const exDef = exercises.find((e) => e.id === exRec.exerciseId);
+                 const completedSets = exRec.sets.filter((s) => s.completed).length;
+                 return (
+                   <div key={i} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex justify-between items-center">
+                     <div>
+                        <h4 className="font-bold text-slate-800">{exDef?.nameZh}</h4>
+                        <p className="text-xs text-slate-500">{completedSets} / {exRec.sets.length} 组</p>
+                     </div>
+                     <div className="text-right">
+                        {exRec.sets.some((s) => s.load > 0) && (
+                            <p className="text-sm font-bold text-sky-600">
+                                Max {Math.max(...exRec.sets.map((s) => s.load))}kg
+                            </p>
+                        )}
+                     </div>
+                   </div>
+                 )
+              })}
+            </div>
           </div>
-        </div>
+        </PageTransition>
       </>
     );
   }
@@ -418,13 +423,14 @@ const Home: React.FC = () => {
   const completedCooldowns = activeSession.isActive ? activeSession.completedCooldowns : [];
 
   return (
-    <div className="p-4 pb-24 space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-slate-900">
-           {format(today, 'MM月dd日')} · {['周日','周一','周二','周三','周四','周五','周六'][dayIndex]}
-        </h1>
-        <p className="text-slate-500 text-sm">今日目标: {plan?.muscleGroups.map((m) => exercises.find((e) => e.muscleGroup.includes(m))?.nameZh || '').join(', ') || '按计划执行'}</p>
-      </header>
+    <PageTransition>
+      <div className="p-4 pb-24 space-y-6">
+        <header>
+          <h1 className="text-2xl font-bold text-slate-900">
+             {format(today, 'MM月dd日')} · {['周日','周一','周二','周三','周四','周五','周六'][dayIndex]}
+          </h1>
+          <p className="text-slate-500 text-sm">今日目标: {plan?.muscleGroups.map((m) => exercises.find((e) => e.muscleGroup.includes(m))?.nameZh || '').join(', ') || '按计划执行'}</p>
+        </header>
 
       {/* Start Button Overlay / Header Action */}
       {!activeSession.isActive && (
@@ -564,10 +570,10 @@ const Home: React.FC = () => {
                                <button
                                  onClick={() => toggleSetComplete(exIdx, setIdx)}
                                  className={clsx(
-                                   "w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-sm",
+                                   "w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-sm active:scale-90",
                                    isCompleted 
-                                     ? "bg-emerald-500 text-white shadow-emerald-200 scale-105" 
-                                     : "bg-white border-2 border-sky-500 text-sky-500 animate-pulse"
+                                     ? "bg-emerald-500 text-white shadow-emerald-200 animate-pop" 
+                                     : "bg-white border-2 border-sky-500 text-sky-500"
                                  )}
                                >
                                  {isCompleted ? <Check size={16} /> : <div className="w-2.5 h-2.5 bg-sky-500 rounded-[1px]" />}
@@ -662,7 +668,8 @@ const Home: React.FC = () => {
           haptics.notification(NotificationType.Success);
         }}
       />
-    </div>
+      </div>
+    </PageTransition>
   );
 };
 

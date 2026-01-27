@@ -8,6 +8,7 @@ import clsx from 'clsx';
 import { haptics } from '../utils/haptics';
 import { NotificationType } from '@capacitor/haptics';
 import { useBackButton } from '../hooks/useBackButton';
+import { PageTransition } from '../components/PageTransition';
 // Removed uuid import as it's not installed
 
 const DAYS = [
@@ -189,7 +190,7 @@ const Plan: React.FC = () => {
   // VIEW: Weekly Overview
   if (selectedDay === null) {
     return (
-      <div className="flex flex-col h-full bg-slate-50 p-4 pb-24">
+      <PageTransition className="flex flex-col h-full bg-slate-50 p-4 pb-24">
         <h1 className="text-2xl font-bold mb-6 text-slate-900">周计划</h1>
         <div className="space-y-3">
           {DAYS.map((day) => {
@@ -224,13 +225,14 @@ const Plan: React.FC = () => {
                );
             })}
           </div>
-        </div>
-      );
-    }
+      </PageTransition>
+    );
+  }
 
   // VIEW: Detail / Edit for Selected Day
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] bg-slate-50 relative">
+    <>
+      <PageTransition className="flex flex-col h-[calc(100vh-4rem)] bg-slate-50 relative">
       {/* Top Bar */}
       <div className="bg-white px-4 py-3 flex items-center justify-between border-b border-slate-100">
          <div className="flex items-center gap-2">
@@ -450,7 +452,7 @@ const Plan: React.FC = () => {
               {editingExercises.map((planItem, index) => {
                  const exDef = exercises.find((e) => e.id === planItem.exerciseId);
                  return (
-                   <div key={index} className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                   <div key={index} className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 animate-in slide-in-from-right duration-300">
                       <div className="flex justify-between items-start mb-3">
                         <span className="font-bold text-slate-800">{exDef?.nameZh}</span>
                         <button onClick={() => removeExerciseFromPlan(index)} className="text-red-400 p-1">
@@ -502,7 +504,7 @@ const Plan: React.FC = () => {
                       <button
                         key={ex.id}
                         onClick={() => addExerciseToPlan(ex)}
-                        className="text-left px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm hover:border-sky-400 hover:text-sky-500 transition-colors truncate"
+                        className="text-left px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm hover:border-sky-400 hover:text-sky-500 active:scale-95 transition-all truncate"
                       >
                         + {ex.nameZh}
                       </button>
@@ -581,6 +583,7 @@ const Plan: React.FC = () => {
           </div>
         )}
       </div>
+      </PageTransition>
 
       {/* Add Custom Routine Modal Overlay */}
       {showAddRoutineModal && (
@@ -625,7 +628,7 @@ const Plan: React.FC = () => {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 };
 

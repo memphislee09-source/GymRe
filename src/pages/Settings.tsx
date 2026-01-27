@@ -8,6 +8,7 @@ import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { useBackButton } from '../hooks/useBackButton';
+import { PageTransition } from '../components/PageTransition';
 
 const muscleGroups: { value: MuscleGroup; label: string }[] = [
   { value: 'chest', label: '胸部' },
@@ -225,8 +226,9 @@ const Settings: React.FC = () => {
   };
 
   return (
-    <div className="p-4 pb-20 space-y-6">
-      {view === 'library' ? (
+    <PageTransition>
+      <div className="p-4 pb-20 space-y-6">
+        {view === 'library' ? (
         // === LIBRARY VIEW ===
         <div className="animate-in slide-in-from-right duration-300">
           <div className="flex items-center justify-between mb-6">
@@ -600,7 +602,8 @@ const Settings: React.FC = () => {
             </div>
         </div>
       )}
-    </div>
+      </div>
+    </PageTransition>
   );
 };
 
