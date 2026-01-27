@@ -57,7 +57,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
       setView('list');
       setConfigParams({ sets: 3, reps: 10, load: 0 });
     }
-  }, [isOpen, currentExercises]);
+  }, [isOpen, currentExercises, defaultMuscle]);
 
   if (!isOpen) return null;
 
