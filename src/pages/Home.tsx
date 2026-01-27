@@ -663,6 +663,7 @@ const Home: React.FC = () => {
         isOpen={showModifyModal}
         onClose={() => setShowModifyModal(false)}
         currentExercises={activeSession.exercises}
+        defaultMuscle={plan?.muscleGroups[0] || "all"}
         onSave={(newExercises) => {
           updateActiveSessionExercises(newExercises);
           haptics.notification(NotificationType.Success);

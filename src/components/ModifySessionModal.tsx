@@ -9,6 +9,7 @@ interface ModifySessionModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentExercises: { exerciseId: string; sets: WorkoutSet[] }[];
+  defaultMuscle?: MuscleGroup | "all";
   onSave: (newExercises: { exerciseId: string; sets: WorkoutSet[] }[]) => void;
 }
 
@@ -22,7 +23,7 @@ const muscleGroups: { value: MuscleGroup; label: string }[] = [
   { value: 'cardio', label: '有氧' },
 ];
 
-export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, onClose, currentExercises, onSave }) => {
+export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, onClose, currentExercises, onSave, defaultMuscle = "all" }) => {
   const { exercises } = useAppStore();
   const [localExercises, setLocalExercises] = useState(currentExercises);
   const [view, setView] = useState<'list' | 'add' | 'config'>('list');
@@ -51,6 +52,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
   // Reset local state when opening
   React.useEffect(() => {
     if (isOpen) {
+      setSelectedMuscle(defaultMuscle);
       setLocalExercises(currentExercises);
       setView('list');
       setConfigParams({ sets: 3, reps: 10, load: 0 });
