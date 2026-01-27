@@ -188,6 +188,24 @@ const Stats: React.FC = () => {
     }
   };
 
+  const getMetricUnit = () => {
+    switch(activeMetric) {
+      case 'calories': return 'kcal';
+      case 'duration': return '分钟';
+      case 'workouts': return '次';
+      case 'sets': return '组';
+    }
+  };
+
+  const getMetricLabel = () => {
+    switch(activeMetric) {
+      case 'calories': return '消耗';
+      case 'duration': return '时长';
+      case 'workouts': return '次数';
+      case 'sets': return '组数';
+    }
+  };
+
   return (
     <div className="p-4 pb-24 space-y-6">
       <div className="flex justify-between items-center">
@@ -275,6 +293,7 @@ const Stats: React.FC = () => {
               <Tooltip 
                 cursor={{ fill: '#f8fafc' }}
                 contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                formatter={(value: any) => [`${value} ${getMetricUnit()}`, getMetricLabel()]}
               />
               <Bar 
                 dataKey="value" 

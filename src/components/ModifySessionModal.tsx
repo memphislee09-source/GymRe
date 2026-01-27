@@ -3,6 +3,7 @@ import { X, Plus, Trash2, ArrowUp, ArrowDown, Search } from 'lucide-react';
 import clsx from 'clsx';
 import type { MuscleGroup, WorkoutSet } from '../types';
 import { useAppStore } from '../store/useAppStore';
+import { useBackButton } from '../hooks/useBackButton';
 
 interface ModifySessionModalProps {
   isOpen: boolean;
@@ -33,6 +34,19 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
   // Config View State
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const [configParams, setConfigParams] = useState({ sets: 3, reps: 10, load: 0 });
+
+  // Handle Android Back Button
+  useBackButton(() => {
+    if (!isOpen) return;
+
+    if (view === 'add') {
+      setView('list');
+    } else if (view === 'config') {
+      setView('add');
+    } else {
+      onClose();
+    }
+  }, isOpen);
 
   // Reset local state when opening
   React.useEffect(() => {

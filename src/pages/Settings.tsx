@@ -7,6 +7,7 @@ import clsx from 'clsx';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { useBackButton } from '../hooks/useBackButton';
 
 const muscleGroups: { value: MuscleGroup; label: string }[] = [
   { value: 'chest', label: '胸部' },
@@ -111,6 +112,18 @@ const Settings: React.FC = () => {
     setEditingId(null);
     setNewExercise({ nameZh: '', nameEn: '', muscleGroup: [], metValue: 3.5, isCustom: true });
   };
+
+  // Handle Android Back Button
+  // Priority: 1. Modals 2. Sub-views
+  useBackButton(() => {
+    if (showAddForm) {
+      closeModal();
+    } else if (showProfileModal) {
+      setShowProfileModal(false);
+    } else if (view === 'library') {
+      setView('main');
+    }
+  }, showAddForm || showProfileModal || view === 'library');
 
   const handleExport = async () => {
     const data = {

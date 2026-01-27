@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import type { MuscleGroup, PlannedExercise, Exercise, RoutineItem } from '../types';
 import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
@@ -7,6 +7,7 @@ import { Plus, Trash2, Save, Dumbbell, ChevronRight, ArrowLeft, Flame, Activity,
 import clsx from 'clsx';
 import { haptics } from '../utils/haptics';
 import { NotificationType } from '@capacitor/haptics';
+import { useBackButton } from '../hooks/useBackButton';
 // Removed uuid import as it's not installed
 
 const DAYS = [
@@ -42,10 +43,41 @@ const Plan: React.FC = () => {
   const [editWarmupExpanded, setEditWarmupExpanded] = useState(false);
   const [editCooldownExpanded, setEditCooldownExpanded] = useState(false);
   
+  // Refs
+  const addExercisesRef = useRef<HTMLDivElement>(null);
+
+  const handleToggleMuscle = (muscleValue: MuscleGroup) => {
+    const isSelected = editingMuscles.includes(muscleValue);
+    
+    if (isSelected) {
+      setEditingMuscles(editingMuscles.filter((m) => m !== muscleValue));
+    } else {
+      setEditingMuscles([...editingMuscles, muscleValue]);
+      // Scroll to exercises section when adding a muscle
+      // Small delay to allow the UI to update (e.g. the section to appear)
+      setTimeout(() => {
+        addExercisesRef.current?.scrollIntoView({ 
+          behavior: 'smooth',
+          block: 'center' // Center it so the user sees the options clearly
+        });
+      }, 100);
+    }
+  };
+  
   // Custom Routine Item Input State
   const [showAddRoutineModal, setShowAddRoutineModal] = useState<'warmup' | 'cooldown' | null>(null);
   const [newRoutineName, setNewRoutineName] = useState('');
   const [newRoutineDuration, setNewRoutineDuration] = useState('');
+
+  // Handle Android Back Button
+  // Priority: 1. Close Add Routine Modal 2. Exit Edit Mode
+  useBackButton(() => {
+    if (showAddRoutineModal) {
+      setShowAddRoutineModal(null);
+    } else if (isEditing) {
+      setIsEditing(false);
+    }
+  }, isEditing || !!showAddRoutineModal);
 
   // Get current plan for selected day
   const currentPlan = useMemo(() => 
@@ -352,13 +384,7 @@ const Plan: React.FC = () => {
                 {MUSCLE_GROUPS.map((group) => (
                   <button
                     key={group.value}
-                    onClick={() => {
-                      setEditingMuscles((prev) => 
-                        prev.includes(group.value) 
-                          ? prev.filter((m) => m !== group.value)
-                          : [...prev, group.value]
-                      );
-                    }}
+                    onClick={() => handleToggleMuscle(group.value)}
                     className={clsx(
                       "px-4 py-2 rounded-xl text-sm font-bold border-2 transition-all active:scale-95",
                       editingMuscles.includes(group.value)
@@ -469,7 +495,7 @@ const Plan: React.FC = () => {
 
               {/* Add Button for Exercises */}
               {editingMuscles.length > 0 && (
-                <div className="mt-4">
+                <div className="mt-4" ref={addExercisesRef}>
                   <p className="text-xs text-slate-400 mb-2">点击添加动作:</p>
                   <div className="grid grid-cols-2 gap-2">
                     {availableExercises.map((ex) => (
