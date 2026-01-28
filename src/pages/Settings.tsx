@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { differenceInYears } from 'date-fns';
-import { Search, Plus, Dumbbell, User as UserIcon, Download, Upload, Trash2, ChevronRight, ArrowLeft, Pencil, X } from 'lucide-react';
+import { Search, Plus, Dumbbell, User as UserIcon, Download, Upload, Trash2, ChevronRight, ArrowLeft, Pencil, X, Info } from 'lucide-react';
 import type { MuscleGroup, Exercise, User } from '../types';
 import clsx from 'clsx';
 import { Capacitor } from '@capacitor/core';
@@ -24,7 +24,7 @@ const Settings: React.FC = () => {
   const { user, exercises, addExercise, updateExercise, deleteExercise, plans, records, importData, resetData, setUser } = useAppStore();
   
   // View State
-  const [view, setView] = useState<'main' | 'library'>('main');
+  const [view, setView] = useState<'main' | 'library' | 'about'>('main');
 
   // Profile Edit State
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -123,8 +123,10 @@ const Settings: React.FC = () => {
       setShowProfileModal(false);
     } else if (view === 'library') {
       setView('main');
+    } else if (view === 'about') {
+      setView('main');
     }
-  }, showAddForm || showProfileModal || view === 'library');
+  }, showAddForm || showProfileModal || view === 'library' || view === 'about');
 
   const handleExport = async () => {
     const data = {
@@ -409,6 +411,46 @@ const Settings: React.FC = () => {
             </div>
           )}
         </div>
+      ) : view === 'about' ? (
+        // === ABOUT VIEW ===
+        <div className="animate-in slide-in-from-right duration-300">
+           <div className="flex items-center gap-2 mb-6">
+              <button 
+                onClick={() => setView('main')}
+                className="p-1 -ml-1 text-slate-600 rounded-full hover:bg-slate-100 transition-colors"
+              >
+                <ArrowLeft size={24} />
+              </button>
+              <h2 className="text-xl font-bold">关于</h2>
+            </div>
+            
+            <div className="flex flex-col items-center justify-center space-y-6 mt-10">
+               <div className="w-24 h-24 bg-white rounded-3xl flex items-center justify-center shadow-xl shadow-slate-200 overflow-hidden">
+                  <img src="/icon.png" alt="App Icon" className="w-full h-full object-cover" />
+               </div>
+               
+               <div className="text-center space-y-1">
+                  <h3 className="text-2xl font-bold text-slate-900">健身记</h3>
+                  <p className="text-sm text-slate-400 font-mono">v1.0.0</p>
+               </div>
+
+               <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 text-center max-w-xs">
+                  <p className="text-slate-600 leading-relaxed mb-4">
+                    专为力量训练者打造的<br/>
+                    <span className="font-bold text-slate-800">极简记录工具</span>
+                  </p>
+                  <div className="space-y-2 text-xs text-slate-500">
+                     <p>✓ 数据本地存储，隐私安全</p>
+                     <p>✓ 无广告，无干扰，启动即用</p>
+                     <p>✓ 专注核心训练数据分析</p>
+                  </div>
+               </div>
+
+               <div className="text-xs text-slate-300 pt-10">
+                 Designed for Lifters
+               </div>
+            </div>
+        </div>
       ) : (
         // === MAIN SETTINGS VIEW ===
         <>
@@ -512,6 +554,28 @@ const Settings: React.FC = () => {
                     <div className="text-xs text-red-400">清除所有本地数据</div>
                   </div>
                 </div>
+              </button>
+            </div>
+          </div>
+
+          {/* About Section */}
+          <div>
+            <h2 className="text-lg font-bold mb-4">关于</h2>
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+               <button 
+                onClick={() => setView('about')}
+                className="w-full flex items-center justify-between p-4 hover:bg-slate-50 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center">
+                    <Info size={20} />
+                  </div>
+                  <div className="text-left">
+                    <div className="font-bold text-slate-900">关于应用</div>
+                    <div className="text-xs text-slate-500">版本信息与介绍</div>
+                  </div>
+                </div>
+                <ChevronRight className="text-slate-300" size={20} />
               </button>
             </div>
           </div>
