@@ -62,10 +62,13 @@ const Stats: React.FC = () => {
 
   // Calculate Summary based on Range
   const summary = useMemo(() => {
-    // Filter records within range
+    // Filter records using string comparison to ensure consistency with chart data
+    // and avoid timezone/Date object parsing issues
+    const startStr = format(startDate, 'yyyy-MM-dd');
+    const endStr = format(endDate, 'yyyy-MM-dd');
+
     const filteredRecords = records.filter(r => {
-        const d = new Date(r.date);
-        return d >= startDate && d <= endDate;
+        return r.date >= startStr && r.date <= endStr;
     });
 
     return {
@@ -73,7 +76,8 @@ const Stats: React.FC = () => {
       totalCalories: filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + r.totalCalories, 0),
       totalSets: filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + r.exercises.reduce((s: number, e: { sets: WorkoutSet[] }) => s + e.sets.filter((x: WorkoutSet) => x.completed).length, 0), 0),
       totalDurationMinutes: Math.round(filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + (r.durationSeconds || 0), 0) / 60),
-      totalVolume: Math.round(filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + r.exercises.reduce((s, e) => s + calculateVolumeLoad(e.sets), 0), 0) / 1000 * 10) / 10 // Store as Tons (t) to keep numbers small? Or just kg. Let's stick to kg for now, but maybe display in tons if huge. Actually, let's keep it raw kg for accuracy, or maybe tons is better for UI. Let's do raw kg first.
+      // Store total volume in KG (raw), convert to Tons in UI
+      totalVolume: filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + r.exercises.reduce((s, e) => s + calculateVolumeLoad(e.sets), 0), 0)
     };
   }, [records, startDate, endDate]);
 
