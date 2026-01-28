@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { 
-  BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, 
-  PieChart, Pie, Cell 
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, 
+  PieChart, Pie, Cell, LineChart, Line, CartesianGrid
 } from 'recharts';
 import { 
   eachDayOfInterval, format, startOfWeek, endOfWeek, 
@@ -15,9 +15,10 @@ import clsx from 'clsx';
 import type { Exercise, MuscleGroup, WorkoutRecord, WorkoutSet } from '../types';
 
 type DateRange = 'week' | 'month' | 'quarter' | 'year' | 'all';
-type MetricType = 'calories' | 'duration' | 'workouts' | 'sets';
+type MetricType = 'calories' | 'duration' | 'workouts' | 'sets' | 'volume';
 
 import { PageTransition } from '../components/PageTransition';
+import { calculateVolumeLoad, getExerciseStatsHistory } from '../utils/stats';
 
 const Stats: React.FC = () => {
   const { records, exercises } = useAppStore();
@@ -71,7 +72,8 @@ const Stats: React.FC = () => {
       totalWorkouts: filteredRecords.length,
       totalCalories: filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + r.totalCalories, 0),
       totalSets: filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + r.exercises.reduce((s: number, e: { sets: WorkoutSet[] }) => s + e.sets.filter((x: WorkoutSet) => x.completed).length, 0), 0),
-      totalDurationMinutes: Math.round(filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + (r.durationSeconds || 0), 0) / 60)
+      totalDurationMinutes: Math.round(filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + (r.durationSeconds || 0), 0) / 60),
+      totalVolume: Math.round(filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + r.exercises.reduce((s, e) => s + calculateVolumeLoad(e.sets), 0), 0) / 1000 * 10) / 10 // Store as Tons (t) to keep numbers small? Or just kg. Let's stick to kg for now, but maybe display in tons if huge. Actually, let's keep it raw kg for accuracy, or maybe tons is better for UI. Let's do raw kg first.
     };
   }, [records, startDate, endDate]);
 
@@ -125,6 +127,7 @@ const Stats: React.FC = () => {
       const valDuration = Math.round(matchRecords.reduce((sum, r) => sum + (r.durationSeconds || 0), 0) / 60);
       const valWorkouts = matchRecords.length;
       const valSets = matchRecords.reduce((sum, r) => sum + r.exercises.reduce((s, e) => s + e.sets.filter(x => x.completed).length, 0), 0);
+      const valVolume = matchRecords.reduce((sum, r) => sum + r.exercises.reduce((s, e) => s + calculateVolumeLoad(e.sets), 0), 0);
 
       return {
         label: point.label,
@@ -132,9 +135,11 @@ const Stats: React.FC = () => {
         duration: valDuration,
         workouts: valWorkouts,
         sets: valSets,
+        volume: valVolume,
         value: activeMetric === 'calories' ? valCalories : 
                activeMetric === 'duration' ? valDuration : 
-               activeMetric === 'workouts' ? valWorkouts : valSets
+               activeMetric === 'workouts' ? valWorkouts : 
+               activeMetric === 'sets' ? valSets : valVolume
       };
     });
   }, [records, range, activeMetric, startDate, endDate]);
@@ -164,6 +169,24 @@ const Stats: React.FC = () => {
       .sort((a, b) => b.value - a.value);
   }, [records, exercises, startDate, endDate]);
 
+  // 1RM & Progress Logic
+  const validExercises = useMemo(() => {
+    const usedIds = new Set<string>();
+    records.forEach(r => r.exercises.forEach(e => usedIds.add(e.exerciseId)));
+    return exercises.filter(e => usedIds.has(e.id));
+  }, [records, exercises]);
+
+  const [selectedExerciseId, setSelectedExerciseId] = useState<string>('');
+  const activeExerciseId = selectedExerciseId || (validExercises.length > 0 ? validExercises[0].id : '');
+
+  const oneRMData = useMemo(() => {
+    if (!activeExerciseId) return [];
+    return getExerciseStatsHistory(records, activeExerciseId).map(item => ({
+        ...item,
+        dateLabel: format(new Date(item.date), 'MM/dd')
+    }));
+  }, [records, activeExerciseId]);
+
   // Sky/Fresh Color Palette
   const COLORS = ['#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#6366f1'];
   
@@ -178,6 +201,7 @@ const Stats: React.FC = () => {
       case 'duration': return '训练时长 (min)';
       case 'workouts': return '训练次数 (次)';
       case 'sets': return '完成组数 (组)';
+      case 'volume': return '训练容量 (kg)';
     }
   };
 
@@ -187,6 +211,7 @@ const Stats: React.FC = () => {
       case 'duration': return '#10b981'; // Emerald
       case 'workouts': return '#0ea5e9'; // Sky
       case 'sets': return '#8b5cf6'; // Violet
+      case 'volume': return '#ec4899'; // Pink
     }
   };
 
@@ -196,6 +221,7 @@ const Stats: React.FC = () => {
       case 'duration': return '分钟';
       case 'workouts': return '次';
       case 'sets': return '组';
+      case 'volume': return 'kg';
     }
   };
 
@@ -205,6 +231,7 @@ const Stats: React.FC = () => {
       case 'duration': return '时长';
       case 'workouts': return '次数';
       case 'sets': return '组数';
+      case 'volume': return '容量';
     }
   };
 
@@ -275,6 +302,17 @@ const Stats: React.FC = () => {
           <p className={clsx("text-xs mb-1", activeMetric === 'sets' ? "opacity-75" : "text-slate-400")}>完成组数</p>
           <p className="text-2xl font-bold">{summary.totalSets}</p>
         </button>
+
+        <button 
+          onClick={() => setActiveMetric('volume')}
+          className={clsx(
+            "p-4 rounded-2xl shadow-lg transition-all text-left relative overflow-hidden col-span-2",
+            activeMetric === 'volume' ? "bg-pink-500 text-white ring-2 ring-pink-300 ring-offset-2" : "bg-white border border-slate-100 text-slate-800 hover:bg-slate-50"
+          )}
+        >
+          <p className={clsx("text-xs mb-1", activeMetric === 'volume' ? "opacity-75" : "text-slate-400")}>总训练容量</p>
+          <p className="text-2xl font-bold">{(summary.totalVolume / 1000).toFixed(1)} <span className="text-sm font-normal">吨</span></p>
+        </button>
       </div>
 
       {/* Dynamic Activity Chart */}
@@ -309,6 +347,63 @@ const Stats: React.FC = () => {
           </ResponsiveContainer>
         </div>
       </div>
+
+      {/* Strength Progress Chart */}
+      {validExercises.length > 0 && (
+        <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="font-bold text-slate-700">力量进程 (1RM)</h3>
+            <select 
+              value={activeExerciseId} 
+              onChange={(e) => setSelectedExerciseId(e.target.value)}
+              className="text-xs bg-slate-50 border border-slate-200 rounded-md py-1 px-2 text-slate-700 outline-none focus:ring-2 focus:ring-indigo-100 max-w-[150px]"
+            >
+              {validExercises.map(e => (
+                <option key={e.id} value={e.id}>{e.nameZh}</option>
+              ))}
+            </select>
+          </div>
+          
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={oneRMData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis 
+                  dataKey="dateLabel" 
+                  axisLine={false} 
+                  tickLine={false} 
+                  tick={{ fontSize: 10, fill: '#94a3b8' }} 
+                  dy={10}
+                  interval="preserveStartEnd"
+                />
+                <YAxis 
+                   hide={false}
+                   axisLine={false}
+                   tickLine={false}
+                   tick={{ fontSize: 10, fill: '#94a3b8' }}
+                   width={30}
+                   domain={['auto', 'auto']}
+                />
+                <Tooltip 
+                  cursor={{ stroke: '#cbd5e1', strokeWidth: 1, strokeDasharray: '4 4' }}
+                  contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                  formatter={(value: any) => [`${value} kg`, '估算1RM']}
+                  labelStyle={{ color: '#64748b', fontSize: '12px', marginBottom: '4px' }}
+                />
+                <Line 
+                  type="monotone" 
+                  dataKey="oneRM" 
+                  stroke="#8b5cf6" 
+                  strokeWidth={3}
+                  dot={{ r: 4, strokeWidth: 2, fill: '#fff' }}
+                  activeDot={{ r: 6, strokeWidth: 0, fill: '#8b5cf6' }}
+                  animationDuration={1000}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
 
       {/* Muscle Distribution (Always visible, filtered by range) */}
       {muscleData.length > 0 && (

@@ -1,64 +1,92 @@
-# GymRe Project Status Summary
+# 健身记 (GymRe) - Project State & Summary
 
-**Date:** January 26, 2026
-**Commit:** `9aa1073` (Adjust current plan, edit user info)
-**Branch:** `main`
+## Project Overview
+**健身记 (GymRe)** is a progressive web app (PWA) and Android application for tracking gym workouts, managing weekly plans, and analyzing fitness statistics. It focuses on a clean, minimal UI with smooth micro-interactions and offline-first capabilities.
 
-## 1. Project Overview
-GymRe is a mobile-first fitness tracking application built with **React**, **TypeScript**, **Vite**, **Tailwind CSS**, and **Capacitor** for Android/iOS deployment. It features a persistent local store (Zustand + localStorage) and supports offline-first usage.
+## Tech Stack
+- **Framework**: React 18 + TypeScript + Vite
+- **State Management**: Zustand (with local storage persistence)
+- **Styling**: Tailwind CSS (v4) + `lucide-react` icons
+- **Mobile Runtime**: Capacitor (Android)
+- **Charts**: Recharts + `date-fns`
+- **Animation**: CSS Transitions + Custom `PageTransition` component
 
-## 2. Core Features Implemented
-*   **User Onboarding:** Welcome screen collecting Name, Gender, Birth Date, Weight.
-*   **Workout Planning:**
-    *   Weekly plan creation (Monday-Sunday).
-    *   Exercise selection from a built-in library or custom additions.
-    *   **Modify Session:** Adjust sets, reps, and load *before* adding exercises to an active session.
-*   **Workout Tracking (Home):**
-    *   Active session management (Warmup -> Workout -> Cooldown).
-    *   Set completion tracking.
-    *   Timer functionality.
-    *   **Educational Tips:** Random motivational quotes and muscle growth logic guides.
-*   **Statistics:**
-    *   Charts for Workout Count, Duration, Calories, and Sets.
-    *   Muscle group distribution pie chart.
-    *   Date range filtering (Week, Month, Quarter, Year, All Time).
-*   **Settings:**
-    *   **Profile Editing:** Modify user details (Name, Gender, Birth Date, Weight, Height).
-    *   **Data Management:** JSON Export/Import and Factory Reset.
-    *   **Exercise Library Management:** Add/Edit/Delete custom exercises.
+## Current Features
+### 1. Workout Planning
+- **Weekly Schedule**: Assign muscle groups to days (Mon-Sun).
+- **Routine Editor**: Add/Remove exercises, set target sets/reps/load.
+- **Smart Defaults**: Pre-selects relevant muscle group when adding exercises based on the day's plan.
 
-## 3. Technical Stack
-*   **Frontend:** React 18, TypeScript, Vite.
-*   **State Management:** Zustand (Persisted to localStorage).
-*   **Styling:** Tailwind CSS.
-*   **Mobile Bridge:** Capacitor (Haptics, Filesystem, Share, Status Bar).
-*   **Charts:** Recharts.
-*   **Dates:** date-fns.
-*   **Icons:** Lucide React.
+### 2. Active Session Tracking
+- **Interactive Workout Mode**: Track sets, reps, load in real-time.
+- **Timers**: Warm-up and Cool-down phases.
+- **Haptics**: Vibration feedback on set completion and transitions.
+- **Micro-interactions**: Button scales, checkmark pops, slide-in animations.
 
-## 4. Key File Structure
-*   `src/store/useAppStore.ts`: Central state (User, Exercises, Plans, Records, Active Session).
-*   `src/types/index.ts`: TypeScript interfaces.
-*   `src/pages/`:
-    *   `Home.tsx`: Main dashboard & active workout view.
-    *   `Plan.tsx`: Weekly schedule management.
-    *   `Stats.tsx`: Data visualization.
-    *   `Settings.tsx`: User profile & data tools.
-*   `src/components/ModifySessionModal.tsx`: Logic for adding exercises to a live session.
-*   `src/data/`: Static data (exercises, tips, routines).
+### 3. Statistics & Analysis
+- **Dashboard**: View weekly/monthly/yearly trends.
+- **Metrics**: Total Volume (Sets/Reps), Duration, Calories, Frequency, **Volume Load (Tonnage)**.
+- **Advanced Stats**:
+    - **1RM Progression**: Track estimated One Rep Max (Epley formula) over time for any exercise.
+    - **Volume Load**: Track total lifted weight per workout/week.
+- **Visuals**: Bar charts for general metrics, Line charts for 1RM progress, and Muscle distribution pie charts.
 
-## 5. Recent Changes (Session S7+)
-*   **Educational Content:** Added "Muscle Growth Logic" to empty plan views and random quotes to Home.
-*   **UI Polish:** Improved "Create Plan" CTA visibility.
-*   **Session Config:** Added ability to set target sets/reps/load when modifying a session.
-*   **Profile Edit:** Added modal to update user stats in Settings.
-*   **Stats Engine:** Rewrote date range logic to support "All Time" and strict Quarter/Year boundaries.
+### 4. Settings & Data
+- **Profile**: Manage user stats (Weight, Age, Gender).
+- **Exercise Library**: Custom exercise management (CRUD).
+- **Data Management**: Export/Import JSON backups, Reset app data.
 
-## 6. Known State
-*   **Dark Mode:** Previously attempted (branch `调试配色-深色`), but currently **reverted** to clean `main` branch. The codebase uses the default Light Mode (Slate/Sky palette).
-*   **Build Status:** `npm run build` and `npx cap sync` pass successfully.
+### 5. Mobile Experience (Android)
+- **Navigation**: Optimized back button handling (closes modals -> navigates back -> exits app).
+- **Immersive UI**: Status bar matches app theme (light/slate-50).
+- **Performance**: Optimized builds with chunk splitting.
 
-## 7. Next Steps (Recommended)
-*   **Visual Polish:** Animations for exercises (GIF/SVG integration).
-*   **Android Refinement:** Verify back button handling and status bar styling.
-*   **Advanced Features:** Cloud sync or history log refinement.
+## Recent Changes (Latest Session)
+- **Feature**: Added **Advanced Stats** - 1RM Progression Chart and Volume Load tracking.
+- **Feature**: Implemented Epley formula for 1RM estimation.
+- **Feature**: Auto-scroll to "Add Exercise" section when selecting a muscle in Plan editor.
+- **Feature**: Pre-select the current session's target muscle when adding exercises during a workout.
+- **UX**: Implemented `PageTransition` for smooth fade-up effects between routes.
+- **UX**: Added `active:scale` feedback to all interactive buttons.
+- **UX**: Customized Stats chart tooltips to show units (e.g., "9 组", "45 min").
+- **Fix**: Resolved Android back button logic for all modals (Settings, Plan, Modify Session).
+
+## Code Structure
+- `src/store/useAppStore.ts`: **Central State**. Contains all logic for User, Plans, Records, and Active Session.
+- `src/pages/`: Main views (`Home`, `Plan`, `Stats`, `Settings`).
+- `src/components/`: Reusable UI (`Layout`, `BottomNav`, `PageTransition`, `ModifySessionModal`).
+- `src/hooks/useBackButton.ts`: Custom hook for handling Android hardware back button priority.
+- `src/data/`: Static data (Tips, Default Routines).
+
+## Build & Run Instructions
+### Development
+```bash
+npm install
+npm run dev
+```
+
+### Production Build
+```bash
+npm run build
+```
+
+### Android Sync & Build
+```bash
+# Sync web assets to Android project
+npx cap sync
+
+# Open Android Studio to build APK
+npx cap open android
+# OR run directly on connected device
+npx cap run android
+```
+
+## Known Issues / Next Steps
+- **Cloud Sync**: Currently local-only. Future: Supabase/Firebase integration.
+- **Social Features**: Share workouts as images.
+- **Advanced Stats**: 1RM calculation, Volume load progress charts.
+- **Wearable Integration**: Health Connect / Google Fit sync.
+
+## Git Status
+- **Branch**: `main`
+- **Latest Commit**: `feat: Pre-select session target muscle when adding new exercises in active workout`

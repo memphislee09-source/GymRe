@@ -1,6 +1,6 @@
-# GYMRe - 极简主义健身追踪器 (Minimalist Fitness Tracker)
+# 健身记 (GymRe) - 极简主义健身追踪器
 
-**GYMRe** 是一款基于 React 和 Capacitor 构建的移动优先（Mobile-First）健身记录应用。它专为 Android 平台设计，旨在提供极简、无干扰的训练记录体验，同时具备强大的计划管理和数据统计功能。
+**健身记 (GymRe)** 是一款基于 React 和 Capacitor 构建的移动优先（Mobile-First）健身记录应用。它专为 Android 平台设计，旨在提供极简、无干扰的训练记录体验，同时具备强大的计划管理和数据统计功能。
 
 > **核心理念：** 数据本地存储，隐私安全，无广告，启动即用。
 
@@ -100,7 +100,7 @@ npm run dev
 
 ## 📱 构建 Android 版本 (Build for Android)
 
-GYMRe 使用 Capacitor 将 Web 应用打包为 Android 应用。
+健身记 使用 Capacitor 将 Web 应用打包为 Android 应用。
 
 ### 1. 构建 Web 资源
 首先生成生产环境的静态文件：
