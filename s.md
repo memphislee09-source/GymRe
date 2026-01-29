@@ -1,93 +1,74 @@
-# 健身记 (GymRe) - Project State & Summary
+# GymRe (健身记) - Project Status & Context
 
-## Project Overview
-**健身记 (GymRe)** is a progressive web app (PWA) and Android application for tracking gym workouts, managing weekly plans, and analyzing fitness statistics. It focuses on a clean, minimal UI with smooth micro-interactions and offline-first capabilities.
+**Last Updated:** 2026-01-29
+**Status:** 🚀 Production Ready / Pre-Release
 
-## Tech Stack
-- **Framework**: React 18 + TypeScript + Vite
-- **State Management**: Zustand (with local storage persistence)
-- **Styling**: Tailwind CSS (v4) + `lucide-react` icons
-- **Mobile Runtime**: Capacitor (Android)
-- **Charts**: Recharts + `date-fns`
-- **Animation**: CSS Transitions + Custom `PageTransition` component
+## 1. Project Overview
+**GymRe** is a minimalist, local-first workout tracker built for serious lifters. It features no ads, no cloud dependency, and a focus on tracking sets, reps, and volume.
 
-## Current Features
-### 1. Workout Planning
-- **Weekly Schedule**: Assign muscle groups to days (Mon-Sun).
-- **Routine Editor**: Add/Remove exercises, set target sets/reps/load.
-- **Smart Defaults**: Pre-selects relevant muscle group when adding exercises based on the day's plan.
+*   **Global Name:** GymRe
+*   **Chinese Name:** 健身记
+*   **Target Markets:** Google Play (Global), China (Xiaomi/Huawei/Oppo)
 
-### 2. Active Session Tracking
-- **Interactive Workout Mode**: Track sets, reps, load in real-time.
-- **Timers**: Warm-up and Cool-down phases.
-- **Haptics**: Vibration feedback on set completion and transitions.
-- **Micro-interactions**: Button scales, checkmark pops, slide-in animations.
+## 2. Tech Stack
+*   **Frontend:** React 18, TypeScript, Vite
+*   **Styling:** Tailwind CSS v4, Lucide React (Icons)
+*   **State Management:** Zustand (with Persist middleware for LocalStorage)
+*   **Charts:** Recharts (Muscle Distribution, Trend Analysis)
+*   **Mobile Engine:** Capacitor 7 (Android)
+*   **Localization:** i18next + react-i18next (English/Chinese)
 
-### 3. Statistics & Analysis
-- **Dashboard**: View weekly/monthly/yearly trends.
-- **Metrics**: Total Volume (Sets/Reps), Duration, Calories, Frequency, **Volume Load (Tonnage)**.
-- **Advanced Stats**:
-    - **1RM Progression**: Track estimated One Rep Max (Epley formula) over time for any exercise.
-    - **Volume Load**: Track total lifted weight per workout/week.
-- **Visuals**: Bar charts for general metrics, Line charts for 1RM progress, and Muscle distribution pie charts.
+## 3. Architecture & Key Decisions
 
-### 4. Settings & Data
-- **Profile**: Manage user stats (Weight, Age, Gender).
-- **Exercise Library**: Custom exercise management (CRUD).
-- **Data Management**: Export/Import JSON backups, Reset app data.
-- **About Page**: App info, version, and philosophy (located in secondary menu).
+### 🌍 Localization (i18n)
+*   **Strategy:** Bilingual support (English/Chinese).
+*   **Implementation:**
+    *   `src/locales/en.json` & `zh.json`: UI strings and Tips.
+    *   `src/data/routines.ts`: Contains structured data with `nameZh`, `nameEn`, `durationOrReps`, and `durationOrRepsEn`.
+    *   **Display Logic:** Components (`Home.tsx`, `Plan.tsx`) use `i18n.language.startsWith('zh')` to select the correct field.
+    *   **Strict Mode:** In English mode, no Chinese characters are displayed. If `nameEn` is missing (rare), it falls back to `nameZh`.
 
-### 5. Mobile Experience (Android)
-- **Navigation**: Optimized back button handling (closes modals -> navigates back -> exits app).
-- **Immersive UI**: Status bar matches app theme (light/slate-50).
-- **Performance**: Optimized builds with chunk splitting.
+### 🏗️ Build Variants (Product Flavors)
+To comply with different app stores, we use Gradle Product Flavors in `android/app/build.gradle`:
+*   **`google` flavor**:
+    *   App Name: "GymRe"
+    *   Target: Google Play
+*   **`china` flavor**:
+    *   App Name: "健身记"
+    *   Target: Domestic Android Stores (removes Google dependencies if any)
 
-## Recent Changes (Latest Session)
-- **Rebranding**: Renamed app to **"健身记" (GymRe)**; Updated App Icon (Orange Dumbbell).
-- **Feature**: Added **Advanced Stats** - 1RM Progression Chart and Volume Load tracking.
-- **Feature**: Added **About Page** in Settings with app info and version.
-- **Fix**: Corrected Total Volume calculation (unit conversion) and date filtering consistency in Stats.
-- **UX**: Implemented `PageTransition` for smooth fade-up effects between routes.
-- **UX**: Added `active:scale` feedback to all interactive buttons.
-- **UX**: Customized Stats chart tooltips to show units (e.g., "9 组", "45 min").
-- **Fix**: Resolved Android back button logic for all modals (Settings, Plan, Modify Session).
+### 📊 Data & Charts
+*   **Storage:** All data is stored locally on the device (`localStorage`).
+*   **Stats Page:**
+    *   **Muscle Distribution Chart**: Uses `PieChart`. **Critical Logic**: Uses strict String comparison (`yyyy-MM-dd`) for date filtering to ensure consistency with summary data.
+    *   **Trend Chart**: `BarChart` for weekly/monthly volume and calories.
 
-## Code Structure
-- `src/store/useAppStore.ts`: **Central State**. Contains all logic for User, Plans, Records, and Active Session.
-- `src/pages/`: Main views (`Home`, `Plan`, `Stats`, `Settings`).
-- `src/components/`: Reusable UI (`Layout`, `BottomNav`, `PageTransition`, `ModifySessionModal`).
-- `src/hooks/useBackButton.ts`: Custom hook for handling Android hardware back button priority.
-- `src/data/`: Static data (Tips, Default Routines).
+## 4. Recent Accomplishments
+1.  **Full Localization**: Completed UI translation, including professional English tips and dynamic routine durations (e.g., "30-60 sec").
+2.  **Smart Data Rendering**: `Home.tsx` and `Plan.tsx` now lookup fresh routine definitions from code to ensure old/cached plans display correct English text.
+3.  **App Icons**: Updated to new "Cycle/Dumbbell" design (Blue `#0ea5e9`). Adaptive icons generated for Android.
+4.  **Privacy Policy**: Added `PRIVACY.md` for store compliance.
 
-## Build & Run Instructions
-### Development
-```bash
-npm install
-npm run dev
-```
+## 5. Development & Build
 
-### Production Build
+### Web Build
 ```bash
 npm run build
 ```
 
-### Android Sync & Build
+### Android Sync
 ```bash
-# Sync web assets to Android project
-npx cap sync
-
-# Open Android Studio to build APK
-npx cap open android
-# OR run directly on connected device
-npx cap run android
+npx cap sync android
 ```
 
-## Known Issues / Next Steps
-- **Cloud Sync**: Currently local-only. Future: Supabase/Firebase integration.
-- **Social Features**: Share workouts as images.
-- **Wearable Integration**: Health Connect / Google Fit sync.
-- **Dark Mode**: Planned UI update.
+### Android Studio (Crucial)
+*   **Build Variants**: You **MUST** select a Build Variant (`googleDebug` or `chinaDebug`) in the "Build Variants" panel (bottom left) before running. `debug` variant no longer exists.
+*   **Common Error**: `task 'compileDebugSources' is ambiguous`. **Fix**: Select a variant as above.
 
-## Git Status
-- **Branch**: `main`
-- **Latest Commit**: `fix: Fix total volume calculation and date filtering consistency`
+## 6. Next Steps (Immediate)
+1.  **Final Verification**: Run `googleDebug` on Emulator (English Language) to confirm "30-60 sec" and English exercise names appear correctly.
+2.  **Release Build**:
+    *   Generate Keystore (`.jks`).
+    *   Build Signed Bundle/APK: `Build > Generate Signed Bundle / APK`.
+    *   Select flavors (`googleRelease` for Play Store, `chinaRelease` for others).
+3.  **Store Listing**: Use `PRIVACY.md` link and the new Icon for store submission.
