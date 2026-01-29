@@ -9,6 +9,12 @@ import { useNavigate } from 'react-router-dom';
 import { haptics } from '../utils/haptics';
 import { ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { MOTIVATIONAL_QUOTES } from '../data/tips';
+import { ModifySessionModal } from '../components/ModifySessionModal';
+import { PageTransition } from '../components/PageTransition';
+import { useTranslation } from 'react-i18next';
+
+// Define RoutineItem locally or import if exported. Assuming it is in types.
+// import type { RoutineItem } from '../types'; // already imported
 
 const RoutineSection: React.FC<{
   title: string;
@@ -22,6 +28,7 @@ const RoutineSection: React.FC<{
   isActive: boolean;
   actionButton?: React.ReactNode;
 }> = ({ title, icon, data, colorTheme, isExpanded, onToggle, completedItems, onItemToggle, isActive, actionButton }) => {
+  const { i18n } = useTranslation(); // Need i18n for translation
   const progress = data.length > 0 ? Math.round((completedItems.length / data.length) * 100) : 0;
   // Theme styles
   const styles = {
@@ -95,7 +102,7 @@ const RoutineSection: React.FC<{
                 <div className="flex-1">
                   <div className="flex justify-between items-center w-full">
                      <p className={clsx("font-bold text-sm", isDone ? "text-slate-400 line-through" : "text-slate-700")}>
-                       {item.nameZh}
+                       {i18n.language.startsWith('zh') ? item.nameZh : (item.nameEn || item.nameZh)}
                      </p>
                      <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded ml-2 whitespace-nowrap">
                        {item.durationOrReps}
@@ -116,6 +123,7 @@ const RoutineSection: React.FC<{
     </div>
   );
 };
+
 const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: number, calories: number, exercises: number } }> = ({ onClose, stats }) => {
   const { t } = useTranslation();
   return (
@@ -161,12 +169,19 @@ const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: num
     </div>
   );
 };
-import { ModifySessionModal } from '../components/ModifySessionModal';
-import { PageTransition } from '../components/PageTransition';
-import { useTranslation } from 'react-i18next';
 
 const Home: React.FC = () => {
   const { t, i18n } = useTranslation();
+  
+  // Helper for name display (similar to Plan.tsx)
+  const getName = (item: any) => {
+    if (!item) return '';
+    if (i18n.language.startsWith('zh')) {
+        return item.nameZh;
+    }
+    return item.nameEn || item.nameZh;
+  };
+
   const navigate = useNavigate();
   const { 
     user, plans, records, exercises, addRecord, activeSession, 
@@ -202,9 +217,7 @@ const Home: React.FC = () => {
 
   // Tips State
   const [dailyQuote] = useState(() => {
-    // Only use quotes if language is Chinese, otherwise maybe need english quotes
-    // For now, let's keep it as is, or use empty string if not chinese?
-    // Let's assume quotes are language agnostic or we won't translate them for now
+    // Pick a random key index
     const randomIndex = Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length);
     return MOTIVATIONAL_QUOTES[randomIndex];
   });
@@ -390,7 +403,7 @@ const Home: React.FC = () => {
                  return (
                    <div key={i} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex justify-between items-center">
                      <div>
-                        <h4 className="font-bold text-slate-800">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h4>
+                        <h4 className="font-bold text-slate-800">{getName(exDef)}</h4>
                         <p className="text-xs text-slate-500">{completedSets} / {exRec.sets.length} {t('home.sets')}</p>
                      </div>
                      <div className="text-right">
@@ -516,7 +529,7 @@ const Home: React.FC = () => {
                         <Dumbbell size={20} />
                      </div>
                      <div className="text-left">
-                        <h3 className="font-bold text-slate-800 text-base">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
+                        <h3 className="font-bold text-slate-800 text-base">{getName(exDef)}</h3>
                         <p className="text-xs text-slate-400">
                           {exSession.sets.length} {t('home.sets')}
                         </p>
@@ -660,7 +673,7 @@ const Home: React.FC = () => {
       {/* Daily Quote */}
       <div className="pt-8 pb-4 text-center">
         <p className="text-xs text-slate-400 italic font-medium px-8">
-            "{dailyQuote}"
+            "{t(dailyQuote)}"
         </p>
       </div>
 

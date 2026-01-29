@@ -2,7 +2,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import type { MuscleGroup, PlannedExercise, Exercise, RoutineItem } from '../types';
 import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
-import { PLAN_FOOTER_TIP, EDUCATIONAL_CONTENT } from '../data/tips';
+import { PLAN_FOOTER_TIP, EDUCATIONAL_CONTENT_KEYS } from '../data/tips';
 import { Plus, Trash2, Save, Dumbbell, ChevronRight, ArrowLeft, Flame, Activity, X, ChevronUp, Edit2 } from 'lucide-react';
 import clsx from 'clsx';
 import { haptics } from '../utils/haptics';
@@ -14,6 +14,15 @@ import { useTranslation } from 'react-i18next';
 
 const Plan: React.FC = () => {
   const { t, i18n } = useTranslation();
+  
+  // Helper for name display
+  const getName = (item: any) => {
+    if (!item) return '';
+    if (i18n.language.startsWith('zh')) {
+        return item.nameZh;
+    }
+    return item.nameEn || item.nameZh; // Fallback only if English missing
+  };
   const DAYS = [
     { id: 1, label: t('plan.monday') },
     { id: 2, label: t('plan.tuesday') },
@@ -269,7 +278,7 @@ const Plan: React.FC = () => {
                   <div className="space-y-2">
                     {(currentPlan.warmup || []).map(item => (
                       <div key={item.id} className="text-sm text-slate-600 flex justify-between">
-                        <span>{i18n.language === 'zh' ? item.nameZh : (item.nameEn || item.nameZh)}</span>
+                        <span>{getName(item)}</span>
                         <span className="text-slate-400">{item.durationOrReps}</span>
                       </div>
                     ))}
@@ -291,7 +300,7 @@ const Plan: React.FC = () => {
                        <div key={idx} className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
                          <div className="flex items-center gap-3">
                            <div>
-                             <h3 className="font-bold text-slate-900">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
+                             <h3 className="font-bold text-slate-900">{getName(exDef)}</h3>
                              <p className="text-xs text-slate-500">
                                {planItem.targetSets}{t('home.sets')} × {planItem.targetReps}{t('home.reps')} {planItem.targetLoad > 0 && `@ ${planItem.targetLoad}kg`}
                              </p>
@@ -311,7 +320,7 @@ const Plan: React.FC = () => {
                   <div className="space-y-2">
                     {(currentPlan.cooldown || []).map(item => (
                       <div key={item.id} className="text-sm text-slate-600 flex justify-between">
-                        <span>{i18n.language === 'zh' ? item.nameZh : (item.nameEn || item.nameZh)}</span>
+                        <span>{getName(item)}</span>
                         <span className="text-slate-400">{item.durationOrReps}</span>
                       </div>
                     ))}
@@ -345,7 +354,7 @@ const Plan: React.FC = () => {
                   <p className="text-sm">{t('plan.planSubtitle')}</p>
                   
                   <div className="mt-6 mx-4 px-2 py-2 bg-amber-50 text-amber-600 rounded-lg text-xs font-bold border border-amber-100 italic whitespace-nowrap">
-                    {PLAN_FOOTER_TIP}
+                    {t(PLAN_FOOTER_TIP)}
                   </div>
                 </div>
 
@@ -354,13 +363,13 @@ const Plan: React.FC = () => {
                         <span className="text-xl">💡</span> {t('plan.guideTitle')}
                     </h3>
                     <p className="text-sm text-slate-600 leading-relaxed mb-4 text-justify">
-                        {EDUCATIONAL_CONTENT.intro}
+                        {t(EDUCATIONAL_CONTENT_KEYS.intro)}
                     </p>
                     <ul className="space-y-2">
-                        {EDUCATIONAL_CONTENT.points.map((point, index) => (
+                        {EDUCATIONAL_CONTENT_KEYS.points.map((pointKey, index) => (
                             <li key={index} className="flex gap-3 text-sm text-slate-600">
                                 <span className="font-bold text-sky-500 shrink-0">{index + 1}.</span>
-                                <span>{point}</span>
+                                <span>{t(pointKey)}</span>
                             </li>
                         ))}
                     </ul>
@@ -427,7 +436,7 @@ const Plan: React.FC = () => {
                    {editingWarmup.map((item) => (
                      <div key={item.id} className="flex justify-between items-center p-2 bg-slate-50 rounded-lg border border-slate-100">
                        <div>
-                         <div className="text-sm font-medium text-slate-800">{i18n.language === 'zh' ? item.nameZh : (item.nameEn || item.nameZh)}</div>
+                         <div className="text-sm font-medium text-slate-800">{getName(item)}</div>
                          <div className="text-xs text-slate-400">{item.durationOrReps}</div>
                        </div>
                        <button onClick={() => removeRoutineItem('warmup', item.id)} className="text-slate-400 hover:text-red-500">
@@ -456,7 +465,7 @@ const Plan: React.FC = () => {
                  return (
                    <div key={index} className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 animate-in slide-in-from-right duration-300">
                       <div className="flex justify-between items-start mb-3">
-                        <span className="font-bold text-slate-800">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</span>
+                        <span className="font-bold text-slate-800">{getName(exDef)}</span>
                         <button onClick={() => removeExerciseFromPlan(index)} className="text-red-400 p-1">
                           <Trash2 size={16} />
                         </button>
@@ -508,7 +517,7 @@ const Plan: React.FC = () => {
                         onClick={() => addExerciseToPlan(ex)}
                         className="text-left px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm hover:border-sky-400 hover:text-sky-500 active:scale-95 transition-all truncate"
                       >
-                        + {i18n.language === 'zh' ? ex.nameZh : (ex.nameEn || ex.nameZh)}
+                        + {getName(ex)}
                       </button>
                     ))}
                     {availableExercises.length === 0 && (
@@ -544,7 +553,7 @@ const Plan: React.FC = () => {
                    {editingCooldown.map((item) => (
                      <div key={item.id} className="flex justify-between items-center p-2 bg-slate-50 rounded-lg border border-slate-100">
                        <div>
-                         <div className="text-sm font-medium text-slate-800">{i18n.language === 'zh' ? item.nameZh : (item.nameEn || item.nameZh)}</div>
+                         <div className="text-sm font-medium text-slate-800">{getName(item)}</div>
                          <div className="text-xs text-slate-400">{item.durationOrReps}</div>
                        </div>
                        <button onClick={() => removeRoutineItem('cooldown', item.id)} className="text-slate-400 hover:text-red-500">

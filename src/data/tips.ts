@@ -1,20 +1,34 @@
+// import i18n from '../i18n'; 
+
+// Helper to get translated tips dynamically
+// Note: Since these are constants, they won't react to language changes automatically if exported as strings.
+// Instead, components should use useTranslation() and keys from 'tips.motivational', etc.
+// But for compatibility with existing code structure, we can export keys or functions.
+
 export const MOTIVATIONAL_QUOTES = [
-  "身体是自己最大的投资",
-  "锻炼是投资回报率最高的投资",
-  "锻炼再少也比不锻炼好",
-  "习惯成自然",
-  "锻炼不需要借口，不锻炼才需要借口",
-  "运动多样性很重要"
+  'tips.motivational.0',
+  'tips.motivational.1',
+  'tips.motivational.2',
+  'tips.motivational.3',
+  'tips.motivational.4',
+  'tips.motivational.5',
 ];
 
-export const PLAN_FOOTER_TIP = "制定能够长期坚持的计划，不要刻意追求高运动量";
+export const PLAN_FOOTER_TIP = 'tips.planFooter';
 
-export const EDUCATIONAL_CONTENT = {
-  intro: "肌肉增长的逻辑是刺激-增长-适应循环，锻炼是刺激信号，到力竭信号最大，锻炼后，肌肉需要1-3天来恢复，以修复-增长肌肉，力量随之增加，身体适应了当前运动量后，就需要适当增加运动量（增加次数或负荷），进入下一轮刺激-增长-适应循环。所以，制定计划应该遵循如下原则：",
+export const EDUCATIONAL_CONTENT_KEYS = {
+  intro: 'tips.education.intro',
   points: [
-    "每个动作，最后几次尽量到力竭。",
-    "如果每周锻炼一次，全身主要肌肉群都锻炼一遍",
-    "如果两到四次，建议分为腿、胸背。",
-    "如果能达到六次，可分为腿、胸、背，每个肌肉群每周锻炼两次，一天休息"
+    'tips.education.points.0',
+    'tips.education.points.1',
+    'tips.education.points.2',
+    'tips.education.points.3',
   ]
+};
+
+// Deprecated: Keeping hardcoded object for temporary backward compatibility if needed, 
+// but components should migrate to useTranslation + keys above.
+export const EDUCATIONAL_CONTENT = {
+  intro: "Deprecated: Use EDUCATIONAL_CONTENT_KEYS with t()",
+  points: []
 };

@@ -143,5 +143,25 @@
   "welcome": {
     "introTitle": "Minimalist tracking for serious lifters.",
     "introDesc": "No ads. No distractions. Just you and the iron."
+  },
+  "tips": {
+    "motivational": [
+      "Your body is your greatest investment.",
+      "Exercise offers the highest return on investment.",
+      "A short workout is infinitely better than none.",
+      "Consistency builds habit; habit builds results.",
+      "Exercise needs no excuses; skipping it does.",
+      "Variety is key to athletic longevity."
+    ],
+    "planFooter": "Create a sustainable plan. Consistency beats intensity.",
+    "education": {
+      "intro": "Muscle growth follows a Stimulus-Recovery-Adaptation cycle. Training provides the stimulus (signaled by fatigue/failure). Recovery (1-3 days) is when repair and growth occur. Once adapted, you must increase the stimulus (Progressive Overload) to trigger the next cycle. Plan with these principles:",
+      "points": [
+        "Perform the final reps of each set near or to failure.",
+        "Full body split: Train every major muscle group if training 1x/week.",
+        "Upper/Lower split: Recommended for 2-4x/week frequency.",
+        "Push/Pull/Legs split: Advanced split for 6x/week (2x frequency per muscle)."
+      ]
+    }
   }
 }
