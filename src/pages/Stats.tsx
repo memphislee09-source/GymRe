@@ -152,10 +152,12 @@ const Stats: React.FC = () => {
 
   // Calculate Muscle Distribution
   const muscleData = useMemo(() => {
-    // Filter records by range first
+    // Filter records by range first (using string comparison for consistency with summary)
+    const startStr = format(startDate, 'yyyy-MM-dd');
+    const endStr = format(endDate, 'yyyy-MM-dd');
+
     const filteredRecords = records.filter(r => {
-        const d = new Date(r.date);
-        return d >= startDate && d <= endDate;
+        return r.date >= startStr && r.date <= endStr;
     });
 
     const counts: Record<string, number> = {};
