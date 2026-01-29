@@ -35,6 +35,7 @@
 - **Profile**: Manage user stats (Weight, Age, Gender).
 - **Exercise Library**: Custom exercise management (CRUD).
 - **Data Management**: Export/Import JSON backups, Reset app data.
+- **About Page**: App info, version, and philosophy (located in secondary menu).
 
 ### 5. Mobile Experience (Android)
 - **Navigation**: Optimized back button handling (closes modals -> navigates back -> exits app).
@@ -42,10 +43,10 @@
 - **Performance**: Optimized builds with chunk splitting.
 
 ## Recent Changes (Latest Session)
+- **Rebranding**: Renamed app to **"健身记" (GymRe)**; Updated App Icon (Orange Dumbbell).
 - **Feature**: Added **Advanced Stats** - 1RM Progression Chart and Volume Load tracking.
-- **Feature**: Implemented Epley formula for 1RM estimation.
-- **Feature**: Auto-scroll to "Add Exercise" section when selecting a muscle in Plan editor.
-- **Feature**: Pre-select the current session's target muscle when adding exercises during a workout.
+- **Feature**: Added **About Page** in Settings with app info and version.
+- **Fix**: Corrected Total Volume calculation (unit conversion) and date filtering consistency in Stats.
 - **UX**: Implemented `PageTransition` for smooth fade-up effects between routes.
 - **UX**: Added `active:scale` feedback to all interactive buttons.
 - **UX**: Customized Stats chart tooltips to show units (e.g., "9 组", "45 min").
@@ -84,9 +85,9 @@ npx cap run android
 ## Known Issues / Next Steps
 - **Cloud Sync**: Currently local-only. Future: Supabase/Firebase integration.
 - **Social Features**: Share workouts as images.
-- **Advanced Stats**: 1RM calculation, Volume load progress charts.
 - **Wearable Integration**: Health Connect / Google Fit sync.
+- **Dark Mode**: Planned UI update.
 
 ## Git Status
 - **Branch**: `main`
-- **Latest Commit**: `feat: Pre-select session target muscle when adding new exercises in active workout`
+- **Latest Commit**: `fix: Fix total volume calculation and date filtering consistency`

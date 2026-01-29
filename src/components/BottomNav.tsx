@@ -4,13 +4,16 @@ import { Home, Calendar, BarChart2, User } from 'lucide-react';
 import clsx from 'clsx';
 import { haptics } from '../utils/haptics';
 import { ImpactStyle } from '@capacitor/haptics';
+import { useTranslation } from 'react-i18next';
 
 export const BottomNav: React.FC = () => {
+  const { t } = useTranslation();
+  
   const navItems = [
-    { to: '/', icon: Home, label: '记录' },
-    { to: '/plan', icon: Calendar, label: '计划' },
-    { to: '/stats', icon: BarChart2, label: '统计' },
-    { to: '/settings', icon: User, label: '设置' },
+    { to: '/', icon: Home, label: t('nav.home') },
+    { to: '/plan', icon: Calendar, label: t('nav.plan') },
+    { to: '/stats', icon: BarChart2, label: t('nav.stats') },
+    { to: '/settings', icon: User, label: t('nav.settings') },
   ];
 
   return (

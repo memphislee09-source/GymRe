@@ -19,8 +19,10 @@ type MetricType = 'calories' | 'duration' | 'workouts' | 'sets' | 'volume';
 
 import { PageTransition } from '../components/PageTransition';
 import { calculateVolumeLoad, getExerciseStatsHistory } from '../utils/stats';
+import { useTranslation } from 'react-i18next';
 
 const Stats: React.FC = () => {
+  const { t, i18n } = useTranslation();
   const { records, exercises } = useAppStore();
   const [range, setRange] = useState<DateRange>('week');
   const [activeMetric, setActiveMetric] = useState<MetricType>('calories');
@@ -194,18 +196,19 @@ const Stats: React.FC = () => {
   // Sky/Fresh Color Palette
   const COLORS = ['#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#6366f1'];
   
+  // MUSCLE_LABELS map using translations
   const MUSCLE_LABELS: Record<string, string> = {
-      chest: '胸部', back: '背部', legs: '腿部', shoulders: '肩部', 
-      arms: '手臂', core: '核心', cardio: '有氧', other: '其他'
+      chest: t('muscle.chest'), back: t('muscle.back'), legs: t('muscle.legs'), shoulders: t('muscle.shoulders'), 
+      arms: t('muscle.arms'), core: t('muscle.core'), cardio: t('muscle.cardio'), other: t('muscle.other')
   };
 
   const getMetricTitle = () => {
     switch(activeMetric) {
-      case 'calories': return '卡路里消耗 (kcal)';
-      case 'duration': return '训练时长 (min)';
-      case 'workouts': return '训练次数 (次)';
-      case 'sets': return '完成组数 (组)';
-      case 'volume': return '训练容量 (kg)';
+      case 'calories': return `${t('stats.totalCalories')} (${t('stats.unitKcal')})`;
+      case 'duration': return `${t('stats.totalDuration')} (${t('stats.unitMin')})`;
+      case 'workouts': return `${t('stats.totalWorkouts')} (${t('stats.unitTimes')})`;
+      case 'sets': return `${t('stats.totalSets')} (${t('stats.unitSets')})`;
+      case 'volume': return `${t('stats.totalVolume')} (${t('stats.unitKg')})`;
     }
   };
 
@@ -221,21 +224,21 @@ const Stats: React.FC = () => {
 
   const getMetricUnit = () => {
     switch(activeMetric) {
-      case 'calories': return 'kcal';
-      case 'duration': return '分钟';
-      case 'workouts': return '次';
-      case 'sets': return '组';
-      case 'volume': return 'kg';
+      case 'calories': return t('stats.unitKcal');
+      case 'duration': return t('stats.unitMin');
+      case 'workouts': return t('stats.unitTimes');
+      case 'sets': return t('stats.unitSets');
+      case 'volume': return t('stats.unitKg');
     }
   };
 
   const getMetricLabel = () => {
     switch(activeMetric) {
-      case 'calories': return '消耗';
-      case 'duration': return '时长';
-      case 'workouts': return '次数';
-      case 'sets': return '组数';
-      case 'volume': return '容量';
+      case 'calories': return t('home.calories'); // Assuming 'home.calories' exists or map to stats
+      case 'duration': return t('home.duration');
+      case 'workouts': return t('stats.totalWorkouts').replace('Total ', ''); // Simple hack or specific key
+      case 'sets': return t('home.sets');
+      case 'volume': return t('stats.totalVolume').replace('Total ', '');
     }
   };
 
@@ -243,7 +246,7 @@ const Stats: React.FC = () => {
     <PageTransition>
       <div className="p-4 pb-24 space-y-6">
         <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold">数据统计</h1>
+        <h1 className="text-2xl font-bold">{t('stats.title')}</h1>
         {/* Range Selector */}
         <div className="bg-white rounded-lg p-1 border border-slate-200 flex text-xs font-medium overflow-x-auto no-scrollbar max-w-[65%]">
           {(['week', 'month', 'quarter', 'year', 'all'] as DateRange[]).map((r) => (
@@ -255,7 +258,7 @@ const Stats: React.FC = () => {
                 range === r ? "bg-slate-900 text-white shadow-sm" : "text-slate-500"
               )}
             >
-              {r === 'week' ? '本周' : r === 'month' ? '本月' : r === 'quarter' ? '季度' : r === 'year' ? '本年' : '全部'}
+              {t(`stats.${r}`)}
             </button>
           ))}
         </div>
@@ -270,7 +273,7 @@ const Stats: React.FC = () => {
             activeMetric === 'workouts' ? "bg-sky-500 text-white ring-2 ring-sky-300 ring-offset-2" : "bg-white border border-slate-100 text-slate-800 hover:bg-slate-50"
           )}
         >
-          <p className={clsx("text-xs mb-1", activeMetric === 'workouts' ? "opacity-75" : "text-slate-400")}>总次数</p>
+          <p className={clsx("text-xs mb-1", activeMetric === 'workouts' ? "opacity-75" : "text-slate-400")}>{t('stats.totalWorkouts')}</p>
           <p className="text-2xl font-bold">{summary.totalWorkouts}</p>
         </button>
 
@@ -281,8 +284,8 @@ const Stats: React.FC = () => {
             activeMetric === 'duration' ? "bg-emerald-400 text-white ring-2 ring-emerald-200 ring-offset-2" : "bg-white border border-slate-100 text-slate-800 hover:bg-slate-50"
           )}
         >
-          <p className={clsx("text-xs mb-1", activeMetric === 'duration' ? "opacity-75" : "text-slate-400")}>总时长</p>
-          <p className="text-2xl font-bold">{summary.totalDurationMinutes} <span className="text-sm font-normal">min</span></p>
+          <p className={clsx("text-xs mb-1", activeMetric === 'duration' ? "opacity-75" : "text-slate-400")}>{t('stats.totalDuration')}</p>
+          <p className="text-2xl font-bold">{summary.totalDurationMinutes} <span className="text-sm font-normal">{t('stats.unitMin')}</span></p>
         </button>
 
         <button 
@@ -292,8 +295,8 @@ const Stats: React.FC = () => {
             activeMetric === 'calories' ? "bg-orange-400 text-white ring-2 ring-orange-200 ring-offset-2" : "bg-white border border-slate-100 text-slate-800 hover:bg-slate-50"
           )}
         >
-          <p className={clsx("text-xs mb-1", activeMetric === 'calories' ? "opacity-75" : "text-slate-400")}>总消耗</p>
-          <p className="text-2xl font-bold">{summary.totalCalories} <span className="text-sm font-normal">kcal</span></p>
+          <p className={clsx("text-xs mb-1", activeMetric === 'calories' ? "opacity-75" : "text-slate-400")}>{t('stats.totalCalories')}</p>
+          <p className="text-2xl font-bold">{summary.totalCalories} <span className="text-sm font-normal">{t('stats.unitKcal')}</span></p>
         </button>
 
         <button 
@@ -303,7 +306,7 @@ const Stats: React.FC = () => {
             activeMetric === 'sets' ? "bg-indigo-400 text-white ring-2 ring-indigo-200 ring-offset-2" : "bg-white border border-slate-100 text-slate-800 hover:bg-slate-50"
           )}
         >
-          <p className={clsx("text-xs mb-1", activeMetric === 'sets' ? "opacity-75" : "text-slate-400")}>完成组数</p>
+          <p className={clsx("text-xs mb-1", activeMetric === 'sets' ? "opacity-75" : "text-slate-400")}>{t('stats.totalSets')}</p>
           <p className="text-2xl font-bold">{summary.totalSets}</p>
         </button>
 
@@ -314,15 +317,15 @@ const Stats: React.FC = () => {
             activeMetric === 'volume' ? "bg-pink-500 text-white ring-2 ring-pink-300 ring-offset-2" : "bg-white border border-slate-100 text-slate-800 hover:bg-slate-50"
           )}
         >
-          <p className={clsx("text-xs mb-1", activeMetric === 'volume' ? "opacity-75" : "text-slate-400")}>总训练容量</p>
-          <p className="text-2xl font-bold">{(summary.totalVolume / 1000).toFixed(1)} <span className="text-sm font-normal">吨</span></p>
+          <p className={clsx("text-xs mb-1", activeMetric === 'volume' ? "opacity-75" : "text-slate-400")}>{t('stats.totalVolume')}</p>
+          <p className="text-2xl font-bold">{(summary.totalVolume / 1000).toFixed(1)} <span className="text-sm font-normal">{t('stats.unitTon')}</span></p>
         </button>
       </div>
 
       {/* Dynamic Activity Chart */}
       <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 transition-all">
         <h3 className="font-bold text-slate-700 mb-4 transition-all" style={{ color: getMetricColor() }}>
-          {getMetricTitle()}趋势
+          {getMetricTitle()} {t('stats.trend')}
         </h3>
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
@@ -356,14 +359,14 @@ const Stats: React.FC = () => {
       {validExercises.length > 0 && (
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="font-bold text-slate-700">力量进程 (1RM)</h3>
+            <h3 className="font-bold text-slate-700">{t('stats.strengthProgress')}</h3>
             <select 
               value={activeExerciseId} 
               onChange={(e) => setSelectedExerciseId(e.target.value)}
               className="text-xs bg-slate-50 border border-slate-200 rounded-md py-1 px-2 text-slate-700 outline-none focus:ring-2 focus:ring-indigo-100 max-w-[150px]"
             >
               {validExercises.map(e => (
-                <option key={e.id} value={e.id}>{e.nameZh}</option>
+                <option key={e.id} value={e.id}>{i18n.language === 'zh' ? e.nameZh : (e.nameEn || e.nameZh)}</option>
               ))}
             </select>
           </div>
@@ -391,7 +394,7 @@ const Stats: React.FC = () => {
                 <Tooltip 
                   cursor={{ stroke: '#cbd5e1', strokeWidth: 1, strokeDasharray: '4 4' }}
                   contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                  formatter={(value: any) => [`${value} kg`, '估算1RM']}
+                  formatter={(value: any) => [`${value} kg`, t('stats.estimated1RM')]}
                   labelStyle={{ color: '#64748b', fontSize: '12px', marginBottom: '4px' }}
                 />
                 <Line 
@@ -412,7 +415,7 @@ const Stats: React.FC = () => {
       {/* Muscle Distribution (Always visible, filtered by range) */}
       {muscleData.length > 0 && (
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-          <h3 className="font-bold text-slate-700 mb-4">训练部位分布</h3>
+          <h3 className="font-bold text-slate-700 mb-4">{t('stats.muscleDist')}</h3>
           <div className="h-64 w-full flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>

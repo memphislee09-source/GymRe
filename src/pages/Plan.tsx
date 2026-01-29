@@ -9,29 +9,31 @@ import { haptics } from '../utils/haptics';
 import { NotificationType } from '@capacitor/haptics';
 import { useBackButton } from '../hooks/useBackButton';
 import { PageTransition } from '../components/PageTransition';
+import { useTranslation } from 'react-i18next';
 // Removed uuid import as it's not installed
 
-const DAYS = [
-  { id: 1, label: '周一' },
-  { id: 2, label: '周二' },
-  { id: 3, label: '周三' },
-  { id: 4, label: '周四' },
-  { id: 5, label: '周五' },
-  { id: 6, label: '周六' },
-  { id: 7, label: '周日' },
-];
-
-const MUSCLE_GROUPS: { value: MuscleGroup; label: string }[] = [
-  { value: 'chest', label: '胸部' },
-  { value: 'back', label: '背部' },
-  { value: 'legs', label: '腿部' },
-  { value: 'shoulders', label: '肩部' },
-  { value: 'arms', label: '手臂' },
-  { value: 'core', label: '核心' },
-  { value: 'cardio', label: '有氧' },
-];
-
 const Plan: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const DAYS = [
+    { id: 1, label: t('plan.monday') },
+    { id: 2, label: t('plan.tuesday') },
+    { id: 3, label: t('plan.wednesday') },
+    { id: 4, label: t('plan.thursday') },
+    { id: 5, label: t('plan.friday') },
+    { id: 6, label: t('plan.saturday') },
+    { id: 7, label: t('plan.sunday') },
+  ];
+
+  const MUSCLE_GROUPS: { value: MuscleGroup; label: string }[] = [
+    { value: 'chest', label: t('muscle.chest') },
+    { value: 'back', label: t('muscle.back') },
+    { value: 'legs', label: t('muscle.legs') },
+    { value: 'shoulders', label: t('muscle.shoulders') },
+    { value: 'arms', label: t('muscle.arms') },
+    { value: 'core', label: t('muscle.core') },
+    { value: 'cardio', label: t('muscle.cardio') },
+  ];
+
   const { plans, updatePlan, exercises } = useAppStore();
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -191,7 +193,7 @@ const Plan: React.FC = () => {
   if (selectedDay === null) {
     return (
       <PageTransition className="flex flex-col h-full bg-slate-50 p-4 pb-24">
-        <h1 className="text-2xl font-bold mb-6 text-slate-900">周计划</h1>
+        <h1 className="text-2xl font-bold mb-6 text-slate-900">{t('plan.weeklyPlan')}</h1>
         <div className="space-y-3">
           {DAYS.map((day) => {
              const dayPlan = plans.find(p => p.dayOfWeek === day.id);
@@ -213,10 +215,10 @@ const Plan: React.FC = () => {
                          <p className="font-bold text-slate-800 text-sm">
                            {dayPlan.muscleGroups.map(m => MUSCLE_GROUPS.find(mg => mg.value === m)?.label).join(', ')}
                          </p>
-                         <p className="text-xs text-slate-500">{dayPlan.exercises.length} 个动作</p>
+                         <p className="text-xs text-slate-500">{dayPlan.exercises.length} {t('plan.exercisesCount')}</p>
                        </>
                      ) : (
-                       <p className="text-slate-400 text-sm">休息日</p>
+                       <p className="text-slate-400 text-sm">{t('plan.restDay')}</p>
                      )}
                    </div>
                  </div>
@@ -239,7 +241,7 @@ const Plan: React.FC = () => {
            <button onClick={handleBackToOverview} className="p-1 -ml-1 text-slate-600">
              <ArrowLeft size={24} />
            </button>
-           <h1 className="text-lg font-bold">{DAYS.find(d => d.id === selectedDay)?.label}计划</h1>
+           <h1 className="text-lg font-bold">{DAYS.find(d => d.id === selectedDay)?.label}{t('nav.plan')}</h1>
          </div>
          {/* Removed the top right button as requested */}
       </div>
@@ -251,7 +253,7 @@ const Plan: React.FC = () => {
             <div className="flex justify-between items-end">
               <div>
                 <p className="text-slate-500 text-sm mt-1">
-                  {currentPlan ? `目标: ${currentPlan.muscleGroups.map((m) => MUSCLE_GROUPS.find((mg) => mg.value === m)?.label).join(', ')}` : '未制定计划'}
+                  {currentPlan ? `${t('plan.target')}: ${currentPlan.muscleGroups.map((m) => MUSCLE_GROUPS.find((mg) => mg.value === m)?.label).join(', ')}` : t('plan.noPlan')}
                 </p>
               </div>
             </div>
@@ -262,17 +264,17 @@ const Plan: React.FC = () => {
                 <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
                   <div className="flex items-center gap-2 mb-3 text-orange-500 font-bold">
                     <Flame size={18} />
-                    <h3>热身 ({currentPlan.warmup?.length || 0})</h3>
+                    <h3>{t('home.warmup')} ({currentPlan.warmup?.length || 0})</h3>
                   </div>
                   <div className="space-y-2">
                     {(currentPlan.warmup || []).map(item => (
                       <div key={item.id} className="text-sm text-slate-600 flex justify-between">
-                        <span>{item.nameZh}</span>
+                        <span>{i18n.language === 'zh' ? item.nameZh : (item.nameEn || item.nameZh)}</span>
                         <span className="text-slate-400">{item.durationOrReps}</span>
                       </div>
                     ))}
                     {(!currentPlan.warmup || currentPlan.warmup.length === 0) && (
-                      <p className="text-xs text-slate-400">无热身安排</p>
+                      <p className="text-xs text-slate-400">{t('plan.noWarmup')}</p>
                     )}
                   </div>
                 </div>
@@ -281,7 +283,7 @@ const Plan: React.FC = () => {
                 <div className="space-y-3">
                    <h3 className="font-bold text-slate-800 flex items-center gap-2">
                      <Dumbbell size={18} className="text-sky-500"/> 
-                     训练内容
+                     {t('plan.workoutSection')}
                    </h3>
                    {currentPlan.exercises.map((planItem, idx) => {
                      const exDef = exercises.find((e) => e.id === planItem.exerciseId);
@@ -289,9 +291,9 @@ const Plan: React.FC = () => {
                        <div key={idx} className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
                          <div className="flex items-center gap-3">
                            <div>
-                             <h3 className="font-bold text-slate-900">{exDef?.nameZh || '未知动作'}</h3>
+                             <h3 className="font-bold text-slate-900">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
                              <p className="text-xs text-slate-500">
-                               {planItem.targetSets}组 × {planItem.targetReps}次 {planItem.targetLoad > 0 && `@ ${planItem.targetLoad}kg`}
+                               {planItem.targetSets}{t('home.sets')} × {planItem.targetReps}{t('home.reps')} {planItem.targetLoad > 0 && `@ ${planItem.targetLoad}kg`}
                              </p>
                            </div>
                          </div>
@@ -304,17 +306,17 @@ const Plan: React.FC = () => {
                 <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
                   <div className="flex items-center gap-2 mb-3 text-indigo-500 font-bold">
                     <Activity size={18} />
-                    <h3>拉伸 ({currentPlan.cooldown?.length || 0})</h3>
+                    <h3>{t('home.cooldown')} ({currentPlan.cooldown?.length || 0})</h3>
                   </div>
                   <div className="space-y-2">
                     {(currentPlan.cooldown || []).map(item => (
                       <div key={item.id} className="text-sm text-slate-600 flex justify-between">
-                        <span>{item.nameZh}</span>
+                        <span>{i18n.language === 'zh' ? item.nameZh : (item.nameEn || item.nameZh)}</span>
                         <span className="text-slate-400">{item.durationOrReps}</span>
                       </div>
                     ))}
                      {(!currentPlan.cooldown || currentPlan.cooldown.length === 0) && (
-                      <p className="text-xs text-slate-400">无拉伸安排</p>
+                      <p className="text-xs text-slate-400">{t('plan.noCooldown')}</p>
                     )}
                   </div>
                 </div>
@@ -325,7 +327,7 @@ const Plan: React.FC = () => {
                     onClick={startEditing}
                     className="flex items-center gap-2 px-6 py-3 bg-sky-100 text-sky-700 rounded-full font-bold shadow-sm hover:bg-sky-200 transition-colors"
                   >
-                     修改计划
+                     {t('plan.modifyPlan')}
                   </button>
                 </div>
               </>
@@ -339,8 +341,8 @@ const Plan: React.FC = () => {
                   <div className="w-20 h-20 bg-sky-50 rounded-full flex items-center justify-center mb-4 text-sky-500">
                     <Plus size={40} />
                   </div>
-                  <p className="font-bold text-lg text-slate-600">点击制定计划</p>
-                  <p className="text-sm">包含热身、训练和拉伸</p>
+                  <p className="font-bold text-lg text-slate-600">{t('plan.clickToCreate')}</p>
+                  <p className="text-sm">{t('plan.planSubtitle')}</p>
                   
                   <div className="mt-6 mx-4 px-2 py-2 bg-amber-50 text-amber-600 rounded-lg text-xs font-bold border border-amber-100 italic whitespace-nowrap">
                     {PLAN_FOOTER_TIP}
@@ -349,7 +351,7 @@ const Plan: React.FC = () => {
 
                 <div className="text-left bg-white p-5 rounded-2xl shadow-sm border border-slate-100 w-full">
                     <h3 className="font-bold text-slate-800 mb-3 flex items-center gap-2">
-                        <span className="text-xl">💡</span> 计划制定指南
+                        <span className="text-xl">💡</span> {t('plan.guideTitle')}
                     </h3>
                     <p className="text-sm text-slate-600 leading-relaxed mb-4 text-justify">
                         {EDUCATIONAL_CONTENT.intro}
@@ -370,7 +372,7 @@ const Plan: React.FC = () => {
           // === EDIT MODE ===
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
             <div className="flex justify-between items-center">
-              <h2 className="text-xl font-bold">编辑计划</h2>
+              <h2 className="text-xl font-bold">{t('plan.editPlan')}</h2>
               <div className="flex gap-2">
                  {/* Top buttons removed as requested */}
               </div>
@@ -380,7 +382,7 @@ const Plan: React.FC = () => {
             <div className="bg-sky-50 p-5 rounded-2xl shadow-md border-2 border-sky-400 space-y-4 animate-in zoom-in-95 duration-300">
               <label className="text-lg font-bold text-sky-800 block flex items-center gap-2">
                 <Dumbbell size={20} className="fill-sky-800" />
-                选择训练部位
+                {t('plan.selectMuscles')}
               </label>
               <div className="flex flex-wrap gap-2">
                 {MUSCLE_GROUPS.map((group) => (
@@ -405,10 +407,10 @@ const Plan: React.FC = () => {
                <div className="flex justify-between items-center">
                  <div className="flex items-center gap-2">
                    <label className="text-sm font-bold text-orange-600 flex items-center gap-1">
-                     <Flame size={14} /> 1. 热身环节
+                     <Flame size={14} /> {t('plan.warmupSection')}
                    </label>
                    {!editWarmupExpanded && (
-                     <span className="text-xs text-slate-400">({editingWarmup.length}个动作)</span>
+                     <span className="text-xs text-slate-400">({editingWarmup.length}{t('plan.unitExercises')})</span>
                    )}
                  </div>
                  <button 
@@ -416,7 +418,7 @@ const Plan: React.FC = () => {
                    className="text-xs text-slate-500 font-medium flex items-center gap-1 bg-slate-100 px-2 py-1 rounded hover:bg-slate-200 transition-colors"
                  >
                    {editWarmupExpanded ? <ChevronUp size={14} /> : <Edit2 size={12} />}
-                   {editWarmupExpanded ? '收起' : '编辑'}
+                   {editWarmupExpanded ? t('plan.collapse') : t('plan.expand')}
                  </button>
                </div>
                
@@ -425,7 +427,7 @@ const Plan: React.FC = () => {
                    {editingWarmup.map((item) => (
                      <div key={item.id} className="flex justify-between items-center p-2 bg-slate-50 rounded-lg border border-slate-100">
                        <div>
-                         <div className="text-sm font-medium text-slate-800">{item.nameZh}</div>
+                         <div className="text-sm font-medium text-slate-800">{i18n.language === 'zh' ? item.nameZh : (item.nameEn || item.nameZh)}</div>
                          <div className="text-xs text-slate-400">{item.durationOrReps}</div>
                        </div>
                        <button onClick={() => removeRoutineItem('warmup', item.id)} className="text-slate-400 hover:text-red-500">
@@ -433,13 +435,13 @@ const Plan: React.FC = () => {
                        </button>
                      </div>
                    ))}
-                   {editingWarmup.length === 0 && <p className="text-xs text-slate-400 text-center py-2">暂无热身动作</p>}
+                   {editingWarmup.length === 0 && <p className="text-xs text-slate-400 text-center py-2">{t('plan.noWarmup')}</p>}
                    
                    <button 
                      onClick={() => setShowAddRoutineModal('warmup')}
                      className="w-full py-2 text-xs text-sky-600 font-bold border border-dashed border-sky-300 rounded-lg hover:bg-sky-50 transition-colors mt-2"
                    >
-                     + 添加热身动作
+                     + {t('plan.addWarmup')}
                    </button>
                  </div>
                )}
@@ -447,21 +449,21 @@ const Plan: React.FC = () => {
 
             {/* Step 3: Exercises List */}
             <div className="space-y-3">
-              <label className="text-sm font-bold text-slate-700 block">2. 训练动作</label>
+              <label className="text-sm font-bold text-slate-700 block">{t('plan.workoutSection')}</label>
               
               {editingExercises.map((planItem, index) => {
                  const exDef = exercises.find((e) => e.id === planItem.exerciseId);
                  return (
                    <div key={index} className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 animate-in slide-in-from-right duration-300">
                       <div className="flex justify-between items-start mb-3">
-                        <span className="font-bold text-slate-800">{exDef?.nameZh}</span>
+                        <span className="font-bold text-slate-800">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</span>
                         <button onClick={() => removeExerciseFromPlan(index)} className="text-red-400 p-1">
                           <Trash2 size={16} />
                         </button>
                       </div>
                       <div className="grid grid-cols-3 gap-3">
                         <div>
-                           <label className="text-[10px] text-slate-400 block mb-1">组数</label>
+                           <label className="text-[10px] text-slate-400 block mb-1">{t('home.sets')}</label>
                            <input 
                               type="number" 
                               className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-center font-bold focus:ring-1 focus:ring-sky-500 outline-none"
@@ -471,7 +473,7 @@ const Plan: React.FC = () => {
                            />
                         </div>
                         <div>
-                           <label className="text-[10px] text-slate-400 block mb-1">次数</label>
+                           <label className="text-[10px] text-slate-400 block mb-1">{t('home.reps')}</label>
                            <input 
                               type="number" 
                               className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-center font-bold focus:ring-1 focus:ring-sky-500 outline-none"
@@ -481,7 +483,7 @@ const Plan: React.FC = () => {
                            />
                         </div>
                         <div>
-                           <label className="text-[10px] text-slate-400 block mb-1">负荷(kg)</label>
+                           <label className="text-[10px] text-slate-400 block mb-1">{t('home.load')}</label>
                            <input 
                               type="number" 
                               className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-center font-bold focus:ring-1 focus:ring-sky-500 outline-none"
@@ -498,7 +500,7 @@ const Plan: React.FC = () => {
               {/* Add Button for Exercises */}
               {editingMuscles.length > 0 && (
                 <div className="mt-4" ref={addExercisesRef}>
-                  <p className="text-xs text-slate-400 mb-2">点击添加动作:</p>
+                  <p className="text-xs text-slate-400 mb-2">{t('home.addExercise')}:</p>
                   <div className="grid grid-cols-2 gap-2">
                     {availableExercises.map((ex) => (
                       <button
@@ -506,11 +508,11 @@ const Plan: React.FC = () => {
                         onClick={() => addExerciseToPlan(ex)}
                         className="text-left px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm hover:border-sky-400 hover:text-sky-500 active:scale-95 transition-all truncate"
                       >
-                        + {ex.nameZh}
+                        + {i18n.language === 'zh' ? ex.nameZh : (ex.nameEn || ex.nameZh)}
                       </button>
                     ))}
                     {availableExercises.length === 0 && (
-                      <p className="text-xs text-slate-400 col-span-2">该部位暂无动作，请先去设置页添加</p>
+                      <p className="text-xs text-slate-400 col-span-2">{t('plan.noExercises')}</p>
                     )}
                   </div>
                 </div>
@@ -522,10 +524,10 @@ const Plan: React.FC = () => {
                <div className="flex justify-between items-center">
                  <div className="flex items-center gap-2">
                    <label className="text-sm font-bold text-indigo-600 flex items-center gap-1">
-                     <Activity size={14} /> 3. 拉伸/放松
+                     <Activity size={14} /> {t('plan.cooldownSection')}
                    </label>
                    {!editCooldownExpanded && (
-                     <span className="text-xs text-slate-400">({editingCooldown.length}个动作)</span>
+                     <span className="text-xs text-slate-400">({editingCooldown.length}{t('plan.unitExercises')})</span>
                    )}
                  </div>
                  <button 
@@ -533,7 +535,7 @@ const Plan: React.FC = () => {
                    className="text-xs text-slate-500 font-medium flex items-center gap-1 bg-slate-100 px-2 py-1 rounded hover:bg-slate-200 transition-colors"
                  >
                    {editCooldownExpanded ? <ChevronUp size={14} /> : <Edit2 size={12} />}
-                   {editCooldownExpanded ? '收起' : '编辑'}
+                   {editCooldownExpanded ? t('plan.collapse') : t('plan.expand')}
                  </button>
                </div>
                
@@ -542,7 +544,7 @@ const Plan: React.FC = () => {
                    {editingCooldown.map((item) => (
                      <div key={item.id} className="flex justify-between items-center p-2 bg-slate-50 rounded-lg border border-slate-100">
                        <div>
-                         <div className="text-sm font-medium text-slate-800">{item.nameZh}</div>
+                         <div className="text-sm font-medium text-slate-800">{i18n.language === 'zh' ? item.nameZh : (item.nameEn || item.nameZh)}</div>
                          <div className="text-xs text-slate-400">{item.durationOrReps}</div>
                        </div>
                        <button onClick={() => removeRoutineItem('cooldown', item.id)} className="text-slate-400 hover:text-red-500">
@@ -550,13 +552,13 @@ const Plan: React.FC = () => {
                        </button>
                      </div>
                    ))}
-                   {editingCooldown.length === 0 && <p className="text-xs text-slate-400 text-center py-2">暂无拉伸动作</p>}
+                   {editingCooldown.length === 0 && <p className="text-xs text-slate-400 text-center py-2">{t('plan.noCooldown')}</p>}
                    
                    <button 
                      onClick={() => setShowAddRoutineModal('cooldown')}
                      className="w-full py-2 text-xs text-sky-600 font-bold border border-dashed border-sky-300 rounded-lg hover:bg-sky-50 transition-colors mt-2"
                    >
-                     + 添加拉伸动作
+                     + {t('plan.addCooldown')}
                    </button>
                  </div>
                )}
@@ -569,14 +571,14 @@ const Plan: React.FC = () => {
                 className="w-full py-3 bg-sky-500 text-white rounded-xl font-bold shadow-lg shadow-sky-200 flex items-center justify-center gap-2 hover:bg-sky-600 active:scale-95 transition-all"
               >
                 <Save size={20} />
-                保存计划
+                {t('common.save')}
               </button>
               
               <button 
                 onClick={() => setIsEditing(false)}
                 className="w-full py-3 text-slate-500 font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-slate-100 active:scale-95 transition-all"
               >
-                取消
+                {t('common.cancel')}
               </button>
             </div>
 
@@ -590,28 +592,28 @@ const Plan: React.FC = () => {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white w-full max-w-xs rounded-xl p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="font-bold">添加{showAddRoutineModal === 'warmup' ? '热身' : '拉伸'}动作</h3>
+              <h3 className="font-bold">{t('plan.addCustom')}</h3>
               <button onClick={() => setShowAddRoutineModal(null)} className="text-slate-400">
                 <X size={20} />
               </button>
             </div>
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-bold text-slate-500 block mb-1">动作名称</label>
+                <label className="text-xs font-bold text-slate-500 block mb-1">{t('plan.actionName')}</label>
                 <input 
                   autoFocus
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none"
-                  placeholder="例如: 慢跑"
+                  placeholder={t('plan.exampleName')}
                   value={newRoutineName}
                   onChange={(e) => setNewRoutineName(e.target.value)}
                   onFocus={(e) => e.target.select()}
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-500 block mb-1">时长/次数</label>
+                <label className="text-xs font-bold text-slate-500 block mb-1">{t('plan.actionDuration')}</label>
                 <input 
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none"
-                  placeholder="例如: 5分钟"
+                  placeholder={t('plan.exampleDuration')}
                   value={newRoutineDuration}
                   onChange={(e) => setNewRoutineDuration(e.target.value)}
                   onFocus={(e) => e.target.select()}
@@ -622,7 +624,7 @@ const Plan: React.FC = () => {
                 disabled={!newRoutineName || !newRoutineDuration}
                 className="w-full bg-sky-500 text-white py-2 rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed mt-2"
               >
-                确认添加
+                {t('plan.confirmAdd')}
               </button>
             </div>
           </div>

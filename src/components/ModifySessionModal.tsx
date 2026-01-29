@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import type { MuscleGroup, WorkoutSet } from '../types';
 import { useAppStore } from '../store/useAppStore';
 import { useBackButton } from '../hooks/useBackButton';
+import { useTranslation } from 'react-i18next';
 
 interface ModifySessionModalProps {
   isOpen: boolean;
@@ -13,17 +14,19 @@ interface ModifySessionModalProps {
   onSave: (newExercises: { exerciseId: string; sets: WorkoutSet[] }[]) => void;
 }
 
-const muscleGroups: { value: MuscleGroup; label: string }[] = [
-  { value: 'chest', label: '胸部' },
-  { value: 'back', label: '背部' },
-  { value: 'legs', label: '腿部' },
-  { value: 'shoulders', label: '肩部' },
-  { value: 'arms', label: '手臂' },
-  { value: 'core', label: '核心' },
-  { value: 'cardio', label: '有氧' },
-];
-
 export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, onClose, currentExercises, onSave, defaultMuscle = "all" }) => {
+  const { t, i18n } = useTranslation();
+  
+  const muscleGroups: { value: MuscleGroup; label: string }[] = [
+    { value: 'chest', label: t('muscle.chest') },
+    { value: 'back', label: t('muscle.back') },
+    { value: 'legs', label: t('muscle.legs') },
+    { value: 'shoulders', label: t('muscle.shoulders') },
+    { value: 'arms', label: t('muscle.arms') },
+    { value: 'core', label: t('muscle.core') },
+    { value: 'cardio', label: t('muscle.cardio') },
+  ];
+
   const { exercises } = useAppStore();
   const [localExercises, setLocalExercises] = useState(currentExercises);
   const [view, setView] = useState<'list' | 'add' | 'config'>('list');
@@ -123,20 +126,20 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
       <div className="bg-white w-full max-w-lg h-[90vh] sm:h-auto sm:max-h-[85vh] sm:rounded-2xl rounded-t-2xl flex flex-col shadow-2xl animate-in slide-in-from-bottom-10 duration-300">
         
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-slate-100">
+          <div className="flex items-center justify-between p-4 border-b border-slate-100">
           {view === 'add' ? (
             <button 
               onClick={() => setView('list')}
               className="text-slate-500 hover:text-slate-800"
             >
-              取消
+              {t('common.cancel')}
             </button>
           ) : view === 'config' ? (
             <button 
               onClick={() => setView('add')}
               className="text-slate-500 hover:text-slate-800"
             >
-              返回
+              {t('common.back')}
             </button>
           ) : (
             <button 
@@ -148,7 +151,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
           )}
           
           <h2 className="text-lg font-bold text-slate-800">
-            {view === 'add' ? '选择动作' : view === 'config' ? '配置参数' : '调整当前计划'}
+            {view === 'add' ? t('home.addExercise') : view === 'config' ? t('plan.editPlan') : t('plan.modifyPlan')}
           </h2>
           
           {view === 'list' ? (
@@ -156,7 +159,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
               onClick={handleSave}
               className="text-sky-500 font-bold"
             >
-              保存
+              {t('common.save')}
             </button>
           ) : (
              <div className="w-8" /> // Spacer
@@ -169,7 +172,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
             <div className="space-y-3">
               {localExercises.length === 0 && (
                 <div className="text-center py-10 text-slate-400">
-                  <p>暂无动作，点击下方按钮添加</p>
+                  <p>{t('plan.clickToCreate')}</p>
                 </div>
               )}
               
@@ -178,8 +181,8 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                 return (
                   <div key={`${item.exerciseId}-${index}`} className="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between">
                     <div>
-                      <h3 className="font-bold text-slate-800">{exDef?.nameZh || '未知动作'}</h3>
-                      <p className="text-xs text-slate-400">{item.sets.length} 组</p>
+                      <h3 className="font-bold text-slate-800">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
+                      <p className="text-xs text-slate-400">{item.sets.length} {t('home.sets')}</p>
                     </div>
                     <div className="flex items-center gap-1">
                       <button 
@@ -213,7 +216,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                 className="w-full py-3 mt-4 border-2 border-dashed border-slate-300 rounded-xl text-slate-500 font-bold flex items-center justify-center gap-2 hover:border-sky-400 hover:text-sky-500 hover:bg-sky-50 transition-all"
               >
                 <Plus size={20} />
-                添加动作
+                {t('home.addExercise')}
               </button>
             </div>
           ) : view === 'config' ? (
@@ -221,14 +224,14 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
              <div className="space-y-6 animate-in slide-in-from-right duration-200">
                 <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 text-center">
                     <h3 className="text-xl font-bold text-slate-800 mb-1">
-                        {exercises.find(e => e.id === selectedExerciseId)?.nameZh}
+                        {i18n.language === 'zh' ? exercises.find(e => e.id === selectedExerciseId)?.nameZh : (exercises.find(e => e.id === selectedExerciseId)?.nameEn || exercises.find(e => e.id === selectedExerciseId)?.nameZh)}
                     </h3>
-                    <p className="text-slate-400 text-sm">设定该动作的训练参数</p>
+                    <p className="text-slate-400 text-sm">{t('plan.target')}</p>
                 </div>
 
                 <div className="grid grid-cols-3 gap-4">
                     <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
-                        <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">组数</label>
+                        <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">{t('home.sets')}</label>
                         <input 
                             type="number" 
                             value={configParams.sets}
@@ -238,7 +241,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                         />
                     </div>
                     <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
-                        <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">每组次数</label>
+                        <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">{t('home.reps')}</label>
                         <input 
                             type="number" 
                             value={configParams.reps}
@@ -248,7 +251,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                         />
                     </div>
                     <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
-                        <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">负荷 (kg)</label>
+                        <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">{t('home.load')}</label>
                         <input 
                             type="number" 
                             value={configParams.load}
@@ -264,7 +267,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                     className="w-full py-4 bg-sky-500 text-white rounded-xl font-bold shadow-lg shadow-sky-200 hover:bg-sky-600 active:scale-95 transition-all flex items-center justify-center gap-2"
                 >
                     <Plus size={20} />
-                    确认添加
+                    {t('plan.confirmAdd')}
                 </button>
              </div>
           ) : (
@@ -276,7 +279,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                   <input
                     type="text"
-                    placeholder="搜索动作..."
+                    placeholder={t('common.loading').replace('...', '') + '...'}
                     className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
@@ -290,7 +293,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                       selectedMuscle === 'all' ? "bg-slate-800 text-white" : "bg-white border border-slate-200 text-slate-600"
                     )}
                   >
-                    全部
+                    {t('stats.all')}
                   </button>
                   {muscleGroups.map((group) => (
                     <button
@@ -316,7 +319,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                     className="bg-white p-4 rounded-xl border border-slate-100 flex items-center justify-between hover:border-sky-300 transition-colors text-left"
                   >
                     <div>
-                      <h3 className="font-bold text-slate-900">{ex.nameZh}</h3>
+                      <h3 className="font-bold text-slate-900">{i18n.language === 'zh' ? ex.nameZh : (ex.nameEn || ex.nameZh)}</h3>
                       <div className="flex gap-2 mt-1">
                         {ex.muscleGroup.map(m => (
                           <span key={m} className="text-[10px] bg-slate-100 text-slate-500 px-1.5 rounded">

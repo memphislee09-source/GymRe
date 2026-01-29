@@ -117,6 +117,7 @@ const RoutineSection: React.FC<{
   );
 };
 const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: number, calories: number, exercises: number } }> = ({ onClose, stats }) => {
+  const { t } = useTranslation();
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-sky-500 text-white p-6 animate-in fade-in zoom-in duration-300">
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
@@ -129,21 +130,21 @@ const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: num
         <Trophy size={64} className="text-yellow-300 drop-shadow-lg" />
       </div>
       
-      <h2 className="text-4xl font-extrabold mb-2 text-center drop-shadow-md">太棒了!</h2>
-      <p className="text-xl opacity-90 mb-8 text-center font-medium">你完成了今天的训练目标!</p>
+      <h2 className="text-4xl font-extrabold mb-2 text-center drop-shadow-md">{t('home.greatJob')}</h2>
+      <p className="text-xl opacity-90 mb-8 text-center font-medium">{t('home.goalMet')}</p>
       
       <div className="grid grid-cols-3 gap-4 w-full max-w-sm mb-12">
         <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
-          <p className="text-xs opacity-75 uppercase mb-1">时长</p>
+          <p className="text-xs opacity-75 uppercase mb-1">{t('home.duration')}</p>
           <p className="text-xl font-bold">{Math.floor(stats.duration / 60)}<span className="text-xs font-normal ml-1">min</span></p>
         </div>
         <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
-          <p className="text-xs opacity-75 uppercase mb-1">消耗</p>
+          <p className="text-xs opacity-75 uppercase mb-1">{t('home.totalCalories')}</p>
           <p className="text-xl font-bold">{stats.calories}<span className="text-xs font-normal ml-1">cal</span></p>
         </div>
         <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
-          <p className="text-xs opacity-75 uppercase mb-1">动作</p>
-          <p className="text-xl font-bold">{stats.exercises}<span className="text-xs font-normal ml-1">个</span></p>
+          <p className="text-xs opacity-75 uppercase mb-1">{t('home.exercises')}</p>
+          <p className="text-xl font-bold">{stats.exercises}<span className="text-xs font-normal ml-1">{t('plan.exercisesCount').replace(/[0-9]/g, '')}</span></p>
         </div>
       </div>
       
@@ -155,15 +156,17 @@ const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: num
         className="w-full max-w-xs py-4 bg-white text-sky-600 rounded-2xl font-bold shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2"
       >
         <Check size={20} />
-        完成并退出
+        {t('home.completeAndExit')}
       </button>
     </div>
   );
 };
 import { ModifySessionModal } from '../components/ModifySessionModal';
 import { PageTransition } from '../components/PageTransition';
+import { useTranslation } from 'react-i18next';
 
 const Home: React.FC = () => {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { 
     user, plans, records, exercises, addRecord, activeSession, 
@@ -199,6 +202,9 @@ const Home: React.FC = () => {
 
   // Tips State
   const [dailyQuote] = useState(() => {
+    // Only use quotes if language is Chinese, otherwise maybe need english quotes
+    // For now, let's keep it as is, or use empty string if not chinese?
+    // Let's assume quotes are language agnostic or we won't translate them for now
     const randomIndex = Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length);
     return MOTIVATIONAL_QUOTES[randomIndex];
   });
@@ -329,13 +335,13 @@ const Home: React.FC = () => {
           <div className="w-24 h-24 bg-sky-50 text-sky-300 rounded-full flex items-center justify-center mb-6">
             <Dumbbell size={48} />
           </div>
-          <h2 className="text-2xl font-bold text-slate-700 mb-2">今天是休息日</h2>
-          <p className="text-slate-500 mb-8">好好休息，恢复体力，为下一次训练做好准备。</p>
+          <h2 className="text-2xl font-bold text-slate-700 mb-2">{t('home.restDay')}</h2>
+          <p className="text-slate-500 mb-8">{t('home.restDayTip')}</p>
           <button 
               onClick={() => navigate('/plan')}
               className="px-6 py-3 bg-white border border-slate-200 text-slate-600 rounded-xl font-bold shadow-sm hover:border-sky-400 hover:text-sky-500 transition-colors"
           >
-              去制定计划
+              {t('plan.editPlan')}
           </button>
         </div>
       </PageTransition>
@@ -352,7 +358,7 @@ const Home: React.FC = () => {
             <div className="bg-sky-500 text-white p-6 rounded-2xl shadow-lg shadow-sky-200">
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <h2 className="text-3xl font-bold">已完成!</h2>
+                  <h2 className="text-3xl font-bold">{t('home.sessionFinished')}</h2>
                   <p className="opacity-90">{format(today, 'MMMdo EEEE', { locale: zhCN })}</p>
                 </div>
                 <div className="bg-white/20 p-2 rounded-lg">
@@ -361,31 +367,31 @@ const Home: React.FC = () => {
               </div>
               <div className="flex justify-between">
                  <div>
-                    <p className="text-xs opacity-75 uppercase">消耗</p>
+                    <p className="text-xs opacity-75 uppercase">{t('stats.totalCalories')}</p>
                     <p className="text-xl font-bold">{existingRecord.totalCalories} <span className="text-xs font-normal">kcal</span></p>
                  </div>
                  <div>
-                    <p className="text-xs opacity-75 uppercase">时长</p>
+                    <p className="text-xs opacity-75 uppercase">{t('home.duration')}</p>
                     <p className="text-xl font-bold">
                         {Math.floor((existingRecord.durationSeconds || 0) / 60)} <span className="text-xs font-normal">min</span>
                     </p>
                  </div>
                  <div>
-                    <p className="text-xs opacity-75 uppercase">动作</p>
-                    <p className="text-xl font-bold">{existingRecord.exercises.length} <span className="text-xs font-normal">个</span></p>
+                    <p className="text-xs opacity-75 uppercase">{t('stats.totalWorkouts')}</p>
+                    <p className="text-xl font-bold">{existingRecord.exercises.length} <span className="text-xs font-normal">{t('home.addExercise').replace('Add ','')}</span></p>
                  </div>
               </div>
             </div>
             <div className="space-y-4">
-              <h3 className="font-bold text-slate-700">训练详情</h3>
+              <h3 className="font-bold text-slate-700">{t('home.todayWorkout')}</h3>
               {existingRecord.exercises.map((exRec, i) => {
                  const exDef = exercises.find((e) => e.id === exRec.exerciseId);
                  const completedSets = exRec.sets.filter((s) => s.completed).length;
                  return (
                    <div key={i} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex justify-between items-center">
                      <div>
-                        <h4 className="font-bold text-slate-800">{exDef?.nameZh}</h4>
-                        <p className="text-xs text-slate-500">{completedSets} / {exRec.sets.length} 组</p>
+                        <h4 className="font-bold text-slate-800">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h4>
+                        <p className="text-xs text-slate-500">{completedSets} / {exRec.sets.length} {t('home.sets')}</p>
                      </div>
                      <div className="text-right">
                         {exRec.sets.some((s) => s.load > 0) && (
@@ -427,9 +433,9 @@ const Home: React.FC = () => {
       <div className="p-4 pb-24 space-y-6">
         <header>
           <h1 className="text-2xl font-bold text-slate-900">
-             {format(today, 'MM月dd日')} · {['周日','周一','周二','周三','周四','周五','周六'][dayIndex]}
+             {format(today, 'MM/dd')} · {t(`plan.${['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][dayIndex]}`)}
           </h1>
-          <p className="text-slate-500 text-sm">今日目标: {plan?.muscleGroups.map((m) => exercises.find((e) => e.muscleGroup.includes(m))?.nameZh || '').join(', ') || '按计划执行'}</p>
+          <p className="text-slate-500 text-sm">{t('plan.targetMuscle')}: {plan?.muscleGroups.map((m) => t(`muscle.${m}`)).join(', ') || t('common.loading')}</p>
         </header>
 
       {/* Start Button Overlay / Header Action */}
@@ -439,14 +445,14 @@ const Home: React.FC = () => {
               <Play size={32} fill="currentColor" />
            </div>
            <div>
-              <h3 className="text-lg font-bold text-slate-800">准备好了吗？</h3>
-              <p className="text-slate-500 text-sm">开始记录今天的训练</p>
+              <h3 className="text-lg font-bold text-slate-800">{t('home.startWorkout')}?</h3>
+              <p className="text-slate-500 text-sm">{t('home.todayWorkout')}</p>
            </div>
            <button 
              onClick={handleStartWorkout}
              className="w-full py-3 bg-sky-500 text-white rounded-xl font-bold shadow-lg shadow-sky-200 hover:bg-sky-600 active:scale-95 transition-all"
            >
-             开始训练
+             {t('home.startWorkout')}
            </button>
         </div>
       )}
@@ -454,7 +460,7 @@ const Home: React.FC = () => {
       {(currentStage === 'warmup' || currentStage === 'idle') && (
         <div className={clsx("transition-all duration-500", currentStage !== 'warmup' && currentStage !== 'idle' && "opacity-50 hidden")}>
           <RoutineSection 
-            title="训练前热身"
+            title={t('home.warmup')}
             icon={<Flame size={20} />}
             data={displayWarmup}
             colorTheme="orange"
@@ -469,7 +475,7 @@ const Home: React.FC = () => {
                   onClick={handleWarmupComplete}
                   className="w-full mt-4 py-3 bg-orange-500 text-white rounded-xl font-bold shadow-md shadow-orange-200 hover:bg-orange-600 flex items-center justify-center gap-2"
                 >
-                  完成热身，开始训练 <ArrowRight size={18} />
+                  {t('home.startWorkout')} <ArrowRight size={18} />
                 </button>
               ) : undefined
             }
@@ -510,9 +516,9 @@ const Home: React.FC = () => {
                         <Dumbbell size={20} />
                      </div>
                      <div className="text-left">
-                        <h3 className="font-bold text-slate-800 text-base">{exDef?.nameZh}</h3>
+                        <h3 className="font-bold text-slate-800 text-base">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
                         <p className="text-xs text-slate-400">
-                          {exSession.sets.length} 组
+                          {exSession.sets.length} {t('home.sets')}
                         </p>
                      </div>
                   </div>
@@ -526,9 +532,9 @@ const Home: React.FC = () => {
                   <div className="p-3 border-t border-slate-100 animate-in slide-in-from-top-2 duration-200">
                     <div className="grid grid-cols-10 gap-2 text-[10px] text-slate-400 mb-2 px-2 text-center">
                        <div className="col-span-1">#</div>
-                       <div className="col-span-3">次数</div>
-                       <div className="col-span-3">负荷(kg)</div>
-                       <div className="col-span-3">操作</div>
+                       <div className="col-span-3">{t('home.reps')}</div>
+                       <div className="col-span-3">{t('home.load')}</div>
+                       <div className="col-span-3"></div>
                     </div>
                     {exSession.sets.map((set, setIdx) => {
                       const isStarted = !!set.startTime;
@@ -595,7 +601,7 @@ const Home: React.FC = () => {
                               : "bg-slate-100 text-slate-400 hover:bg-slate-200"
                           )}
                         >
-                          {exIdx === displayExercises.length - 1 ? "完成所有动作，进入拉伸" : "下一个动作"}
+                          {exIdx === displayExercises.length - 1 ? t('home.cooldown') : t('common.next')}
                           <ArrowRight size={18} />
                         </button>
                       </div>
@@ -617,7 +623,7 @@ const Home: React.FC = () => {
                 className="w-full py-3 bg-slate-100 text-slate-500 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-slate-200 hover:text-slate-700 transition-all border border-slate-200 border-dashed"
               >
                 <Dumbbell size={18} />
-                调整当前计划
+                {t('common.edit')} {t('nav.plan')}
               </button>
             </div>
           )}
@@ -627,7 +633,7 @@ const Home: React.FC = () => {
       {(currentStage === 'cooldown' || currentStage === 'idle') && (
         <div className={clsx("transition-all duration-500", currentStage !== 'cooldown' && currentStage !== 'idle' && "hidden")}>
           <RoutineSection 
-            title="训练后拉伸"
+            title={t('home.cooldown')}
             icon={<Armchair size={20} />}
             data={displayCooldown}
             colorTheme="indigo"
@@ -643,7 +649,7 @@ const Home: React.FC = () => {
                   className="w-full mt-4 py-3 bg-indigo-500 text-white rounded-xl font-bold shadow-md shadow-indigo-200 hover:bg-indigo-600 flex items-center justify-center gap-2"
                 >
                   <PartyPopper size={18} />
-                  结束本次训练
+                  {t('home.finishSession')}
                 </button>
               ) : undefined
             }

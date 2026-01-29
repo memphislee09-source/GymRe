@@ -16,6 +16,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    
+    flavorDimensions "market"
+
+    productFlavors {
+        google {
+            dimension "market"
+            manifestPlaceholders = [appName: "GymRe"]
+        }
+        china {
+            dimension "market"
+            manifestPlaceholders = [appName: "健身记"]
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false

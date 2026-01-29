@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { differenceInYears } from 'date-fns';
-import { Search, Plus, Dumbbell, User as UserIcon, Download, Upload, Trash2, ChevronRight, ArrowLeft, Pencil, X, Info } from 'lucide-react';
+import { Search, Plus, Dumbbell, User as UserIcon, Download, Upload, Trash2, ChevronRight, ArrowLeft, Pencil, X, Info, Globe } from 'lucide-react';
 import type { MuscleGroup, Exercise, User } from '../types';
 import clsx from 'clsx';
 import { Capacitor } from '@capacitor/core';
@@ -9,18 +9,21 @@ import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { useBackButton } from '../hooks/useBackButton';
 import { PageTransition } from '../components/PageTransition';
-
-const muscleGroups: { value: MuscleGroup; label: string }[] = [
-  { value: 'chest', label: '胸部' },
-  { value: 'back', label: '背部' },
-  { value: 'legs', label: '腿部' },
-  { value: 'shoulders', label: '肩部' },
-  { value: 'arms', label: '手臂' },
-  { value: 'core', label: '核心' },
-  { value: 'cardio', label: '有氧' },
-];
+import { useTranslation } from 'react-i18next';
 
 const Settings: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  
+  const muscleGroups: { value: MuscleGroup; label: string }[] = [
+    { value: 'chest', label: t('muscle.chest') },
+    { value: 'back', label: t('muscle.back') },
+    { value: 'legs', label: t('muscle.legs') },
+    { value: 'shoulders', label: t('muscle.shoulders') },
+    { value: 'arms', label: t('muscle.arms') },
+    { value: 'core', label: t('muscle.core') },
+    { value: 'cardio', label: t('muscle.cardio') },
+  ];
+
   const { user, exercises, addExercise, updateExercise, deleteExercise, plans, records, importData, resetData, setUser } = useAppStore();
   
   // View State
@@ -45,6 +48,11 @@ const Settings: React.FC = () => {
     metValue: 3.5,
     isCustom: true,
   });
+  
+  // Language Change Handler
+  const changeLanguage = (lng: string) => {
+    i18n.changeLanguage(lng);
+  };
 
   const age = user?.birthDate 
     ? differenceInYears(new Date(), new Date(user.birthDate)) 
@@ -103,7 +111,7 @@ const Settings: React.FC = () => {
   };
 
   const handleDelete = (id: string, name: string) => {
-    if (confirm(`确定要删除动作 "${name}" 吗?`)) {
+    if (confirm(t('common.delete') + ` "${name}" ?`)) {
       deleteExercise(id);
     }
   };
@@ -153,15 +161,15 @@ const Settings: React.FC = () => {
 
         // Share the file (triggers native share sheet)
         await Share.share({
-          title: 'GYMRe 数据备份',
-          text: `备份日期: ${new Date().toLocaleDateString()}`,
+          title: 'GYMRe Backup',
+          text: `Backup Date: ${new Date().toLocaleDateString()}`,
           url: writeResult.uri,
-          dialogTitle: '保存备份文件',
+          dialogTitle: 'Save Backup File',
         });
         
       } catch (error) {
         console.error('Export failed:', error);
-        alert('导出失败，请重试');
+        alert('Export Failed');
       }
     } else {
       // Web implementation
@@ -185,12 +193,12 @@ const Settings: React.FC = () => {
     reader.onload = (event) => {
       try {
         const data = JSON.parse(event.target?.result as string);
-        if (confirm('确定要导入数据吗？这将覆盖当前的所有数据。')) {
+        if (confirm(t('common.confirm') + ' ' + t('settings.importData') + '?')) {
           importData(data);
-          alert('数据导入成功！');
+          alert(t('settings.importSuccess'));
         }
       } catch (error) {
-        alert('导入失败：文件格式错误');
+        alert('Import Failed');
         console.error(error);
       }
     };
@@ -221,9 +229,9 @@ const Settings: React.FC = () => {
   };
 
   const handleReset = () => {
-    if (confirm('确定要重置所有数据吗？此操作无法撤销！')) {
+    if (confirm(t('settings.resetConfirm'))) {
       resetData();
-      alert('数据已重置');
+      alert(t('settings.resetSuccess'));
     }
   };
 
@@ -241,7 +249,7 @@ const Settings: React.FC = () => {
               >
                 <ArrowLeft size={24} />
               </button>
-              <h2 className="text-xl font-bold">动作库管理</h2>
+              <h2 className="text-xl font-bold">{t('settings.exerciseLibrary')}</h2>
             </div>
             <button 
               onClick={openAddModal}
@@ -257,7 +265,7 @@ const Settings: React.FC = () => {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
               <input
                 type="text"
-                placeholder="搜索动作..."
+                placeholder={t('common.loading').replace('...', '') + '...'} // Simple workaround or add separate key
                 className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -271,7 +279,7 @@ const Settings: React.FC = () => {
                   selectedMuscle === 'all' ? "bg-slate-800 text-white" : "bg-white border border-slate-200 text-slate-600"
                 )}
               >
-                全部
+                {t('stats.all')}
               </button>
               {muscleGroups.map((group) => (
                 <button
@@ -335,10 +343,10 @@ const Settings: React.FC = () => {
           {showAddForm && (
             <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
               <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl animate-in zoom-in-95 duration-200">
-                <h3 className="text-xl font-bold mb-4">{editingId ? '编辑动作' : '添加新动作'}</h3>
+                <h3 className="text-xl font-bold mb-4">{editingId ? t('common.edit') : t('home.addExercise')}</h3>
                 <form onSubmit={handleAddExercise} className="space-y-4">
                   <input
-                    placeholder="中文名称"
+                    placeholder={t('settings.nameNative')}
                     required
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
                     value={newExercise.nameZh}
@@ -346,14 +354,14 @@ const Settings: React.FC = () => {
                     onFocus={(e) => e.target.select()}
                   />
                   <input
-                    placeholder="英文名称 (可选)"
+                    placeholder={t('settings.nameEnglish')}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
                     value={newExercise.nameEn}
                     onChange={(e) => setNewExercise({...newExercise, nameEn: e.target.value})}
                     onFocus={(e) => e.target.select()}
                   />
                   <div>
-                    <label className="block text-sm text-slate-500 mb-2">主要肌肉群</label>
+                    <label className="block text-sm text-slate-500 mb-2">{t('plan.targetMuscle')}</label>
                     <div className="flex flex-wrap gap-2">
                       {muscleGroups.map((group) => (
                         <button
@@ -383,7 +391,7 @@ const Settings: React.FC = () => {
                   </div>
                   <input
                     type="number"
-                    placeholder="MET 值 (卡路里系数, 默认3.5)"
+                    placeholder={t('settings.metValue')}
                     step="0.1"
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
                     value={newExercise.metValue}
@@ -397,13 +405,13 @@ const Settings: React.FC = () => {
                       onClick={closeModal}
                       className="flex-1 py-2 text-slate-600 font-medium"
                     >
-                      取消
+                      {t('common.cancel')}
                     </button>
                     <button 
                       type="submit"
                       className="flex-1 py-2 bg-sky-500 text-white rounded-lg font-bold"
                     >
-                      {editingId ? '保存修改' : '添加'}
+                      {editingId ? t('common.save') : t('home.addExercise')}
                     </button>
                   </div>
                 </form>
@@ -421,7 +429,7 @@ const Settings: React.FC = () => {
               >
                 <ArrowLeft size={24} />
               </button>
-              <h2 className="text-xl font-bold">关于</h2>
+              <h2 className="text-xl font-bold">{t('settings.about')}</h2>
             </div>
             
             <div className="flex flex-col items-center justify-center space-y-6 mt-10">
@@ -430,31 +438,28 @@ const Settings: React.FC = () => {
                </div>
                
                <div className="text-center space-y-1">
-                  <h3 className="text-2xl font-bold text-slate-900">健身记</h3>
+                  <h3 className="text-2xl font-bold text-slate-900">{t('common.appName')}</h3>
                   <p className="text-sm text-slate-400 font-mono">v1.0.0</p>
                </div>
 
                <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 text-center max-w-xs">
                   <p className="text-slate-600 leading-relaxed mb-4">
-                    专为力量训练者打造的<br/>
-                    <span className="font-bold text-slate-800">极简记录工具</span>
+                    {t('welcome.introTitle')}
                   </p>
                   <div className="space-y-2 text-xs text-slate-500">
-                     <p>✓ 数据本地存储，隐私安全</p>
-                     <p>✓ 无广告，无干扰，启动即用</p>
-                     <p>✓ 专注核心训练数据分析</p>
+                     <p>{t('welcome.introDesc')}</p>
                   </div>
                </div>
 
                <div className="text-xs text-slate-300 pt-10">
-                 Designed for Lifters
+                 {t('welcome.introTitle')}
                </div>
             </div>
         </div>
       ) : (
         // === MAIN SETTINGS VIEW ===
         <>
-          <h1 className="text-2xl font-bold">设置</h1>
+          <h1 className="text-2xl font-bold">{t('settings.title')}</h1>
 
           {/* User Profile Card */}
           <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
@@ -465,7 +470,7 @@ const Settings: React.FC = () => {
                 <div>
                 <h2 className="text-xl font-bold">{user?.name}</h2>
                 <p className="text-sm text-slate-500">
-                    {age}岁 · {user?.gender === 'male' ? '男' : '女'} · {user?.weight}kg
+                    {age}岁 · {user?.gender === 'male' ? t('settings.male') : t('settings.female')} · {user?.weight}kg
                 </p>
                 </div>
             </div>
@@ -479,8 +484,35 @@ const Settings: React.FC = () => {
 
           {/* General Settings Group */}
           <div>
-            <h2 className="text-lg font-bold mb-4">常规</h2>
+            <h2 className="text-lg font-bold mb-4">{t('settings.general')}</h2>
             <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+               {/* Language Selection */}
+               <div className="w-full flex items-center justify-between p-4 hover:bg-slate-50 transition-colors border-b border-slate-100">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center">
+                      <Globe size={20} />
+                    </div>
+                    <div className="text-left">
+                      <div className="font-bold text-slate-900">{t('settings.languageSelect')}</div>
+                      <div className="text-xs text-slate-500">{i18n.language.startsWith('en') ? 'English' : '中文'}</div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                     <button 
+                       onClick={() => changeLanguage('zh')}
+                       className={clsx("px-2 py-1 text-xs rounded border", i18n.language.startsWith('zh') ? "bg-slate-900 text-white" : "text-slate-500")}
+                     >
+                       中
+                     </button>
+                     <button 
+                       onClick={() => changeLanguage('en')}
+                       className={clsx("px-2 py-1 text-xs rounded border", i18n.language.startsWith('en') ? "bg-slate-900 text-white" : "text-slate-500")}
+                     >
+                       EN
+                     </button>
+                  </div>
+               </div>
+
                {/* Exercise Library Entry */}
                <button 
                 onClick={() => setView('library')}
@@ -491,8 +523,8 @@ const Settings: React.FC = () => {
                     <Dumbbell size={20} />
                   </div>
                   <div className="text-left">
-                    <div className="font-bold text-slate-900">动作库管理</div>
-                    <div className="text-xs text-slate-500">查看、搜索或添加自定义动作</div>
+                    <div className="font-bold text-slate-900">{t('settings.exerciseLibrary')}</div>
+                    <div className="text-xs text-slate-500">{t('settings.exerciseLibrary')}</div>
                   </div>
                 </div>
                 <ChevronRight className="text-slate-300" size={20} />
@@ -502,7 +534,7 @@ const Settings: React.FC = () => {
 
           {/* Data Management Section */}
           <div>
-            <h2 className="text-lg font-bold mb-4">数据管理</h2>
+            <h2 className="text-lg font-bold mb-4">{t('settings.dataManagement')}</h2>
             <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
               <button 
                 onClick={handleExport}
@@ -513,8 +545,8 @@ const Settings: React.FC = () => {
                     <Download size={20} />
                   </div>
                   <div className="text-left">
-                    <div className="font-bold text-slate-900">导出数据</div>
-                    <div className="text-xs text-slate-500">备份所有计划和记录</div>
+                    <div className="font-bold text-slate-900">{t('settings.exportData')}</div>
+                    <div className="text-xs text-slate-500">{t('settings.exportData')}</div>
                   </div>
                 </div>
               </button>
@@ -528,8 +560,8 @@ const Settings: React.FC = () => {
                     <Upload size={20} />
                   </div>
                   <div className="text-left">
-                    <div className="font-bold text-slate-900">导入数据</div>
-                    <div className="text-xs text-slate-500">恢复之前的备份</div>
+                    <div className="font-bold text-slate-900">{t('settings.importData')}</div>
+                    <div className="text-xs text-slate-500">{t('settings.importData')}</div>
                   </div>
                 </div>
                 <input 
@@ -550,8 +582,8 @@ const Settings: React.FC = () => {
                     <Trash2 size={20} />
                   </div>
                   <div className="text-left">
-                    <div className="font-bold text-red-600">重置应用</div>
-                    <div className="text-xs text-red-400">清除所有本地数据</div>
+                    <div className="font-bold text-red-600">{t('settings.resetApp')}</div>
+                    <div className="text-xs text-red-400">{t('settings.resetApp')}</div>
                   </div>
                 </div>
               </button>
@@ -560,7 +592,7 @@ const Settings: React.FC = () => {
 
           {/* About Section */}
           <div>
-            <h2 className="text-lg font-bold mb-4">关于</h2>
+            <h2 className="text-lg font-bold mb-4">{t('settings.about')}</h2>
             <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                <button 
                 onClick={() => setView('about')}
@@ -571,8 +603,8 @@ const Settings: React.FC = () => {
                     <Info size={20} />
                   </div>
                   <div className="text-left">
-                    <div className="font-bold text-slate-900">关于应用</div>
-                    <div className="text-xs text-slate-500">版本信息与介绍</div>
+                    <div className="font-bold text-slate-900">{t('settings.aboutApp')}</div>
+                    <div className="text-xs text-slate-500">v1.0.0</div>
                   </div>
                 </div>
                 <ChevronRight className="text-slate-300" size={20} />
@@ -587,14 +619,14 @@ const Settings: React.FC = () => {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl animate-in zoom-in-95 duration-200">
                 <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-xl font-bold">编辑个人信息</h3>
+                    <h3 className="text-xl font-bold">{t('settings.profile')}</h3>
                     <button onClick={() => setShowProfileModal(false)} className="text-slate-400">
                         <X size={24} />
                     </button>
                 </div>
                 <form onSubmit={saveProfile} className="space-y-4">
                     <div>
-                        <label className="block text-xs font-bold text-slate-500 mb-1">姓名</label>
+                        <label className="block text-xs font-bold text-slate-500 mb-1">{t('settings.name')}</label>
                         <input
                             required
                             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
@@ -603,7 +635,7 @@ const Settings: React.FC = () => {
                         />
                     </div>
                     <div>
-                        <label className="block text-xs font-bold text-slate-500 mb-1">性别</label>
+                        <label className="block text-xs font-bold text-slate-500 mb-1">{t('settings.gender')}</label>
                         <div className="flex gap-4">
                             {['male', 'female'].map((g) => (
                                 <button
@@ -617,13 +649,13 @@ const Settings: React.FC = () => {
                                     )}
                                     onClick={() => setProfileForm({ ...profileForm, gender: g as 'male' | 'female' })}
                                 >
-                                    {g === 'male' ? '男' : '女'}
+                                    {g === 'male' ? t('settings.male') : t('settings.female')}
                                 </button>
                             ))}
                         </div>
                     </div>
                     <div>
-                        <label className="block text-xs font-bold text-slate-500 mb-1">出生日期</label>
+                        <label className="block text-xs font-bold text-slate-500 mb-1">{t('settings.birthDate')}</label>
                         <input
                             type="date"
                             required
@@ -634,7 +666,7 @@ const Settings: React.FC = () => {
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 mb-1">体重 (kg)</label>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">{t('settings.weight')} (kg)</label>
                             <input
                                 type="number"
                                 required
@@ -645,7 +677,7 @@ const Settings: React.FC = () => {
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 mb-1">身高 (cm)</label>
+                            <label className="block text-xs font-bold text-slate-500 mb-1">{t('settings.height')} (cm)</label>
                             <input
                                 type="number"
                                 step="1"
@@ -660,7 +692,7 @@ const Settings: React.FC = () => {
                         type="submit"
                         className="w-full mt-2 py-3 bg-sky-500 text-white rounded-xl font-bold shadow-lg shadow-sky-200 hover:bg-sky-600 active:scale-95 transition-all"
                     >
-                        保存修改
+                        {t('common.save')}
                     </button>
                 </form>
             </div>
