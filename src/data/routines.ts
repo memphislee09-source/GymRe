@@ -8,6 +8,7 @@ export const WARMUP_ROUTINE: RoutineItem[] = [
     nameEn: 'Leg Swings (Front/Back)', 
     target: '髋关节/腿后侧', 
     durationOrReps: '每侧 10-15 次',
+    durationOrRepsEn: '10-15 reps/side',
     instructions: '手扶固定物，单腿前后摆动，保持核心收紧，不要弓背。'
   },
   { 
@@ -16,6 +17,7 @@ export const WARMUP_ROUTINE: RoutineItem[] = [
     nameEn: 'Leg Swings (Side/Side)', 
     target: '内收肌/外展肌', 
     durationOrReps: '每侧 10-15 次',
+    durationOrRepsEn: '10-15 reps/side',
     instructions: '手扶固定物，单腿左右摆动，幅度由小到大。'
   },
   { 
@@ -24,6 +26,7 @@ export const WARMUP_ROUTINE: RoutineItem[] = [
     nameEn: 'Arm Circles', 
     target: '肩关节', 
     durationOrReps: '30-60 秒',
+    durationOrRepsEn: '30-60 sec',
     instructions: '双臂侧平举，画圈绕环，先小圈后大圈，正反方向各半。'
   },
   { 
@@ -32,6 +35,7 @@ export const WARMUP_ROUTINE: RoutineItem[] = [
     nameEn: 'Lunge with Twist', 
     target: '髋屈肌/脊柱', 
     durationOrReps: '左右各 5 次',
+    durationOrRepsEn: '5 reps/side',
     instructions: '向前弓步蹲，同时向伸出腿的一侧转体，感受髋部和脊柱的拉伸。'
   },
   { 
@@ -40,6 +44,7 @@ export const WARMUP_ROUTINE: RoutineItem[] = [
     nameEn: 'Inchworm', 
     target: '全身/核心', 
     durationOrReps: '6-8 次',
+    durationOrRepsEn: '6-8 reps',
     instructions: '站立俯身手触地，爬行至俯卧撑位，再双脚向前走近双手。'
   },
   { 
@@ -48,6 +53,7 @@ export const WARMUP_ROUTINE: RoutineItem[] = [
     nameEn: 'Jumping Jacks', 
     target: '全身/心肺', 
     durationOrReps: '30-60 秒',
+    durationOrRepsEn: '30-60 sec',
     instructions: '标准的开合跳动作，快速提升体温和心率。'
   }
 ];
@@ -59,6 +65,7 @@ export const COOLDOWN_ROUTINE: RoutineItem[] = [
     nameEn: 'Doorway Chest Stretch', 
     target: '胸部', 
     durationOrReps: '30 秒',
+    durationOrRepsEn: '30 sec',
     instructions: '手臂抵住门框或墙角，身体前倾，感受胸部拉伸。'
   },
   { 
@@ -67,6 +74,7 @@ export const COOLDOWN_ROUTINE: RoutineItem[] = [
     nameEn: 'Upper Back Stretch', 
     target: '背部', 
     durationOrReps: '30 秒',
+    durationOrRepsEn: '30 sec',
     instructions: '双手胸前交叉抱住肩膀（拥抱自己）或十指交叉向前推，含胸拱背。'
   },
   { 
@@ -75,6 +83,7 @@ export const COOLDOWN_ROUTINE: RoutineItem[] = [
     nameEn: 'Quad Stretch', 
     target: '大腿前侧', 
     durationOrReps: '每侧 30 秒',
+    durationOrRepsEn: '30 sec/side',
     instructions: '站立单腿屈膝，手抓住脚踝向后提，保持膝盖并拢。'
   },
   { 
@@ -83,6 +92,7 @@ export const COOLDOWN_ROUTINE: RoutineItem[] = [
     nameEn: 'Hamstring Stretch', 
     target: '大腿后侧', 
     durationOrReps: '每侧 30 秒',
+    durationOrRepsEn: '30 sec/side',
     instructions: '坐姿或站姿，单腿伸直，身体前倾去触碰脚尖，背部尽量挺直。'
   },
   { 
@@ -91,6 +101,7 @@ export const COOLDOWN_ROUTINE: RoutineItem[] = [
     nameEn: 'Triceps Stretch', 
     target: '手臂后侧', 
     durationOrReps: '每侧 30 秒',
+    durationOrRepsEn: '30 sec/side',
     instructions: '手臂上举屈肘，另一只手轻轻向后推肘关节。'
   },
   { 
@@ -99,6 +110,7 @@ export const COOLDOWN_ROUTINE: RoutineItem[] = [
     nameEn: 'Child\'s Pose', 
     target: '下背部/全身', 
     durationOrReps: '30-60 秒',
+    durationOrRepsEn: '30-60 sec',
     instructions: '跪姿，臀部坐于脚后跟，身体前趴，双手向前延伸。'
   }
 ];

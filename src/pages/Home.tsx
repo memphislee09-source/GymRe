@@ -105,7 +105,7 @@ const RoutineSection: React.FC<{
                        {i18n.language.startsWith('zh') ? item.nameZh : (item.nameEn || item.nameZh)}
                      </p>
                      <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded ml-2 whitespace-nowrap">
-                       {item.durationOrReps}
+                       {i18n.language.startsWith('zh') ? item.durationOrReps : (item.durationOrRepsEn || item.durationOrReps)}
                      </span>
                   </div>
                   <p className="text-[10px] text-slate-400 mt-0.5 leading-tight">{item.instructions}</p>

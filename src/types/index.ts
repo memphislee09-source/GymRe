@@ -6,6 +6,7 @@ export interface RoutineItem {
   nameEn: string;
   target: string;
   durationOrReps: string; // e.g., "30秒" or "15次"
+  durationOrRepsEn?: string; // e.g., "30s" or "15 reps"
   instructions?: string;
   isCustom?: boolean; // Added to distinguish user added items
 }

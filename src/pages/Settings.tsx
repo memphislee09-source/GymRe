@@ -301,8 +301,13 @@ const Settings: React.FC = () => {
             {filteredExercises.map((ex: Exercise) => (
               <div key={ex.id} className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex justify-between items-center group">
                 <div>
-                  <h3 className="font-bold text-slate-900">{ex.nameZh}</h3>
-                  <p className="text-xs text-slate-500">{ex.nameEn}</p>
+                  <h3 className="font-bold text-slate-900">
+                    {i18n.language.startsWith('zh') ? ex.nameZh : ex.nameEn}
+                  </h3>
+                  {/* Show the other name as secondary text if available and different */}
+                  {i18n.language.startsWith('zh') && ex.nameEn && (
+                    <p className="text-xs text-slate-500">{ex.nameEn}</p>
+                  )}
                 </div>
                 <div className="flex flex-col items-end gap-1">
                    {/* Muscle Tags */}
