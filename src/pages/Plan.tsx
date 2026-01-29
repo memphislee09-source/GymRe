@@ -276,12 +276,17 @@ const Plan: React.FC = () => {
                     <h3>{t('home.warmup')} ({currentPlan.warmup?.length || 0})</h3>
                   </div>
                   <div className="space-y-2">
-                    {(currentPlan.warmup || []).map(item => (
+                    {(currentPlan.warmup || []).map(item => {
+                      const freshItem = [...WARMUP_ROUTINE, ...COOLDOWN_ROUTINE].find(r => r.id === item.id) || item;
+                      return (
                       <div key={item.id} className="text-sm text-slate-600 flex justify-between">
                         <span>{getName(item)}</span>
-                        <span className="text-slate-400">{item.durationOrReps}</span>
+                        <span className="text-slate-400">
+                          {i18n.language.startsWith('zh') ? freshItem.durationOrReps : (freshItem.durationOrRepsEn || freshItem.durationOrReps)}
+                        </span>
                       </div>
-                    ))}
+                      );
+                    })}
                     {(!currentPlan.warmup || currentPlan.warmup.length === 0) && (
                       <p className="text-xs text-slate-400">{t('plan.noWarmup')}</p>
                     )}
@@ -318,12 +323,17 @@ const Plan: React.FC = () => {
                     <h3>{t('home.cooldown')} ({currentPlan.cooldown?.length || 0})</h3>
                   </div>
                   <div className="space-y-2">
-                    {(currentPlan.cooldown || []).map(item => (
+                    {(currentPlan.cooldown || []).map(item => {
+                      const freshItem = [...WARMUP_ROUTINE, ...COOLDOWN_ROUTINE].find(r => r.id === item.id) || item;
+                      return (
                       <div key={item.id} className="text-sm text-slate-600 flex justify-between">
                         <span>{getName(item)}</span>
-                        <span className="text-slate-400">{item.durationOrReps}</span>
+                        <span className="text-slate-400">
+                          {i18n.language.startsWith('zh') ? freshItem.durationOrReps : (freshItem.durationOrRepsEn || freshItem.durationOrReps)}
+                        </span>
                       </div>
-                    ))}
+                      );
+                    })}
                      {(!currentPlan.cooldown || currentPlan.cooldown.length === 0) && (
                       <p className="text-xs text-slate-400">{t('plan.noCooldown')}</p>
                     )}
@@ -433,17 +443,22 @@ const Plan: React.FC = () => {
                
                {editWarmupExpanded && (
                  <div className="space-y-2 animate-in slide-in-from-top-2 duration-200">
-                   {editingWarmup.map((item) => (
+                   {editingWarmup.map((item) => {
+                     const freshItem = [...WARMUP_ROUTINE, ...COOLDOWN_ROUTINE].find(r => r.id === item.id) || item;
+                     return (
                      <div key={item.id} className="flex justify-between items-center p-2 bg-slate-50 rounded-lg border border-slate-100">
                        <div>
                          <div className="text-sm font-medium text-slate-800">{getName(item)}</div>
-                         <div className="text-xs text-slate-400">{item.durationOrReps}</div>
+                         <div className="text-xs text-slate-400">
+                           {i18n.language.startsWith('zh') ? freshItem.durationOrReps : (freshItem.durationOrRepsEn || freshItem.durationOrReps)}
+                         </div>
                        </div>
                        <button onClick={() => removeRoutineItem('warmup', item.id)} className="text-slate-400 hover:text-red-500">
                          <Trash2 size={16} />
                        </button>
                      </div>
-                   ))}
+                     );
+                   })}
                    {editingWarmup.length === 0 && <p className="text-xs text-slate-400 text-center py-2">{t('plan.noWarmup')}</p>}
                    
                    <button 
@@ -550,17 +565,22 @@ const Plan: React.FC = () => {
                
                {editCooldownExpanded && (
                  <div className="space-y-2 animate-in slide-in-from-top-2 duration-200">
-                   {editingCooldown.map((item) => (
+                   {editingCooldown.map((item) => {
+                     const freshItem = [...WARMUP_ROUTINE, ...COOLDOWN_ROUTINE].find(r => r.id === item.id) || item;
+                     return (
                      <div key={item.id} className="flex justify-between items-center p-2 bg-slate-50 rounded-lg border border-slate-100">
                        <div>
                          <div className="text-sm font-medium text-slate-800">{getName(item)}</div>
-                         <div className="text-xs text-slate-400">{item.durationOrReps}</div>
+                         <div className="text-xs text-slate-400">
+                           {i18n.language.startsWith('zh') ? freshItem.durationOrReps : (freshItem.durationOrRepsEn || freshItem.durationOrReps)}
+                         </div>
                        </div>
                        <button onClick={() => removeRoutineItem('cooldown', item.id)} className="text-slate-400 hover:text-red-500">
                          <Trash2 size={16} />
                        </button>
                      </div>
-                   ))}
+                     );
+                   })}
                    {editingCooldown.length === 0 && <p className="text-xs text-slate-400 text-center py-2">{t('plan.noCooldown')}</p>}
                    
                    <button 

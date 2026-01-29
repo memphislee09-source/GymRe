@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { haptics } from '../utils/haptics';
 import { ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { MOTIVATIONAL_QUOTES } from '../data/tips';
+import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
 import { ModifySessionModal } from '../components/ModifySessionModal';
 import { PageTransition } from '../components/PageTransition';
 import { useTranslation } from 'react-i18next';
@@ -83,6 +84,7 @@ const RoutineSection: React.FC<{
       {isExpanded && (
         <div className={clsx("px-4 pb-4 pt-1 space-y-2 animate-in slide-in-from-top-2 duration-200", !isActive && "pointer-events-none")}>
           {data.map((item) => {
+            const freshItem = [...WARMUP_ROUTINE, ...COOLDOWN_ROUTINE].find(r => r.id === item.id) || item;
             const isDone = completedItems.includes(item.id);
             return (
               <div 
@@ -102,13 +104,13 @@ const RoutineSection: React.FC<{
                 <div className="flex-1">
                   <div className="flex justify-between items-center w-full">
                      <p className={clsx("font-bold text-sm", isDone ? "text-slate-400 line-through" : "text-slate-700")}>
-                       {i18n.language.startsWith('zh') ? item.nameZh : (item.nameEn || item.nameZh)}
+                       {i18n.language.startsWith('zh') ? freshItem.nameZh : (freshItem.nameEn || freshItem.nameZh)}
                      </p>
                      <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded ml-2 whitespace-nowrap">
-                       {i18n.language.startsWith('zh') ? item.durationOrReps : (item.durationOrRepsEn || item.durationOrReps)}
+                       {i18n.language.startsWith('zh') ? freshItem.durationOrReps : (freshItem.durationOrRepsEn || freshItem.durationOrReps)}
                      </span>
                   </div>
-                  <p className="text-[10px] text-slate-400 mt-0.5 leading-tight">{item.instructions}</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5 leading-tight">{freshItem.instructions}</p>
                 </div>
               </div>
             );
