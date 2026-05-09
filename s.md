@@ -1,7 +1,7 @@
 # GymRe (健身记) - Project Status & Context
 
-**Last Updated:** 2026-01-29
-**Status:** 🚀 Production Ready / Pre-Release
+**Last Updated:** 2026-04-24
+**Status:** 🚀 Release Variants Verified / Unsigned APKs Built
 
 ## 1. Project Overview
 **GymRe** is a minimalist, local-first workout tracker built for serious lifters. It features no ads, no cloud dependency, and a focus on tracking sets, reps, and volume.
@@ -11,12 +11,13 @@
 *   **Target Markets:** Google Play (Global), China (Xiaomi/Huawei/Oppo)
 
 ## 2. Tech Stack
-*   **Frontend:** React 18, TypeScript, Vite
+*   **Frontend:** React 19, TypeScript, Vite 7
 *   **Styling:** Tailwind CSS v4, Lucide React (Icons)
 *   **State Management:** Zustand (with Persist middleware for LocalStorage)
 *   **Charts:** Recharts (Muscle Distribution, Trend Analysis)
-*   **Mobile Engine:** Capacitor 7 (Android)
+*   **Mobile Engine:** Capacitor 8 (Android)
 *   **Localization:** i18next + react-i18next (English/Chinese)
+*   **Android Build:** Android Gradle Plugin 8.13.0, Gradle 8.14.3, Java 21
 
 ## 3. Architecture & Key Decisions
 
@@ -43,11 +44,16 @@ To comply with different app stores, we use Gradle Product Flavors in `android/a
     *   **Muscle Distribution Chart**: Uses `PieChart`. **Critical Logic**: Uses strict String comparison (`yyyy-MM-dd`) for date filtering to ensure consistency with summary data.
     *   **Trend Chart**: `BarChart` for weekly/monthly volume and calories.
 
+### 🏋️ Workout Flow
+*   **Session Model:** Workout sessions still follow `warmup -> workout -> cooldown`.
+*   **Direct Exercise Jump:** During the `workout` stage, users can tap any exercise card to switch the current active exercise without creating a new session.
+*   **UI Adjustment:** After enabling direct jumps, the workout list no longer relies on simple index-based "past/future" dimming, because that would incorrectly mark skipped-but-unfinished exercises as already passed.
+
 ## 4. Recent Accomplishments
-1.  **Full Localization**: Completed UI translation, including professional English tips and dynamic routine durations (e.g., "30-60 sec").
-2.  **Smart Data Rendering**: `Home.tsx` and `Plan.tsx` now lookup fresh routine definitions from code to ensure old/cached plans display correct English text.
-3.  **App Icons**: Updated to new "Cycle/Dumbbell" design (Blue `#0ea5e9`). Adaptive icons generated for Android.
-4.  **Privacy Policy**: Added `PRIVACY.md` for store compliance.
+1.  **macOS Android Environment Settled**: Verified Node + Capacitor + Android SDK + Java 21 release/debug build chain on the current Mac.
+2.  **Workout Session Jumping**: Users can now switch directly to any exercise during the workout stage.
+3.  **Release Variant Build Verified**: Both `googleRelease` and `chinaRelease` now build successfully from CLI.
+4.  **App Icons / Localization / Privacy**: Existing localization, icon, and store-compliance work remains in place.
 
 ## 5. Development & Build
 
@@ -61,14 +67,41 @@ npm run build
 npx cap sync android
 ```
 
+### Debug Build
+```bash
+cd android
+./gradlew :app:assembleGoogleDebug --no-daemon
+```
+
+### Release Build
+```bash
+cd android
+./gradlew :app:assembleGoogleRelease :app:assembleChinaRelease --no-daemon
+```
+
+Verified release APK outputs:
+
+*   `android/app/build/outputs/apk/google/release/app-google-release-unsigned.apk`
+*   `android/app/build/outputs/apk/china/release/app-china-release-unsigned.apk`
+
+Important:
+
+*   These are **unsigned** release APKs.
+*   Current repo state has no committed `signingConfig` or keystore for release signing.
+*   Release builds require **Java 21**.
+
 ### Android Studio (Crucial)
 *   **Build Variants**: You **MUST** select a Build Variant (`googleDebug` or `chinaDebug`) in the "Build Variants" panel (bottom left) before running. `debug` variant no longer exists.
 *   **Common Error**: `task 'compileDebugSources' is ambiguous`. **Fix**: Select a variant as above.
+*   **Release Selection**: For release verification or archive prep, explicitly select `googleRelease` or `chinaRelease`.
 
 ## 6. Next Steps (Immediate)
-1.  **Final Verification**: Run `googleDebug` on Emulator (English Language) to confirm "30-60 sec" and English exercise names appear correctly.
-2.  **Release Build**:
-    *   Generate Keystore (`.jks`).
-    *   Build Signed Bundle/APK: `Build > Generate Signed Bundle / APK`.
-    *   Select flavors (`googleRelease` for Play Store, `chinaRelease` for others).
-3.  **Store Listing**: Use `PRIVACY.md` link and the new Icon for store submission.
+1.  **Release Signing**:
+    *   Generate / import release keystore (`.jks`).
+    *   Add `signingConfigs` to `android/app/build.gradle`.
+    *   Produce signed `googleRelease` / `chinaRelease` artifacts.
+2.  **Flavor-Specific Distribution Prep**:
+    *   Use `googleRelease` for Play Store distribution.
+    *   Use `chinaRelease` for domestic Android channels.
+3.  **Store Submission Assets**:
+    *   Finalize listing copy, privacy policy link, screenshots, and flavor-specific package delivery.

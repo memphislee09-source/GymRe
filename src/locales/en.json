@@ -41,7 +41,9 @@
     "greatJob": "Great Job!",
     "goalMet": "You met your daily goal!",
     "exercises": "Exercises",
-    "completeAndExit": "Complete & Exit"
+    "completeAndExit": "Complete & Exit",
+    "currentExercise": "Current",
+    "tapExerciseToJump": "During workout, tap any exercise to jump straight into it."
   },
   "plan": {
     "monday": "Monday",

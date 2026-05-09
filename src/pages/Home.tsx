@@ -13,6 +13,7 @@ import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
 import { ModifySessionModal } from '../components/ModifySessionModal';
 import { PageTransition } from '../components/PageTransition';
 import { useTranslation } from 'react-i18next';
+import { selectWorkoutExercise } from '../utils/workoutNavigation';
 
 // Define RoutineItem locally or import if exported. Assuming it is in types.
 // import type { RoutineItem } from '../types'; // already imported
@@ -243,6 +244,24 @@ const Home: React.FC = () => {
     setExpandedExercises(prev => 
       prev.includes(id) ? prev.filter(e => e !== id) : [...prev, id]
     );
+  };
+
+  const handleExerciseHeaderClick = (exerciseId: string, exerciseIndex: number) => {
+    const selection = selectWorkoutExercise({
+      isSessionActive: activeSession.isActive,
+      stage: activeSession.stage,
+      targetIndex: exerciseIndex,
+      exerciseIds: activeSession.exercises.map((exercise) => exercise.exerciseId),
+    });
+
+    if (selection) {
+      haptics.impact(ImpactStyle.Light);
+      setSessionExerciseIndex(selection.currentExerciseIndex);
+      setExpandedExercises(selection.expandedExerciseIds);
+      return;
+    }
+
+    toggleExerciseExpand(exerciseId);
   };
   const toggleSetComplete = (exIdx: number, setIdx: number) => {
     if (!activeSession.isActive) return;
@@ -503,15 +522,19 @@ const Home: React.FC = () => {
       {/* EXERCISE STAGE */}
       {(currentStage === 'workout' || currentStage === 'idle') && (
         <div className={clsx("space-y-4 transition-opacity duration-500", currentStage !== 'workout' && currentStage !== 'idle' && "hidden")}>
+          {currentStage === 'workout' && (
+            <div className="rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm font-medium text-sky-700">
+              {t('home.tapExerciseToJump')}
+            </div>
+          )}
           {/* EXERCISE LIST */}
           {displayExercises.map((exSession, exIdx) => {
             const exDef = exercises.find((e) => e.id === exSession.exerciseId);
             const isCurrent = activeSession.currentExerciseIndex === exIdx;
-            const isPast = activeSession.currentExerciseIndex > exIdx;
-            const isFuture = activeSession.currentExerciseIndex < exIdx;
             
             const isExpanded = expandedExercises.includes(exSession.exerciseId);
             const completedCount = exSession.sets.filter(s => s.completed).length;
+            const isExerciseComplete = completedCount === exSession.sets.length;
 
             return (
               <div 
@@ -519,21 +542,30 @@ const Home: React.FC = () => {
                 className={clsx(
                   "bg-white rounded-2xl shadow-sm border overflow-hidden transition-all duration-300",
                   isCurrent ? "border-sky-400 ring-2 ring-sky-100 scale-[1.02]" : "border-slate-100",
-                  (isPast && currentStage === 'workout') ? "opacity-60 grayscale" : "",
-                  (isFuture && currentStage === 'workout') ? "opacity-60" : ""
+                  isExerciseComplete && !isCurrent ? "border-emerald-100" : ""
                 )}
               >
                 {/* Exercise Header */}
                 <button 
-                  onClick={() => toggleExerciseExpand(exSession.exerciseId)}
-                  className="w-full bg-slate-50 px-4 py-4 flex justify-between items-center hover:bg-slate-100 transition-colors"
+                  onClick={() => handleExerciseHeaderClick(exSession.exerciseId, exIdx)}
+                  className={clsx(
+                    "w-full px-4 py-4 flex justify-between items-center transition-colors",
+                    isCurrent ? "bg-sky-50 hover:bg-sky-100" : "bg-slate-50 hover:bg-slate-100"
+                  )}
                 >
                   <div className="flex items-center gap-3">
-                     <div className={clsx("p-2 rounded-lg transition-colors", completedCount === exSession.sets.length ? "bg-emerald-100 text-emerald-600" : "bg-white text-sky-500")}>
+                     <div className={clsx("p-2 rounded-lg transition-colors", isExerciseComplete ? "bg-emerald-100 text-emerald-600" : "bg-white text-sky-500")}>
                         <Dumbbell size={20} />
                      </div>
                      <div className="text-left">
-                        <h3 className="font-bold text-slate-800 text-base">{getName(exDef)}</h3>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-bold text-slate-800 text-base">{getName(exDef)}</h3>
+                          {isCurrent && currentStage === 'workout' && (
+                            <span className="rounded-full bg-sky-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                              {t('home.currentExercise')}
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs text-slate-400">
                           {exSession.sets.length} {t('home.sets')}
                         </p>

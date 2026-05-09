@@ -41,7 +41,9 @@
     "greatJob": "太棒了!",
     "goalMet": "你完成了今天的训练目标!",
     "exercises": "动作",
-    "completeAndExit": "完成并退出"
+    "completeAndExit": "完成并退出",
+    "currentExercise": "当前训练中",
+    "tapExerciseToJump": "训练中可点击任意动作，直接切换到该动作继续训练。"
   },
   "plan": {
     "monday": "周一",

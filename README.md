@@ -21,6 +21,7 @@
     *   **计时器**：自动计算训练总时长。
     *   **打卡机制**：每组完成后点击打卡，会有视觉反馈。
     *   **折叠/展开**：手风琴式 UI，聚焦当前进行的动作。
+    *   **动作内跳转**：训练进行中可点击任意动作，直接切换到该动作继续训练。
 *   **休息日模式**：自动识别无计划的日期，提供休息建议。
 
 ### 3. 📊 数据可视化 (Statistics)
@@ -50,7 +51,8 @@
 *   **构建工具**: [Vite](https://vitejs.dev/)
 *   **样式库**: [Tailwind CSS v4](https://tailwindcss.com/)
 *   **状态管理**: [Zustand](https://github.com/pmndrs/zustand) (配合 Persist 中间件实现本地持久化)
-*   **移动端运行时**: [Capacitor](https://capacitorjs.com/) (Android)
+*   **移动端运行时**: [Capacitor 8](https://capacitorjs.com/) (Android)
+*   **Android 构建**: Android Gradle Plugin 8.13.0 + Gradle 8.14.3 + Java 21
 *   **图表库**: [Recharts](https://recharts.org/)
 *   **图标库**: [Lucide React](https://lucide.dev/)
 *   **日期处理**: [date-fns](https://date-fns.org/)
@@ -81,9 +83,10 @@ src/
 
 ### 1. 环境准备
 确保你的电脑已安装：
-*   Node.js (v18+)
+*   Node.js (推荐 v20+)
 *   npm 或 yarn
-*   Android Studio (如果需要编译 APK)
+*   Java 21（Android 构建必需）
+*   Android Studio 或完整 Android SDK（如果需要编译 APK）
 
 ### 2. 安装依赖
 ```bash
@@ -111,19 +114,67 @@ npm run build
 ### 2. 同步到 Android 项目
 将构建产物同步到 `android/` 目录：
 ```bash
-npx cap sync
+npx cap sync android
 ```
 
-### 3. 编译 APK
-*   **方法 A (使用 Android Studio)**:
-    打开 Android Studio：
-    ```bash
-    npx cap open android
-    ```
-    连接设备或模拟器，点击 **Run** 按钮。
+### 3. 编译 Debug APK
 
-*   **方法 B (命令行)**:
-    确保已配置 `JAVA_HOME` 和 `ANDROID_SDK_ROOT`。
+命令行方式：
+
+```bash
+cd android
+./gradlew :app:assembleGoogleDebug --no-daemon
+```
+
+Debug APK 输出路径：
+
+```bash
+android/app/build/outputs/apk/google/debug/app-google-debug.apk
+```
+
+### 4. 编译 Release APK
+
+本项目当前包含两个市场 flavor：
+
+*   `googleRelease`
+*   `chinaRelease`
+
+命令行方式：
+
+```bash
+cd android
+./gradlew :app:assembleGoogleRelease :app:assembleChinaRelease --no-daemon
+```
+
+本地已验证可产出以下 release APK：
+
+```bash
+android/app/build/outputs/apk/google/release/app-google-release-unsigned.apk
+android/app/build/outputs/apk/china/release/app-china-release-unsigned.apk
+```
+
+### 5. Release 签名说明
+
+当前仓库里**没有提交 release keystore / signingConfig**，因此命令行产物是 **unsigned release APK**，可用于验证 release 变体构建是否通过，但不能直接作为最终上架包。
+
+如需上架或分发，请额外配置：
+
+*   release keystore (`.jks` / `.keystore`)
+*   `android/app/build.gradle` 中的 `signingConfigs`
+*   对应 flavor 的 signed `release` 构建
+
+### 6. Android Studio
+
+打开 Android Studio：
+
+```bash
+npx cap open android
+```
+
+注意：
+
+*   Build Variants 需要明确选择 `googleDebug` / `googleRelease` / `chinaDebug` / `chinaRelease`
+*   当前 Android 构建要求 `JAVA_HOME` 指向 Java 21
 
 ---
 
