@@ -70,8 +70,8 @@
     "planSubtitle": "包含热身、训练和拉伸",
     "guideTitle": "计划制定指南",
     "selectMuscles": "选择训练部位",
-    "collapse": "收起",
-    "expand": "编辑",
+    "collapse": "收起详情",
+    "expand": "展开详情",
     "addWarmup": "添加热身动作",
     "addCooldown": "添加拉伸动作",
     "noExercises": "该部位暂无动作，请先去设置页添加",
@@ -81,7 +81,16 @@
     "exampleName": "例如: 慢跑",
     "exampleDuration": "例如: 5分钟",
     "confirmAdd": "确认添加",
-    "unitExercises": "个动作"
+    "unitExercises": "个动作",
+    "actionGroupList": "动作组列表",
+    "newActionGroup": "新增动作组",
+    "editActionGroup": "编辑动作组",
+    "addActionGroup": "新增动作组",
+    "groupName": "动作组名称",
+    "groupNamePlaceholder": "例如：胸背推练",
+    "selected": "已选中",
+    "unassigned": "未分配",
+    "noActionGroups": "还没有动作组，先创建一个吧"
   },
   "stats": {
     "title": "数据统计",

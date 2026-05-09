@@ -1,16 +1,31 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { User, Exercise, DailyPlan, WorkoutRecord, WorkoutSet, RoutineItem } from '../types';
+import type {
+  ActionGroup,
+  AppImportData,
+  Exercise,
+  LegacyAppData,
+  User,
+  WeeklyPlan,
+  WorkoutRecord,
+  WorkoutSet,
+  RoutineItem,
+} from '../types';
 import { defaultExercises } from '../data/exercises';
 import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
+import {
+  createEmptyWeeklyPlans,
+  resolveActionGroupForDay,
+  normalizeImportedAppData,
+} from '../utils/actionGroups';
 
-interface AppState {
+export interface AppState {
   user: User | null;
   exercises: Exercise[];
-  plans: DailyPlan[];
+  actionGroups: ActionGroup[];
+  weeklyPlans: WeeklyPlan[];
   records: WorkoutRecord[];
-  
-  // Current active session state (persisted to handle reloads)
+
   activeSession: {
     isActive: boolean;
     startTime: string | null;
@@ -25,118 +40,142 @@ interface AppState {
 
   setUser: (user: User) => void;
   addExercise: (exercise: Exercise) => void;
-  updatePlan: (plan: DailyPlan) => void;
+  updateExercise: (exercise: Exercise) => void;
+  deleteExercise: (id: string) => void;
+
+  addActionGroup: (group: ActionGroup) => void;
+  updateActionGroup: (group: ActionGroup) => void;
+  deleteActionGroup: (id: string) => void;
+  assignActionGroupToDay: (dayOfWeek: number, actionGroupId: string | null) => void;
+  updateWeekdayPlans: (weeklyPlans: WeeklyPlan[]) => void;
+
   addRecord: (record: WorkoutRecord) => void;
   updateRecord: (record: WorkoutRecord) => void;
-  
-  startSession: (plan: DailyPlan) => void;
+
+  startSession: (group: ActionGroup) => void;
   setSessionStage: (stage: 'warmup' | 'workout' | 'cooldown') => void;
   setSessionExerciseIndex: (index: number) => void;
   updateActiveSessionExercises: (exercises: { exerciseId: string; sets: WorkoutSet[] }[]) => void;
   toggleActiveSessionWarmup: (id: string) => void;
   toggleActiveSessionCooldown: (id: string) => void;
   endSession: () => void;
-  
+
   resetData: () => void;
-  importData: (data: Partial<AppState>) => void;
-  deleteExercise: (id: string) => void;
-  updateExercise: (exercise: Exercise) => void;
+  importData: (data: AppImportData | LegacyAppData) => void;
+  resolveActionGroupForDay: typeof resolveActionGroupForDay;
 }
+
+const createEmptySession = () => ({
+  isActive: false,
+  startTime: null,
+  stage: 'warmup' as const,
+  currentExerciseIndex: 0,
+  exercises: [],
+  warmup: [],
+  cooldown: [],
+  completedWarmups: [],
+  completedCooldowns: [],
+});
+
+const migrateImportData = (data: AppImportData | LegacyAppData): Partial<AppState> => {
+  const normalized = normalizeImportedAppData(data);
+  return {
+    user: normalized.user,
+    exercises: normalized.exercises.length ? normalized.exercises : defaultExercises,
+    actionGroups: normalized.actionGroups,
+    weeklyPlans: normalized.weeklyPlans,
+    records: normalized.records,
+    activeSession: normalized.activeSession || createEmptySession(),
+  };
+};
 
 export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       user: null,
       exercises: defaultExercises,
-      plans: [],
+      actionGroups: [],
+      weeklyPlans: createEmptyWeeklyPlans(),
       records: [],
-      
-      activeSession: {
-        isActive: false,
-        startTime: null,
-        stage: 'warmup',
-        currentExerciseIndex: 0,
-        exercises: [],
-        warmup: [],
-        cooldown: [],
-        completedWarmups: [],
-        completedCooldowns: [],
-      },
+      activeSession: createEmptySession(),
 
       setUser: (user: User) => set({ user }),
-      
-      importData: (data: Partial<AppState>) => set((state) => ({
-        ...state,
-        ...data,
-        activeSession: data.activeSession || state.activeSession, 
-        user: data.user || state.user,
-        exercises: data.exercises || state.exercises,
-        plans: data.plans || state.plans,
-        records: data.records || state.records,
+
+      importData: (data: AppImportData | LegacyAppData) => set(() => migrateImportData(data)),
+
+      addExercise: (exercise: Exercise) => set((state) => ({
+        exercises: [...state.exercises, exercise],
       })),
 
-      addExercise: (exercise: Exercise) => set((state: AppState) => ({
-        exercises: [...state.exercises, exercise] 
+      updateExercise: (updatedExercise: Exercise) => set((state) => ({
+        exercises: state.exercises.map((e) => (e.id === updatedExercise.id ? updatedExercise : e)),
       })),
 
-      deleteExercise: (id: string) => set((state: AppState) => ({
-        exercises: state.exercises.filter((e) => e.id !== id)
+      deleteExercise: (id: string) => set((state) => ({
+        exercises: state.exercises.filter((e) => e.id !== id),
       })),
 
-      updateExercise: (updatedExercise: Exercise) => set((state: AppState) => ({
-        exercises: state.exercises.map((e) => e.id === updatedExercise.id ? updatedExercise : e)
-      })),
-      
-      updatePlan: (newPlan: DailyPlan) => set((state: AppState) => {
-        const existingPlanIndex = state.plans.findIndex((p: DailyPlan) => p.dayOfWeek === newPlan.dayOfWeek);
-        if (existingPlanIndex >= 0) {
-          const updatedPlans = [...state.plans];
-          updatedPlans[existingPlanIndex] = newPlan;
-          return { plans: updatedPlans };
-        }
-        return { plans: [...state.plans, newPlan] };
-      }),
-      
-      addRecord: (record: WorkoutRecord) => set((state: AppState) => ({ 
-        records: [...state.records, record] 
-      })),
-      
-      updateRecord: (updatedRecord: WorkoutRecord) => set((state: AppState) => ({
-        records: state.records.map((r: WorkoutRecord) => r.id === updatedRecord.id ? updatedRecord : r)
+      addActionGroup: (group: ActionGroup) => set((state) => ({
+        actionGroups: [...state.actionGroups, group],
       })),
 
-      startSession: (plan: DailyPlan) => set({
+      updateActionGroup: (group: ActionGroup) => set((state) => ({
+        actionGroups: state.actionGroups.map((item) => (item.id === group.id ? group : item)),
+      })),
+
+      deleteActionGroup: (id: string) => set((state) => ({
+        actionGroups: state.actionGroups.filter((item) => item.id !== id),
+        weeklyPlans: state.weeklyPlans.map((plan) => (plan.actionGroupId === id ? { ...plan, actionGroupId: null } : plan)),
+      })),
+
+      assignActionGroupToDay: (dayOfWeek: number, actionGroupId: string | null) => set((state) => ({
+        weeklyPlans: state.weeklyPlans.some((plan) => plan.dayOfWeek === dayOfWeek)
+          ? state.weeklyPlans.map((plan) => (plan.dayOfWeek === dayOfWeek ? { ...plan, actionGroupId } : plan))
+          : [...state.weeklyPlans, { dayOfWeek, actionGroupId }],
+      })),
+
+      updateWeekdayPlans: (weeklyPlans: WeeklyPlan[]) => set({ weeklyPlans }),
+
+      addRecord: (record: WorkoutRecord) => set((state) => ({
+        records: [...state.records, record],
+      })),
+
+      updateRecord: (updatedRecord: WorkoutRecord) => set((state) => ({
+        records: state.records.map((r) => (r.id === updatedRecord.id ? updatedRecord : r)),
+      })),
+
+      startSession: (group: ActionGroup) => set({
         activeSession: {
           isActive: true,
           startTime: new Date().toISOString(),
           stage: 'warmup',
           currentExerciseIndex: 0,
-          exercises: plan.exercises.map((p) => ({
-            exerciseId: p.exerciseId,
-            sets: Array.from({ length: p.targetSets }).map((_, idx) => ({
-              id: `${p.exerciseId}-${idx}-${Date.now()}`,
-              reps: p.targetReps,
-              load: p.targetLoad,
-              completed: false
-            }))
+          exercises: group.exercises.map((planItem) => ({
+            exerciseId: planItem.exerciseId,
+            sets: Array.from({ length: planItem.targetSets }).map((_, idx) => ({
+              id: `${planItem.exerciseId}-${idx}-${Date.now()}`,
+              reps: planItem.targetReps,
+              load: planItem.targetLoad,
+              completed: false,
+            })),
           })),
-          warmup: plan.warmup && plan.warmup.length > 0 ? plan.warmup : WARMUP_ROUTINE,
-          cooldown: plan.cooldown && plan.cooldown.length > 0 ? plan.cooldown : COOLDOWN_ROUTINE,
+          warmup: group.warmup && group.warmup.length > 0 ? group.warmup : WARMUP_ROUTINE,
+          cooldown: group.cooldown && group.cooldown.length > 0 ? group.cooldown : COOLDOWN_ROUTINE,
           completedWarmups: [],
           completedCooldowns: [],
-        }
+        },
       }),
 
       setSessionStage: (stage) => set((state) => ({
-        activeSession: { ...state.activeSession, stage }
+        activeSession: { ...state.activeSession, stage },
       })),
 
       setSessionExerciseIndex: (index) => set((state) => ({
-        activeSession: { ...state.activeSession, currentExerciseIndex: index }
+        activeSession: { ...state.activeSession, currentExerciseIndex: index },
       })),
 
       updateActiveSessionExercises: (exercises) => set((state) => ({
-        activeSession: { ...state.activeSession, exercises }
+        activeSession: { ...state.activeSession, exercises },
       })),
 
       toggleActiveSessionWarmup: (id) => set((state) => {
@@ -146,8 +185,8 @@ export const useAppStore = create<AppState>()(
             ...state.activeSession,
             completedWarmups: completedWarmups.includes(id)
               ? completedWarmups.filter((i) => i !== id)
-              : [...completedWarmups, id]
-          }
+              : [...completedWarmups, id],
+          },
         };
       }),
 
@@ -158,46 +197,45 @@ export const useAppStore = create<AppState>()(
             ...state.activeSession,
             completedCooldowns: completedCooldowns.includes(id)
               ? completedCooldowns.filter((i) => i !== id)
-              : [...completedCooldowns, id]
-          }
+              : [...completedCooldowns, id],
+          },
         };
       }),
 
       endSession: () => set({
-        activeSession: {
-          isActive: false,
-          startTime: null,
-          stage: 'warmup',
-          currentExerciseIndex: 0,
-          exercises: [],
-          warmup: [],
-          cooldown: [],
-          completedWarmups: [],
-          completedCooldowns: [],
-        }
+        activeSession: createEmptySession(),
       }),
 
-      resetData: () => set({ 
-        user: null, 
-        exercises: defaultExercises, 
-        plans: [], 
+      resetData: () => set({
+        user: null,
+        exercises: defaultExercises,
+        actionGroups: [],
+        weeklyPlans: createEmptyWeeklyPlans(),
         records: [],
-        activeSession: { 
-          isActive: false, 
-          startTime: null, 
-          stage: 'warmup', 
-          currentExerciseIndex: 0,
-          exercises: [],
-          warmup: [],
-          cooldown: [],
-          completedWarmups: [],
-          completedCooldowns: [],
-        }
+        activeSession: createEmptySession(),
       }),
+
+      resolveActionGroupForDay: (weeklyPlans, actionGroups, dayOfWeek) =>
+        resolveActionGroupForDay(weeklyPlans, actionGroups, dayOfWeek),
     }),
     {
       name: 'gymre-storage',
       storage: createJSONStorage(() => localStorage),
-    }
-  )
+      version: 2,
+      migrate: (persistedState: unknown) => {
+        const data = persistedState as AppImportData | LegacyAppData;
+
+        const normalized = normalizeImportedAppData(data);
+        return {
+          ...data,
+          user: normalized.user,
+          exercises: normalized.exercises.length ? normalized.exercises : defaultExercises,
+          actionGroups: normalized.actionGroups,
+          weeklyPlans: normalized.weeklyPlans,
+          records: normalized.records,
+          activeSession: normalized.activeSession || createEmptySession(),
+        };
+      },
+    },
+  ),
 );

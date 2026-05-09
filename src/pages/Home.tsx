@@ -3,7 +3,7 @@ import { useAppStore } from '../store/useAppStore';
 import { format, differenceInSeconds } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
 import { Check, Dumbbell, Play, ChevronDown, ChevronUp, Flame, Armchair, ArrowRight, PartyPopper, Trophy } from 'lucide-react';
-import type { WorkoutRecord, WorkoutSet, RoutineItem } from '../types';
+import type { WorkoutRecord, WorkoutSet, RoutineItem, PlannedExercise, MuscleGroup } from '../types';
 import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
 import { haptics } from '../utils/haptics';
@@ -14,6 +14,7 @@ import { ModifySessionModal } from '../components/ModifySessionModal';
 import { PageTransition } from '../components/PageTransition';
 import { useTranslation } from 'react-i18next';
 import { selectWorkoutExercise } from '../utils/workoutNavigation';
+import { resolveActionGroupForDay } from '../utils/actionGroups';
 
 // Define RoutineItem locally or import if exported. Assuming it is in types.
 // import type { RoutineItem } from '../types'; // already imported
@@ -189,7 +190,7 @@ const Home: React.FC = () => {
 
   const navigate = useNavigate();
   const { 
-    user, plans, records, exercises, addRecord, activeSession, 
+    user, actionGroups, weeklyPlans, records, exercises, addRecord, activeSession,
     startSession, endSession, setSessionStage, setSessionExerciseIndex,
     updateActiveSessionExercises, toggleActiveSessionWarmup, toggleActiveSessionCooldown
   } = useAppStore();
@@ -204,7 +205,7 @@ const Home: React.FC = () => {
   const existingRecord = records.find((r) => r.date === dateStr);
   
   // Get Permanent Plan
-  const plan = plans.find((p) => p.dayOfWeek === appDay);
+  const plan = resolveActionGroupForDay(weeklyPlans, actionGroups, appDay);
 
   // Expanded Exercise State (Accordion)
   const [expandedExercises, setExpandedExercises] = useState<string[]>([]);
@@ -377,7 +378,7 @@ const Home: React.FC = () => {
               onClick={() => navigate('/plan')}
               className="px-6 py-3 bg-white border border-slate-200 text-slate-600 rounded-xl font-bold shadow-sm hover:border-sky-400 hover:text-sky-500 transition-colors"
           >
-              {t('plan.editPlan')}
+              {t('nav.plan')}
           </button>
         </div>
       </PageTransition>
@@ -448,7 +449,7 @@ const Home: React.FC = () => {
 
   // RENDER: Active/Pending Workout
   const currentStage = activeSession.isActive ? activeSession.stage : 'idle';
-  const displayExercises = activeSession.isActive ? activeSession.exercises : (plan?.exercises.map(p => ({
+  const displayExercises = activeSession.isActive ? activeSession.exercises : (plan?.exercises.map((p: PlannedExercise) => ({
     exerciseId: p.exerciseId,
     sets: Array.from({ length: p.targetSets }).map((_, idx) => ({
       id: `${p.exerciseId}-${idx}`,
@@ -471,7 +472,7 @@ const Home: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-900">
              {format(today, 'MM/dd')} · {t(`plan.${['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][dayIndex]}`)}
           </h1>
-          <p className="text-slate-500 text-sm">{t('plan.targetMuscle')}: {plan?.muscleGroups.map((m) => t(`muscle.${m}`)).join(', ') || t('common.loading')}</p>
+          <p className="text-slate-500 text-sm">{t('plan.targetMuscle')}: {plan?.muscleGroups.map((m: MuscleGroup) => t(`muscle.${m}`)).join(', ') || t('plan.unassigned')}</p>
         </header>
 
       {/* Start Button Overlay / Header Action */}

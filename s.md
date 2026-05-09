@@ -1,14 +1,15 @@
 # GymRe (健身记) - Project Status & Context
 
-**Last Updated:** 2026-04-24
-**Status:** 🚀 Release Variants Verified / Unsigned APKs Built
+**Last Updated:** 2026-05-09
+**Status:** 🚀 Action Group Baseline Verified / Unsigned APKs Built
 
 ## 1. Project Overview
-**GymRe** is a minimalist, local-first workout tracker built for serious lifters. It features no ads, no cloud dependency, and a focus on tracking sets, reps, and volume.
+**GymRe** is a minimalist, local-first workout tracker built for serious lifters. It features no ads, no cloud dependency, and a focus on tracking sets, reps, volume, and reusable weekly action groups.
 
 *   **Global Name:** GymRe
 *   **Chinese Name:** 健身记
 *   **Target Markets:** Google Play (Global), China (Xiaomi/Huawei/Oppo)
+*   **Weekly Planning:** Reusable action groups are assigned to weekdays; unassigned days are treated as rest days.
 
 ## 2. Tech Stack
 *   **Frontend:** React 19, TypeScript, Vite 7
@@ -49,11 +50,18 @@ To comply with different app stores, we use Gradle Product Flavors in `android/a
 *   **Direct Exercise Jump:** During the `workout` stage, users can tap any exercise card to switch the current active exercise without creating a new session.
 *   **UI Adjustment:** After enabling direct jumps, the workout list no longer relies on simple index-based "past/future" dimming, because that would incorrectly mark skipped-but-unfinished exercises as already passed.
 
+### 📅 Weekly Planning & Action Groups
+*   **Normalized Data Model:** Persisted plan data now uses `actionGroups` plus `weeklyPlans`, instead of one plan per day.
+*   **Plan Editing:** The Plan page manages reusable action groups with editable name, muscles, warm-up, workout, and cool-down content.
+*   **Day Assignment:** The weekday overview routes into a day-specific action-group list, and unassigned days render as rest days.
+*   **Details UI:** Each action-group card can expand in-place to show full read-only details without leaving the list.
+
 ## 4. Recent Accomplishments
 1.  **macOS Android Environment Settled**: Verified Node + Capacitor + Android SDK + Java 21 release/debug build chain on the current Mac.
-2.  **Workout Session Jumping**: Users can now switch directly to any exercise during the workout stage.
-3.  **Release Variant Build Verified**: Both `googleRelease` and `chinaRelease` now build successfully from CLI.
-4.  **App Icons / Localization / Privacy**: Existing localization, icon, and store-compliance work remains in place.
+2.  **Action Group Planning Baseline**: Reusable action groups and weekday assignments replaced the old per-day plan flow.
+3.  **Workout Session Jumping**: Users can now switch directly to any exercise during the workout stage.
+4.  **Release Variant Build Verified**: Both `googleRelease` and `chinaRelease` now build successfully from CLI.
+5.  **App Icons / Localization / Privacy**: Existing localization, icon, and store-compliance work remains in place.
 
 ## 5. Development & Build
 

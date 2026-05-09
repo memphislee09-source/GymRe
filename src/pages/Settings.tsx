@@ -24,7 +24,7 @@ const Settings: React.FC = () => {
     { value: 'cardio', label: t('muscle.cardio') },
   ];
 
-  const { user, exercises, addExercise, updateExercise, deleteExercise, plans, records, importData, resetData, setUser } = useAppStore();
+  const { user, exercises, addExercise, updateExercise, deleteExercise, actionGroups, weeklyPlans, records, importData, resetData, setUser } = useAppStore();
   
   // View State
   const [view, setView] = useState<'main' | 'library' | 'about'>('main');
@@ -140,7 +140,8 @@ const Settings: React.FC = () => {
     const data = {
       user,
       exercises,
-      plans,
+      actionGroups,
+      weeklyPlans,
       records,
       exportDate: new Date().toISOString(),
       version: '1.0'

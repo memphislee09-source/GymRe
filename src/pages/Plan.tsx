@@ -1,37 +1,80 @@
-import React, { useState, useMemo, useRef } from 'react';
-import { useAppStore } from '../store/useAppStore';
-import type { MuscleGroup, PlannedExercise, Exercise, RoutineItem } from '../types';
-import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
-import { PLAN_FOOTER_TIP, EDUCATIONAL_CONTENT_KEYS } from '../data/tips';
-import { Plus, Trash2, Save, Dumbbell, ChevronRight, ArrowLeft, Flame, Activity, X, ChevronUp, Edit2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { haptics } from '../utils/haptics';
-import { NotificationType } from '@capacitor/haptics';
+import { useTranslation } from 'react-i18next';
+import { useAppStore } from '../store/useAppStore';
+import type { ActionGroup, MuscleGroup, PlannedExercise, RoutineItem, Exercise } from '../types';
+import { createNewActionGroup, resolveActionGroupForDay } from '../utils/actionGroups';
+import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
+import { EDUCATIONAL_CONTENT_KEYS } from '../data/tips';
 import { useBackButton } from '../hooks/useBackButton';
 import { PageTransition } from '../components/PageTransition';
-import { useTranslation } from 'react-i18next';
-// Removed uuid import as it's not installed
+import { haptics } from '../utils/haptics';
+import { NotificationType, ImpactStyle } from '@capacitor/haptics';
+import {
+  Activity,
+  ArrowLeft,
+  Dumbbell,
+  ChevronDown,
+  Edit2,
+  Flame,
+  Plus,
+  Save,
+  Trash2,
+  X,
+  ChevronRight,
+} from 'lucide-react';
+
+type PlanView = 'overview' | 'list' | 'editor';
+type RoutineTarget = 'warmup' | 'cooldown' | null;
+
+interface ActionGroupDraft {
+  id: string | null;
+  name: string;
+  muscleGroups: MuscleGroup[];
+  exercises: PlannedExercise[];
+  warmup: RoutineItem[];
+  cooldown: RoutineItem[];
+}
+
+const DAYS = [
+  { id: 1, key: 'monday' },
+  { id: 2, key: 'tuesday' },
+  { id: 3, key: 'wednesday' },
+  { id: 4, key: 'thursday' },
+  { id: 5, key: 'friday' },
+  { id: 6, key: 'saturday' },
+  { id: 7, key: 'sunday' },
+];
+
+const cloneRoutineItems = (items: RoutineItem[]) => items.map((item) => ({ ...item }));
+
+const createBlankDraft = (): ActionGroupDraft => ({
+  id: null,
+  name: '',
+  muscleGroups: [],
+  exercises: [],
+  warmup: cloneRoutineItems(WARMUP_ROUTINE),
+  cooldown: cloneRoutineItems(COOLDOWN_ROUTINE),
+});
 
 const Plan: React.FC = () => {
   const { t, i18n } = useTranslation();
-  
-  // Helper for name display
-  const getName = (item: any) => {
-    if (!item) return '';
-    if (i18n.language.startsWith('zh')) {
-        return item.nameZh;
-    }
-    return item.nameEn || item.nameZh; // Fallback only if English missing
-  };
-  const DAYS = [
-    { id: 1, label: t('plan.monday') },
-    { id: 2, label: t('plan.tuesday') },
-    { id: 3, label: t('plan.wednesday') },
-    { id: 4, label: t('plan.thursday') },
-    { id: 5, label: t('plan.friday') },
-    { id: 6, label: t('plan.saturday') },
-    { id: 7, label: t('plan.sunday') },
-  ];
+  const {
+    actionGroups,
+    weeklyPlans,
+    exercises,
+    addActionGroup,
+    updateActionGroup,
+    assignActionGroupToDay,
+  } = useAppStore();
+
+  const [view, setView] = useState<PlanView>('overview');
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [draft, setDraft] = useState<ActionGroupDraft>(createBlankDraft());
+  const [routineTarget, setRoutineTarget] = useState<RoutineTarget>(null);
+  const [routineName, setRoutineName] = useState('');
+  const [routineDuration, setRoutineDuration] = useState('');
+  const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
 
   const MUSCLE_GROUPS: { value: MuscleGroup; label: string }[] = [
     { value: 'chest', label: t('muscle.chest') },
@@ -43,614 +86,687 @@ const Plan: React.FC = () => {
     { value: 'cardio', label: t('muscle.cardio') },
   ];
 
-  const { plans, updatePlan, exercises } = useAppStore();
-  const [selectedDay, setSelectedDay] = useState<number | null>(null);
-  const [isEditing, setIsEditing] = useState(false);
+  const selectedDayLabel = selectedDay ? t(`plan.${DAYS.find((day) => day.id === selectedDay)?.key || 'monday'}`) : '';
 
-  // Editing State
-  const [editingMuscles, setEditingMuscles] = useState<MuscleGroup[]>([]);
-  const [editingExercises, setEditingExercises] = useState<PlannedExercise[]>([]);
-  const [editingWarmup, setEditingWarmup] = useState<RoutineItem[]>([]);
-  const [editingCooldown, setEditingCooldown] = useState<RoutineItem[]>([]);
-  const [editWarmupExpanded, setEditWarmupExpanded] = useState(false);
-  const [editCooldownExpanded, setEditCooldownExpanded] = useState(false);
-  
-  // Refs
-  const addExercisesRef = useRef<HTMLDivElement>(null);
-
-  const handleToggleMuscle = (muscleValue: MuscleGroup) => {
-    const isSelected = editingMuscles.includes(muscleValue);
-    
-    if (isSelected) {
-      setEditingMuscles(editingMuscles.filter((m) => m !== muscleValue));
-    } else {
-      setEditingMuscles([...editingMuscles, muscleValue]);
-      // Scroll to exercises section when adding a muscle
-      // Small delay to allow the UI to update (e.g. the section to appear)
-      setTimeout(() => {
-        addExercisesRef.current?.scrollIntoView({ 
-          behavior: 'smooth',
-          block: 'center' // Center it so the user sees the options clearly
-        });
-      }, 100);
-    }
-  };
-  
-  // Custom Routine Item Input State
-  const [showAddRoutineModal, setShowAddRoutineModal] = useState<'warmup' | 'cooldown' | null>(null);
-  const [newRoutineName, setNewRoutineName] = useState('');
-  const [newRoutineDuration, setNewRoutineDuration] = useState('');
-
-  // Handle Android Back Button
-  // Priority: 1. Close Add Routine Modal 2. Exit Edit Mode
-  useBackButton(() => {
-    if (showAddRoutineModal) {
-      setShowAddRoutineModal(null);
-    } else if (isEditing) {
-      setIsEditing(false);
-    }
-  }, isEditing || !!showAddRoutineModal);
-
-  // Get current plan for selected day
-  const currentPlan = useMemo(() => 
-    selectedDay ? plans.find((p) => p.dayOfWeek === selectedDay) : null, 
-    [plans, selectedDay]
+  const selectedActionGroup = useMemo(
+    () => (selectedDay ? resolveActionGroupForDay(weeklyPlans, actionGroups, selectedDay) : null),
+    [weeklyPlans, actionGroups, selectedDay],
   );
 
-  // Initialize edit state when entering edit mode
-  const startEditing = () => {
-    setEditingMuscles(currentPlan?.muscleGroups || []);
-    setEditingExercises(currentPlan?.exercises || []);
-    // Default to standard routines if not present in plan
-    setEditingWarmup(currentPlan?.warmup || [...WARMUP_ROUTINE]);
-    setEditingCooldown(currentPlan?.cooldown || [...COOLDOWN_ROUTINE]);
-    setEditWarmupExpanded(false);
-    setEditCooldownExpanded(false);
-    setIsEditing(true);
-  };
+  const orderedActionGroups = useMemo(() => {
+    if (!selectedActionGroup) return actionGroups;
+    return [
+      selectedActionGroup,
+      ...actionGroups.filter((group) => group.id !== selectedActionGroup.id),
+    ];
+  }, [actionGroups, selectedActionGroup]);
 
-  const savePlan = () => {
-    if (selectedDay) {
-      haptics.notification(NotificationType.Success);
-      updatePlan({
-        dayOfWeek: selectedDay,
-        muscleGroups: editingMuscles,
-        exercises: editingExercises,
-        warmup: editingWarmup,
-        cooldown: editingCooldown,
-      });
-      setIsEditing(false);
-    }
-  };
-
-  const handleDayClick = (dayId: number) => {
-    setSelectedDay(dayId);
-    setIsEditing(false); // Reset editing state when entering detail view
-  };
-
-  const handleBackToOverview = () => {
-    setSelectedDay(null);
-    setIsEditing(false);
-  };
-
-  // Filter exercises available to add based on selected muscles
-  const availableExercises = useMemo(() => {
-    if (editingMuscles.length === 0) return [];
-    return exercises.filter((ex) => 
-      ex.muscleGroup.some((m) => editingMuscles.includes(m))
+  const draftAvailableExercises = useMemo(() => {
+    if (draft.muscleGroups.length === 0) return [];
+    return exercises.filter((exercise) =>
+      exercise.muscleGroup.some((group) => draft.muscleGroups.includes(group)),
     );
-  }, [exercises, editingMuscles]);
+  }, [draft.muscleGroups, exercises]);
 
-  const addExerciseToPlan = (exercise: Exercise) => {
-    setEditingExercises([
-      ...editingExercises,
-      {
-        exerciseId: exercise.id,
-        targetSets: exercise.defaultSets || 4,
-        targetReps: exercise.defaultReps || 10,
-        targetLoad: 0, 
-      }
-    ]);
+  const closeRoutineModal = () => {
+    setRoutineTarget(null);
+    setRoutineName('');
+    setRoutineDuration('');
   };
 
-  const removeExerciseFromPlan = (index: number) => {
-    const newEx = [...editingExercises];
-    newEx.splice(index, 1);
-    setEditingExercises(newEx);
+  const openCreateGroup = () => {
+    setDraft(createBlankDraft());
+    setView('editor');
   };
 
-  const updateExerciseParam = (index: number, field: keyof PlannedExercise, value: number) => {
-    const newEx = [...editingExercises];
-    newEx[index] = { ...newEx[index], [field]: value };
-    setEditingExercises(newEx);
+  const openEditGroup = (group: ActionGroup) => {
+    setDraft({
+      id: group.id,
+      name: group.name,
+      muscleGroups: [...group.muscleGroups],
+      exercises: group.exercises.map((item) => ({ ...item })),
+      warmup: cloneRoutineItems(group.warmup || []),
+      cooldown: cloneRoutineItems(group.cooldown || []),
+    });
+    setView('editor');
   };
 
-  // Routine Management
-  const removeRoutineItem = (type: 'warmup' | 'cooldown', id: string) => {
-    if (type === 'warmup') {
-      setEditingWarmup(editingWarmup.filter(item => item.id !== id));
-    } else {
-      setEditingCooldown(editingCooldown.filter(item => item.id !== id));
+  const resetToList = () => {
+    setDraft(createBlankDraft());
+    setRoutineTarget(null);
+    setRoutineName('');
+    setRoutineDuration('');
+    setExpandedGroupId(null);
+    setView('list');
+  };
+
+  const resetToOverview = () => {
+    resetToList();
+    setSelectedDay(null);
+    setView('overview');
+  };
+
+  useBackButton(() => {
+    if (routineTarget) {
+      closeRoutineModal();
+      return;
     }
+
+    if (expandedGroupId) {
+      setExpandedGroupId(null);
+      return;
+    }
+
+    if (view === 'editor') {
+      resetToList();
+      return;
+    }
+
+    if (view === 'list') {
+      resetToOverview();
+    }
+  }, view !== 'overview' || !!routineTarget);
+
+  const toggleMuscle = (muscle: MuscleGroup) => {
+    setDraft((current) => ({
+      ...current,
+      muscleGroups: current.muscleGroups.includes(muscle)
+        ? current.muscleGroups.filter((item) => item !== muscle)
+        : [...current.muscleGroups, muscle],
+    }));
+  };
+
+  const addExerciseToDraft = (exercise: Exercise) => {
+    setDraft((current) => ({
+      ...current,
+      exercises: [
+        ...current.exercises,
+        {
+          exerciseId: exercise.id,
+          targetSets: exercise.defaultSets || 3,
+          targetReps: exercise.defaultReps || 10,
+          targetLoad: 0,
+        },
+      ],
+    }));
+  };
+
+  const updateExercise = (index: number, field: keyof PlannedExercise, value: number) => {
+    setDraft((current) => {
+      const next = [...current.exercises];
+      next[index] = { ...next[index], [field]: value };
+      return { ...current, exercises: next };
+    });
+  };
+
+  const removeExercise = (index: number) => {
+    setDraft((current) => ({
+      ...current,
+      exercises: current.exercises.filter((_, itemIndex) => itemIndex !== index),
+    }));
   };
 
   const addCustomRoutineItem = () => {
-    if (!newRoutineName || !newRoutineDuration || !showAddRoutineModal) return;
+    if (!routineTarget || !routineName.trim() || !routineDuration.trim()) return;
 
     const newItem: RoutineItem = {
       id: `custom-${Date.now()}`,
-      nameZh: newRoutineName,
-      nameEn: 'Custom Exercise',
-      target: 'Custom',
-      durationOrReps: newRoutineDuration,
-      isCustom: true
+      nameZh: routineName.trim(),
+      nameEn: routineName.trim(),
+      target: t('common.create'),
+      durationOrReps: routineDuration.trim(),
+      durationOrRepsEn: routineDuration.trim(),
+      isCustom: true,
     };
 
-    if (showAddRoutineModal === 'warmup') {
-      setEditingWarmup([...editingWarmup, newItem]);
-    } else {
-      setEditingCooldown([...editingCooldown, newItem]);
-    }
-
-    // Reset and close
-    setNewRoutineName('');
-    setNewRoutineDuration('');
-    setShowAddRoutineModal(null);
+    setDraft((current) => ({
+      ...current,
+      [routineTarget]: [...current[routineTarget], newItem],
+    }));
+    closeRoutineModal();
   };
 
-  // VIEW: Weekly Overview
-  if (selectedDay === null) {
+  const removeRoutineItem = (target: Exclude<RoutineTarget, null>, id: string) => {
+    setDraft((current) => ({
+      ...current,
+      [target]: current[target].filter((item) => item.id !== id),
+    }));
+  };
+
+  const saveGroup = () => {
+    if (!draft.name.trim() || draft.muscleGroups.length === 0 || draft.exercises.length === 0) {
+      return;
+    }
+
+    const group = draft.id
+      ? {
+          id: draft.id,
+          name: draft.name.trim(),
+          muscleGroups: [...draft.muscleGroups],
+          exercises: draft.exercises.map((item) => ({ ...item })),
+          warmup: cloneRoutineItems(draft.warmup),
+          cooldown: cloneRoutineItems(draft.cooldown),
+        }
+      : createNewActionGroup(
+          draft.name.trim(),
+          draft.muscleGroups,
+          draft.exercises,
+          draft.warmup,
+          draft.cooldown,
+        );
+
+    if (draft.id) {
+      updateActionGroup(group);
+    } else {
+      addActionGroup(group);
+    }
+
+    haptics.notification(NotificationType.Success);
+    resetToList();
+  };
+
+  const resolveExerciseName = (exerciseId: string) => {
+    const exercise = exercises.find((item) => item.id === exerciseId);
+    if (!exercise) return exerciseId;
+    return i18n.language.startsWith('zh') ? exercise.nameZh : (exercise.nameEn || exercise.nameZh);
+  };
+
+  const editGuideCard = (
+    <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+      <h3 className="font-bold text-slate-800 mb-3 flex items-center gap-2">
+        <span className="text-xl">💡</span> {t('plan.guideTitle')}
+      </h3>
+      <p className="text-sm text-slate-600 leading-relaxed mb-4 text-justify">
+        {t(EDUCATIONAL_CONTENT_KEYS.intro)}
+      </p>
+      <ul className="space-y-2">
+        {EDUCATIONAL_CONTENT_KEYS.points.map((pointKey, index) => (
+          <li key={pointKey} className="flex gap-3 text-sm text-slate-600">
+            <span className="font-bold text-sky-500 shrink-0">{index + 1}.</span>
+            <span>{t(pointKey)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  if (view === 'overview') {
     return (
       <PageTransition className="flex flex-col h-full bg-slate-50 p-4 pb-24">
         <h1 className="text-2xl font-bold mb-6 text-slate-900">{t('plan.weeklyPlan')}</h1>
         <div className="space-y-3">
           {DAYS.map((day) => {
-             const dayPlan = plans.find(p => p.dayOfWeek === day.id);
-             const hasPlan = dayPlan && dayPlan.exercises.length > 0;
-             
-             return (
-               <button
-                 key={day.id}
-                 onClick={() => handleDayClick(day.id)}
-                 className="w-full bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between hover:bg-slate-50 transition-colors"
-               >
-                 <div className="flex items-center gap-4">
-                   <div className={clsx("w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm", hasPlan ? "bg-sky-100 text-sky-600" : "bg-slate-100 text-slate-400")}>
-                     {day.label}
-                   </div>
-                   <div className="text-left">
-                     {hasPlan ? (
-                       <>
-                         <p className="font-bold text-slate-800 text-sm">
-                           {dayPlan.muscleGroups.map(m => MUSCLE_GROUPS.find(mg => mg.value === m)?.label).join(', ')}
-                         </p>
-                         <p className="text-xs text-slate-500">{dayPlan.exercises.length} {t('plan.exercisesCount')}</p>
-                       </>
-                     ) : (
-                       <p className="text-slate-400 text-sm">{t('plan.restDay')}</p>
-                     )}
-                   </div>
-                 </div>
-                 <ChevronRight className="text-slate-300" size={20} />
-                 </button>
-               );
-            })}
-          </div>
+            const dayPlan = weeklyPlans.find((plan) => plan.dayOfWeek === day.id);
+            const group = dayPlan?.actionGroupId
+              ? actionGroups.find((item) => item.id === dayPlan.actionGroupId) || null
+              : null;
+
+            return (
+              <button
+                key={day.id}
+                onClick={() => {
+                  setSelectedDay(day.id);
+                  setView('list');
+                }}
+                className="w-full bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between hover:bg-slate-50 transition-colors"
+              >
+                <div className="flex items-center gap-4">
+                  <div className={clsx(
+                    'w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm',
+                    group ? 'bg-sky-100 text-sky-600' : 'bg-slate-100 text-slate-400',
+                  )}>
+                    {day.id}
+                  </div>
+                  <div className="text-left">
+                    {group ? (
+                      <>
+                        <p className="font-bold text-slate-800 text-sm">{group.name}</p>
+                        <p className="text-xs text-slate-500">
+                          {group.muscleGroups.map((muscle) => MUSCLE_GROUPS.find((item) => item.value === muscle)?.label).filter(Boolean).join(', ')}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-slate-400 text-sm">{t('plan.restDay')}</p>
+                    )}
+                  </div>
+                </div>
+                <ChevronRight className="text-slate-300" size={20} />
+              </button>
+            );
+          })}
+        </div>
       </PageTransition>
     );
   }
 
-  // VIEW: Detail / Edit for Selected Day
+  if (view === 'list') {
+    return (
+      <PageTransition className="flex flex-col h-[calc(100vh-4rem)] bg-slate-50 relative">
+        <div className="bg-white px-4 py-3 flex items-center justify-between border-b border-slate-100">
+          <div className="flex items-center gap-2">
+            <button onClick={resetToOverview} className="p-1 -ml-1 text-slate-600">
+              <ArrowLeft size={24} />
+            </button>
+            <div>
+              <h1 className="text-lg font-bold">{selectedDayLabel}</h1>
+              <p className="text-xs text-slate-500">{t('plan.actionGroupList')}</p>
+            </div>
+          </div>
+          <button
+            onClick={openCreateGroup}
+            className="p-2 rounded-full bg-sky-500 text-white shadow-lg shadow-sky-200"
+            aria-label={t('plan.addActionGroup')}
+          >
+            <Plus size={18} />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4 pb-28 space-y-4">
+          {orderedActionGroups.length > 0 ? (
+            <div className="space-y-3">
+              {orderedActionGroups.map((group) => {
+                const isSelected = selectedActionGroup?.id === group.id;
+                const isExpanded = expandedGroupId === group.id;
+                const muscleText = group.muscleGroups
+                  .map((muscle) => MUSCLE_GROUPS.find((item) => item.value === muscle)?.label)
+                  .filter(Boolean)
+                  .join(', ');
+                const exerciseCount = group.exercises.length;
+                return (
+                  <div key={group.id} className="space-y-2">
+                    <div
+                      className={clsx(
+                        'w-full bg-white p-4 rounded-2xl border shadow-sm flex items-start justify-between gap-3',
+                        isSelected ? 'border-sky-400 ring-2 ring-sky-100' : 'border-slate-100',
+                      )}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!selectedDay) return;
+                          assignActionGroupToDay(selectedDay, group.id);
+                          haptics.impact(ImpactStyle.Light);
+                        }}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-bold text-slate-900 truncate">{group.name}</h3>
+                          {isSelected && (
+                            <span className="rounded-full bg-sky-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                              {t('plan.selected')}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-500 mt-1 truncate">
+                          {muscleText}
+                          {muscleText ? ' · ' : ''}
+                          {exerciseCount} {t('plan.exercisesCount')}
+                        </p>
+                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedGroupId(isExpanded ? null : group.id)}
+                          className="p-2 rounded-full bg-slate-100 text-slate-500 hover:text-sky-600"
+                          aria-label={isExpanded ? t('plan.collapse') : t('plan.expand')}
+                          aria-expanded={isExpanded}
+                        >
+                          <ChevronDown className={clsx('transition-transform', isExpanded && 'rotate-180')} size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditGroup(group)}
+                          className="p-2 rounded-full bg-slate-100 text-slate-500 hover:text-sky-600 shrink-0"
+                          aria-label={t('plan.editActionGroup')}
+                        >
+                          <Edit2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                    {isExpanded && (
+                      <div className="bg-white rounded-2xl border border-sky-100 shadow-sm p-4 space-y-4 animate-in slide-in-from-top-2 duration-200">
+                        <div className="space-y-2">
+                          <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">{t('plan.warmupSection')}</p>
+                          <div className="space-y-2">
+                            {group.warmup && group.warmup.length > 0 ? group.warmup.map((item) => (
+                              <div key={item.id} className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                                <p className="text-sm font-medium text-slate-800">
+                                  {i18n.language.startsWith('zh') ? item.nameZh : (item.nameEn || item.nameZh)}
+                                </p>
+                                <p className="text-xs text-slate-400">
+                                  {i18n.language.startsWith('zh') ? item.durationOrReps : (item.durationOrRepsEn || item.durationOrReps)}
+                                </p>
+                              </div>
+                            )) : (
+                              <p className="text-xs text-slate-400">{t('plan.noWarmup')}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">{t('plan.workoutSection')}</p>
+                          <div className="space-y-2">
+                            {group.exercises.length > 0 ? group.exercises.map((exercise, index) => (
+                              <div key={`${exercise.exerciseId}-${index}`} className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                                <p className="text-sm font-medium text-slate-800">{resolveExerciseName(exercise.exerciseId)}</p>
+                                <p className="text-xs text-slate-400">
+                                  {exercise.targetSets} {t('home.sets')} · {exercise.targetReps} {t('home.reps')} · {exercise.targetLoad}kg
+                                </p>
+                              </div>
+                            )) : (
+                              <p className="text-xs text-slate-400">{t('plan.noExercises')}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">{t('plan.cooldownSection')}</p>
+                          <div className="space-y-2">
+                            {group.cooldown && group.cooldown.length > 0 ? group.cooldown.map((item) => (
+                              <div key={item.id} className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                                <p className="text-sm font-medium text-slate-800">
+                                  {i18n.language.startsWith('zh') ? item.nameZh : (item.nameEn || item.nameZh)}
+                                </p>
+                                <p className="text-xs text-slate-400">
+                                  {i18n.language.startsWith('zh') ? item.durationOrReps : (item.durationOrRepsEn || item.durationOrReps)}
+                                </p>
+                              </div>
+                            )) : (
+                              <p className="text-xs text-slate-400">{t('plan.noCooldown')}</p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-8 text-center space-y-3">
+              <p className="text-slate-500">{t('plan.noActionGroups')}</p>
+              <button
+                onClick={openCreateGroup}
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-sky-500 text-white font-bold"
+              >
+                <Plus size={18} />
+                {t('plan.addActionGroup')}
+              </button>
+            </div>
+          )}
+        </div>
+      </PageTransition>
+    );
+  }
+
   return (
     <>
       <PageTransition className="flex flex-col h-[calc(100vh-4rem)] bg-slate-50 relative">
-      {/* Top Bar */}
-      <div className="bg-white px-4 py-3 flex items-center justify-between border-b border-slate-100">
-         <div className="flex items-center gap-2">
-           <button onClick={handleBackToOverview} className="p-1 -ml-1 text-slate-600">
-             <ArrowLeft size={24} />
-           </button>
-           <h1 className="text-lg font-bold">{DAYS.find(d => d.id === selectedDay)?.label}{t('nav.plan')}</h1>
-         </div>
-         {/* Removed the top right button as requested */}
-      </div>
-
-      <div className="flex-1 overflow-y-auto p-4 pb-32">
-        {!isEditing ? (
-          // === VIEW MODE ===
-          <div className="space-y-6">
-            <div className="flex justify-between items-end">
-              <div>
-                <p className="text-slate-500 text-sm mt-1">
-                  {currentPlan ? `${t('plan.target')}: ${currentPlan.muscleGroups.map((m) => MUSCLE_GROUPS.find((mg) => mg.value === m)?.label).join(', ')}` : t('plan.noPlan')}
-                </p>
-              </div>
+        <div className="bg-white px-4 py-3 flex items-center justify-between border-b border-slate-100">
+          <div className="flex items-center gap-2 min-w-0">
+            <button onClick={resetToList} className="p-1 -ml-1 text-slate-600 shrink-0">
+              <ArrowLeft size={24} />
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-lg font-bold truncate">
+                {draft.id ? t('plan.editActionGroup') : t('plan.newActionGroup')}
+              </h1>
+              <p className="text-xs text-slate-500 truncate">{draft.name || t('plan.groupNamePlaceholder')}</p>
             </div>
-
-            {currentPlan?.exercises.length ? (
-              <>
-                {/* 1. Warm-up Section (Read-only) */}
-                <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
-                  <div className="flex items-center gap-2 mb-3 text-orange-500 font-bold">
-                    <Flame size={18} />
-                    <h3>{t('home.warmup')} ({currentPlan.warmup?.length || 0})</h3>
-                  </div>
-                  <div className="space-y-2">
-                    {(currentPlan.warmup || []).map(item => {
-                      const freshItem = [...WARMUP_ROUTINE, ...COOLDOWN_ROUTINE].find(r => r.id === item.id) || item;
-                      return (
-                      <div key={item.id} className="text-sm text-slate-600 flex justify-between">
-                        <span>{getName(item)}</span>
-                        <span className="text-slate-400">
-                          {i18n.language.startsWith('zh') ? freshItem.durationOrReps : (freshItem.durationOrRepsEn || freshItem.durationOrReps)}
-                        </span>
-                      </div>
-                      );
-                    })}
-                    {(!currentPlan.warmup || currentPlan.warmup.length === 0) && (
-                      <p className="text-xs text-slate-400">{t('plan.noWarmup')}</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* 2. Main Workout Section (Read-only) */}
-                <div className="space-y-3">
-                   <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                     <Dumbbell size={18} className="text-sky-500"/> 
-                     {t('plan.workoutSection')}
-                   </h3>
-                   {currentPlan.exercises.map((planItem, idx) => {
-                     const exDef = exercises.find((e) => e.id === planItem.exerciseId);
-                     return (
-                       <div key={idx} className="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
-                         <div className="flex items-center gap-3">
-                           <div>
-                             <h3 className="font-bold text-slate-900">{getName(exDef)}</h3>
-                             <p className="text-xs text-slate-500">
-                               {planItem.targetSets}{t('home.sets')} × {planItem.targetReps}{t('home.reps')} {planItem.targetLoad > 0 && `@ ${planItem.targetLoad}kg`}
-                             </p>
-                           </div>
-                         </div>
-                       </div>
-                     );
-                   })}
-                </div>
-
-                {/* 3. Cool-down Section (Read-only) */}
-                <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
-                  <div className="flex items-center gap-2 mb-3 text-indigo-500 font-bold">
-                    <Activity size={18} />
-                    <h3>{t('home.cooldown')} ({currentPlan.cooldown?.length || 0})</h3>
-                  </div>
-                  <div className="space-y-2">
-                    {(currentPlan.cooldown || []).map(item => {
-                      const freshItem = [...WARMUP_ROUTINE, ...COOLDOWN_ROUTINE].find(r => r.id === item.id) || item;
-                      return (
-                      <div key={item.id} className="text-sm text-slate-600 flex justify-between">
-                        <span>{getName(item)}</span>
-                        <span className="text-slate-400">
-                          {i18n.language.startsWith('zh') ? freshItem.durationOrReps : (freshItem.durationOrRepsEn || freshItem.durationOrReps)}
-                        </span>
-                      </div>
-                      );
-                    })}
-                     {(!currentPlan.cooldown || currentPlan.cooldown.length === 0) && (
-                      <p className="text-xs text-slate-400">{t('plan.noCooldown')}</p>
-                    )}
-                  </div>
-                </div>
-                
-                {/* Floating Edit Button for existing plan */}
-                <div className="flex justify-center mt-8">
-                  <button 
-                    onClick={startEditing}
-                    className="flex items-center gap-2 px-6 py-3 bg-sky-100 text-sky-700 rounded-full font-bold shadow-sm hover:bg-sky-200 transition-colors"
-                  >
-                     {t('plan.modifyPlan')}
-                  </button>
-                </div>
-              </>
-            ) : (
-              // Empty State - Click to create
-              <div className="flex flex-col items-center">
-                <div 
-                  onClick={startEditing}
-                  className="w-full flex flex-col items-center justify-center py-16 text-slate-400 cursor-pointer hover:bg-slate-100 rounded-2xl transition-colors border-2 border-dashed border-slate-200 mb-8"
-                >
-                  <div className="w-20 h-20 bg-sky-50 rounded-full flex items-center justify-center mb-4 text-sky-500">
-                    <Plus size={40} />
-                  </div>
-                  <p className="font-bold text-lg text-slate-600">{t('plan.clickToCreate')}</p>
-                  <p className="text-sm">{t('plan.planSubtitle')}</p>
-                  
-                  <div className="mt-6 mx-4 px-2 py-2 bg-amber-50 text-amber-600 rounded-lg text-xs font-bold border border-amber-100 italic whitespace-nowrap">
-                    {t(PLAN_FOOTER_TIP)}
-                  </div>
-                </div>
-
-                <div className="text-left bg-white p-5 rounded-2xl shadow-sm border border-slate-100 w-full">
-                    <h3 className="font-bold text-slate-800 mb-3 flex items-center gap-2">
-                        <span className="text-xl">💡</span> {t('plan.guideTitle')}
-                    </h3>
-                    <p className="text-sm text-slate-600 leading-relaxed mb-4 text-justify">
-                        {t(EDUCATIONAL_CONTENT_KEYS.intro)}
-                    </p>
-                    <ul className="space-y-2">
-                        {EDUCATIONAL_CONTENT_KEYS.points.map((pointKey, index) => (
-                            <li key={index} className="flex gap-3 text-sm text-slate-600">
-                                <span className="font-bold text-sky-500 shrink-0">{index + 1}.</span>
-                                <span>{t(pointKey)}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-              </div>
-            )}
           </div>
-        ) : (
-          // === EDIT MODE ===
-          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-            <div className="flex justify-between items-center">
-              <h2 className="text-xl font-bold">{t('plan.editPlan')}</h2>
-              <div className="flex gap-2">
-                 {/* Top buttons removed as requested */}
+          <button
+            onClick={saveGroup}
+            disabled={!draft.name.trim() || draft.muscleGroups.length === 0 || draft.exercises.length === 0}
+            className="inline-flex items-center gap-2 rounded-full bg-sky-500 px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+          >
+            <Save size={16} />
+            {t('common.save')}
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4 pb-28 space-y-4">
+          <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+            <label className="block text-sm font-bold text-slate-700">{t('plan.groupName')}</label>
+            <input
+              value={draft.name}
+              onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))}
+              placeholder={t('plan.groupNamePlaceholder')}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+
+          <div className="bg-sky-50 p-5 rounded-2xl shadow-sm border border-sky-100 space-y-3">
+            <div className="flex items-center gap-2 text-sky-800 font-bold">
+              <Dumbbell size={18} />
+              {t('plan.selectMuscles')}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {MUSCLE_GROUPS.map((group) => (
+                <button
+                  key={group.value}
+                  onClick={() => toggleMuscle(group.value)}
+                  className={clsx(
+                    'px-4 py-2 rounded-xl text-sm font-bold border-2 transition-all active:scale-95',
+                    draft.muscleGroups.includes(group.value)
+                      ? 'bg-sky-500 text-white border-sky-500 shadow-lg shadow-sky-200'
+                      : 'bg-white border-slate-200 text-slate-600 hover:border-sky-300',
+                  )}
+                >
+                  {group.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-orange-600 font-bold">
+                <Flame size={18} />
+                {t('plan.warmupSection')}
               </div>
+              <button
+                onClick={() => setRoutineTarget('warmup')}
+                className="text-xs font-bold text-sky-600 px-3 py-2 rounded-full bg-sky-50"
+              >
+                + {t('plan.addWarmup')}
+              </button>
             </div>
-
-            {/* Step 1: Muscle Groups */}
-            <div className="bg-sky-50 p-5 rounded-2xl shadow-md border-2 border-sky-400 space-y-4 animate-in zoom-in-95 duration-300">
-              <label className="text-lg font-bold text-sky-800 block flex items-center gap-2">
-                <Dumbbell size={20} className="fill-sky-800" />
-                {t('plan.selectMuscles')}
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {MUSCLE_GROUPS.map((group) => (
-                  <button
-                    key={group.value}
-                    onClick={() => handleToggleMuscle(group.value)}
-                    className={clsx(
-                      "px-4 py-2 rounded-xl text-sm font-bold border-2 transition-all active:scale-95",
-                      editingMuscles.includes(group.value)
-                        ? "bg-sky-500 text-white border-sky-500 shadow-lg shadow-sky-200 scale-105"
-                        : "bg-white border-slate-200 text-slate-600 hover:border-sky-300"
-                    )}
-                  >
-                    {group.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Step 2: Warm-up */}
-            <div className="bg-white p-4 rounded-xl shadow-sm space-y-3">
-               <div className="flex justify-between items-center">
-                 <div className="flex items-center gap-2">
-                   <label className="text-sm font-bold text-orange-600 flex items-center gap-1">
-                     <Flame size={14} /> {t('plan.warmupSection')}
-                   </label>
-                   {!editWarmupExpanded && (
-                     <span className="text-xs text-slate-400">({editingWarmup.length}{t('plan.unitExercises')})</span>
-                   )}
-                 </div>
-                 <button 
-                   onClick={() => setEditWarmupExpanded(!editWarmupExpanded)}
-                   className="text-xs text-slate-500 font-medium flex items-center gap-1 bg-slate-100 px-2 py-1 rounded hover:bg-slate-200 transition-colors"
-                 >
-                   {editWarmupExpanded ? <ChevronUp size={14} /> : <Edit2 size={12} />}
-                   {editWarmupExpanded ? t('plan.collapse') : t('plan.expand')}
-                 </button>
-               </div>
-               
-               {editWarmupExpanded && (
-                 <div className="space-y-2 animate-in slide-in-from-top-2 duration-200">
-                   {editingWarmup.map((item) => {
-                     const freshItem = [...WARMUP_ROUTINE, ...COOLDOWN_ROUTINE].find(r => r.id === item.id) || item;
-                     return (
-                     <div key={item.id} className="flex justify-between items-center p-2 bg-slate-50 rounded-lg border border-slate-100">
-                       <div>
-                         <div className="text-sm font-medium text-slate-800">{getName(item)}</div>
-                         <div className="text-xs text-slate-400">
-                           {i18n.language.startsWith('zh') ? freshItem.durationOrReps : (freshItem.durationOrRepsEn || freshItem.durationOrReps)}
-                         </div>
-                       </div>
-                       <button onClick={() => removeRoutineItem('warmup', item.id)} className="text-slate-400 hover:text-red-500">
-                         <Trash2 size={16} />
-                       </button>
-                     </div>
-                     );
-                   })}
-                   {editingWarmup.length === 0 && <p className="text-xs text-slate-400 text-center py-2">{t('plan.noWarmup')}</p>}
-                   
-                   <button 
-                     onClick={() => setShowAddRoutineModal('warmup')}
-                     className="w-full py-2 text-xs text-sky-600 font-bold border border-dashed border-sky-300 rounded-lg hover:bg-sky-50 transition-colors mt-2"
-                   >
-                     + {t('plan.addWarmup')}
-                   </button>
-                 </div>
-               )}
-            </div>
-
-            {/* Step 3: Exercises List */}
-            <div className="space-y-3">
-              <label className="text-sm font-bold text-slate-700 block">{t('plan.workoutSection')}</label>
-              
-              {editingExercises.map((planItem, index) => {
-                 const exDef = exercises.find((e) => e.id === planItem.exerciseId);
-                 return (
-                   <div key={index} className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 animate-in slide-in-from-right duration-300">
-                      <div className="flex justify-between items-start mb-3">
-                        <span className="font-bold text-slate-800">{getName(exDef)}</span>
-                        <button onClick={() => removeExerciseFromPlan(index)} className="text-red-400 p-1">
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                      <div className="grid grid-cols-3 gap-3">
-                        <div>
-                           <label className="text-[10px] text-slate-400 block mb-1">{t('home.sets')}</label>
-                           <input 
-                              type="number" 
-                              className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-center font-bold focus:ring-1 focus:ring-sky-500 outline-none"
-                              value={planItem.targetSets}
-                              onChange={(e) => updateExerciseParam(index, 'targetSets', parseInt(e.target.value) || 0)}
-                              onFocus={(e) => e.target.select()}
-                           />
-                        </div>
-                        <div>
-                           <label className="text-[10px] text-slate-400 block mb-1">{t('home.reps')}</label>
-                           <input 
-                              type="number" 
-                              className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-center font-bold focus:ring-1 focus:ring-sky-500 outline-none"
-                              value={planItem.targetReps}
-                              onChange={(e) => updateExerciseParam(index, 'targetReps', parseInt(e.target.value) || 0)}
-                              onFocus={(e) => e.target.select()}
-                           />
-                        </div>
-                        <div>
-                           <label className="text-[10px] text-slate-400 block mb-1">{t('home.load')}</label>
-                           <input 
-                              type="number" 
-                              className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-center font-bold focus:ring-1 focus:ring-sky-500 outline-none"
-                              value={planItem.targetLoad}
-                              onChange={(e) => updateExerciseParam(index, 'targetLoad', parseInt(e.target.value) || 0)}
-                              onFocus={(e) => e.target.select()}
-                           />
-                        </div>
-                      </div>
-                   </div>
-                 );
-              })}
-
-              {/* Add Button for Exercises */}
-              {editingMuscles.length > 0 && (
-                <div className="mt-4" ref={addExercisesRef}>
-                  <p className="text-xs text-slate-400 mb-2">{t('home.addExercise')}:</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {availableExercises.map((ex) => (
-                      <button
-                        key={ex.id}
-                        onClick={() => addExerciseToPlan(ex)}
-                        className="text-left px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm hover:border-sky-400 hover:text-sky-500 active:scale-95 transition-all truncate"
-                      >
-                        + {getName(ex)}
-                      </button>
-                    ))}
-                    {availableExercises.length === 0 && (
-                      <p className="text-xs text-slate-400 col-span-2">{t('plan.noExercises')}</p>
-                    )}
+            <div className="space-y-2">
+              {draft.warmup.map((item) => {
+                const source = [...WARMUP_ROUTINE, ...COOLDOWN_ROUTINE].find((routine) => routine.id === item.id) || item;
+                return (
+                  <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-800 truncate">
+                        {i18n.language.startsWith('zh') ? source.nameZh : (source.nameEn || source.nameZh)}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {i18n.language.startsWith('zh') ? source.durationOrReps : (source.durationOrRepsEn || source.durationOrReps)}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => removeRoutineItem('warmup', item.id)}
+                      className="text-slate-400 hover:text-red-500"
+                    >
+                      <Trash2 size={16} />
+                    </button>
                   </div>
-                </div>
+                );
+              })}
+              {draft.warmup.length === 0 && (
+                <p className="text-xs text-slate-400 text-center py-2">{t('plan.noWarmup')}</p>
               )}
             </div>
-
-            {/* Step 4: Cool-down */}
-            <div className="bg-white p-4 rounded-xl shadow-sm space-y-3">
-               <div className="flex justify-between items-center">
-                 <div className="flex items-center gap-2">
-                   <label className="text-sm font-bold text-indigo-600 flex items-center gap-1">
-                     <Activity size={14} /> {t('plan.cooldownSection')}
-                   </label>
-                   {!editCooldownExpanded && (
-                     <span className="text-xs text-slate-400">({editingCooldown.length}{t('plan.unitExercises')})</span>
-                   )}
-                 </div>
-                 <button 
-                   onClick={() => setEditCooldownExpanded(!editCooldownExpanded)}
-                   className="text-xs text-slate-500 font-medium flex items-center gap-1 bg-slate-100 px-2 py-1 rounded hover:bg-slate-200 transition-colors"
-                 >
-                   {editCooldownExpanded ? <ChevronUp size={14} /> : <Edit2 size={12} />}
-                   {editCooldownExpanded ? t('plan.collapse') : t('plan.expand')}
-                 </button>
-               </div>
-               
-               {editCooldownExpanded && (
-                 <div className="space-y-2 animate-in slide-in-from-top-2 duration-200">
-                   {editingCooldown.map((item) => {
-                     const freshItem = [...WARMUP_ROUTINE, ...COOLDOWN_ROUTINE].find(r => r.id === item.id) || item;
-                     return (
-                     <div key={item.id} className="flex justify-between items-center p-2 bg-slate-50 rounded-lg border border-slate-100">
-                       <div>
-                         <div className="text-sm font-medium text-slate-800">{getName(item)}</div>
-                         <div className="text-xs text-slate-400">
-                           {i18n.language.startsWith('zh') ? freshItem.durationOrReps : (freshItem.durationOrRepsEn || freshItem.durationOrReps)}
-                         </div>
-                       </div>
-                       <button onClick={() => removeRoutineItem('cooldown', item.id)} className="text-slate-400 hover:text-red-500">
-                         <Trash2 size={16} />
-                       </button>
-                     </div>
-                     );
-                   })}
-                   {editingCooldown.length === 0 && <p className="text-xs text-slate-400 text-center py-2">{t('plan.noCooldown')}</p>}
-                   
-                   <button 
-                     onClick={() => setShowAddRoutineModal('cooldown')}
-                     className="w-full py-2 text-xs text-sky-600 font-bold border border-dashed border-sky-300 rounded-lg hover:bg-sky-50 transition-colors mt-2"
-                   >
-                     + {t('plan.addCooldown')}
-                   </button>
-                 </div>
-               )}
-            </div>
-
-            {/* Bottom Buttons */}
-            <div className="pt-4 pb-8 space-y-3">
-              <button 
-                onClick={savePlan}
-                className="w-full py-3 bg-sky-500 text-white rounded-xl font-bold shadow-lg shadow-sky-200 flex items-center justify-center gap-2 hover:bg-sky-600 active:scale-95 transition-all"
-              >
-                <Save size={20} />
-                {t('common.save')}
-              </button>
-              
-              <button 
-                onClick={() => setIsEditing(false)}
-                className="w-full py-3 text-slate-500 font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-slate-100 active:scale-95 transition-all"
-              >
-                {t('common.cancel')}
-              </button>
-            </div>
-
           </div>
-        )}
-      </div>
+
+          <div className="space-y-3">
+            <label className="block text-sm font-bold text-slate-700">{t('plan.workoutSection')}</label>
+            {draft.exercises.map((planItem, index) => {
+              const exDef = exercises.find((exercise) => exercise.id === planItem.exerciseId);
+              return (
+                <div key={`${planItem.exerciseId}-${index}`} className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold text-slate-900">{i18n.language.startsWith('zh') ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
+                      <p className="text-xs text-slate-500">{planItem.exerciseId}</p>
+                    </div>
+                    <button onClick={() => removeExercise(index)} className="text-slate-400 hover:text-red-500">
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[10px] text-slate-400 block mb-1">{t('home.sets')}</label>
+                      <input
+                        type="number"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
+                        value={planItem.targetSets}
+                        onChange={(event) => updateExercise(index, 'targetSets', parseInt(event.target.value, 10) || 0)}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-slate-400 block mb-1">{t('home.reps')}</label>
+                      <input
+                        type="number"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
+                        value={planItem.targetReps}
+                        onChange={(event) => updateExercise(index, 'targetReps', parseInt(event.target.value, 10) || 0)}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-slate-400 block mb-1">{t('home.load')}</label>
+                      <input
+                        type="number"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
+                        value={planItem.targetLoad}
+                        onChange={(event) => updateExercise(index, 'targetLoad', parseInt(event.target.value, 10) || 0)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-bold text-slate-700">{t('home.addExercise')}</label>
+                <span className="text-xs text-slate-400">{draft.muscleGroups.length === 0 ? t('plan.selectMuscles') : `${draftAvailableExercises.length} ${t('plan.exercisesCount')}`}</span>
+              </div>
+              {draft.muscleGroups.length === 0 ? (
+                <p className="text-xs text-slate-400">{t('plan.selectMuscles')}</p>
+              ) : draftAvailableExercises.length > 0 ? (
+                <div className="grid grid-cols-2 gap-2">
+                  {draftAvailableExercises.map((exercise) => (
+                    <button
+                      key={exercise.id}
+                      onClick={() => addExerciseToDraft(exercise)}
+                      className="text-left px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm hover:border-sky-400 hover:text-sky-500 active:scale-95 transition-all truncate"
+                    >
+                      + {i18n.language.startsWith('zh') ? exercise.nameZh : exercise.nameEn}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400">{t('plan.noExercises')}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-indigo-600 font-bold">
+                <Activity size={18} />
+                {t('plan.cooldownSection')}
+              </div>
+              <button
+                onClick={() => setRoutineTarget('cooldown')}
+                className="text-xs font-bold text-sky-600 px-3 py-2 rounded-full bg-sky-50"
+              >
+                + {t('plan.addCooldown')}
+              </button>
+            </div>
+            <div className="space-y-2">
+              {draft.cooldown.map((item) => {
+                const source = [...WARMUP_ROUTINE, ...COOLDOWN_ROUTINE].find((routine) => routine.id === item.id) || item;
+                return (
+                  <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-800 truncate">
+                        {i18n.language.startsWith('zh') ? source.nameZh : (source.nameEn || source.nameZh)}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {i18n.language.startsWith('zh') ? source.durationOrReps : (source.durationOrRepsEn || source.durationOrReps)}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => removeRoutineItem('cooldown', item.id)}
+                      className="text-slate-400 hover:text-red-500"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                );
+              })}
+              {draft.cooldown.length === 0 && (
+                <p className="text-xs text-slate-400 text-center py-2">{t('plan.noCooldown')}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="pt-2 space-y-3">
+            <button
+              onClick={saveGroup}
+              disabled={!draft.name.trim() || draft.muscleGroups.length === 0 || draft.exercises.length === 0}
+              className="w-full py-3 bg-sky-500 text-white rounded-xl font-bold shadow-lg shadow-sky-200 flex items-center justify-center gap-2 hover:bg-sky-600 active:scale-95 transition-all disabled:opacity-40"
+            >
+              <Save size={20} />
+              {t('common.save')}
+            </button>
+
+            <button
+              onClick={resetToList}
+              className="w-full py-3 text-slate-500 font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-slate-100 active:scale-95 transition-all"
+            >
+              {t('common.cancel')}
+            </button>
+          </div>
+
+          {editGuideCard}
+        </div>
       </PageTransition>
 
-      {/* Add Custom Routine Modal Overlay */}
-      {showAddRoutineModal && (
+      {routineTarget && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white w-full max-w-xs rounded-xl p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <div className="flex justify-between items-center mb-4">
               <h3 className="font-bold">{t('plan.addCustom')}</h3>
-              <button onClick={() => setShowAddRoutineModal(null)} className="text-slate-400">
+              <button onClick={closeRoutineModal} className="text-slate-400">
                 <X size={20} />
               </button>
             </div>
             <div className="space-y-3">
               <div>
                 <label className="text-xs font-bold text-slate-500 block mb-1">{t('plan.actionName')}</label>
-                <input 
+                <input
                   autoFocus
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none"
                   placeholder={t('plan.exampleName')}
-                  value={newRoutineName}
-                  onChange={(e) => setNewRoutineName(e.target.value)}
-                  onFocus={(e) => e.target.select()}
+                  value={routineName}
+                  onChange={(event) => setRoutineName(event.target.value)}
                 />
               </div>
               <div>
                 <label className="text-xs font-bold text-slate-500 block mb-1">{t('plan.actionDuration')}</label>
-                <input 
+                <input
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none"
                   placeholder={t('plan.exampleDuration')}
-                  value={newRoutineDuration}
-                  onChange={(e) => setNewRoutineDuration(e.target.value)}
-                  onFocus={(e) => e.target.select()}
+                  value={routineDuration}
+                  onChange={(event) => setRoutineDuration(event.target.value)}
                 />
               </div>
-              <button 
+              <button
                 onClick={addCustomRoutineItem}
-                disabled={!newRoutineName || !newRoutineDuration}
+                disabled={!routineName.trim() || !routineDuration.trim()}
                 className="w-full bg-sky-500 text-white py-2 rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed mt-2"
               >
                 {t('plan.confirmAdd')}

@@ -70,8 +70,8 @@
     "planSubtitle": "Includes Warm-up, Workout, and Cool-down",
     "guideTitle": "Planning Guide",
     "selectMuscles": "Select Muscles",
-    "collapse": "Collapse",
-    "expand": "Expand",
+    "collapse": "Hide details",
+    "expand": "Show details",
     "addWarmup": "Add Warm-up",
     "addCooldown": "Add Cool-down",
     "noExercises": "No exercises for this muscle group. Please add in Settings.",
@@ -81,7 +81,16 @@
     "exampleName": "e.g. Jogging",
     "exampleDuration": "e.g. 5 min",
     "confirmAdd": "Add Action",
-    "unitExercises": "exercises"
+    "unitExercises": "exercises",
+    "actionGroupList": "Action Group List",
+    "newActionGroup": "New Action Group",
+    "editActionGroup": "Edit Action Group",
+    "addActionGroup": "Add Action Group",
+    "groupName": "Action Group Name",
+    "groupNamePlaceholder": "e.g. Push/Pull Split",
+    "selected": "Selected",
+    "unassigned": "Unassigned",
+    "noActionGroups": "No action groups yet. Create your first one."
   },
   "stats": {
     "title": "Statistics",

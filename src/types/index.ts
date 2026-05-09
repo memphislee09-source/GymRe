@@ -47,6 +47,20 @@ export interface PlannedExercise {
   targetLoad: number;
 }
 
+export interface ActionGroup {
+  id: string;
+  name: string;
+  muscleGroups: MuscleGroup[];
+  exercises: PlannedExercise[];
+  warmup?: RoutineItem[];
+  cooldown?: RoutineItem[];
+}
+
+export interface WeeklyPlan {
+  dayOfWeek: number; // 1-7 (Mon-Sun)
+  actionGroupId: string | null;
+}
+
 export interface DailyPlan {
   dayOfWeek: number; // 1-7 (Mon-Sun)
   muscleGroups: MuscleGroup[];
@@ -67,4 +81,36 @@ export interface WorkoutRecord {
   }[];
   totalCalories: number;
   note?: string;
+}
+
+export interface ActiveSessionState {
+  isActive: boolean;
+  startTime: string | null;
+  stage: 'warmup' | 'workout' | 'cooldown';
+  currentExerciseIndex: number;
+  exercises: {
+    exerciseId: string;
+    sets: WorkoutSet[];
+  }[];
+  warmup: RoutineItem[];
+  cooldown: RoutineItem[];
+  completedWarmups: string[];
+  completedCooldowns: string[];
+}
+
+export interface AppImportData {
+  user?: User | null;
+  exercises?: Exercise[];
+  actionGroups?: ActionGroup[];
+  weeklyPlans?: WeeklyPlan[];
+  records?: WorkoutRecord[];
+  activeSession?: ActiveSessionState;
+}
+
+export interface LegacyAppData {
+  user?: User | null;
+  exercises?: Exercise[];
+  plans?: DailyPlan[];
+  records?: WorkoutRecord[];
+  activeSession?: ActiveSessionState;
 }
