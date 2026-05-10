@@ -5,7 +5,7 @@ import { useAppStore } from '../store/useAppStore';
 import type { ActionGroup, MuscleGroup, PlannedExercise, RoutineItem, Exercise } from '../types';
 import { createNewActionGroup, resolveActionGroupForDay } from '../utils/actionGroups';
 import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
-import { EDUCATIONAL_CONTENT_KEYS } from '../data/tips';
+import { EDUCATIONAL_CONTENT_KEYS, MOTIVATIONAL_QUOTES } from '../data/tips';
 import { useBackButton } from '../hooks/useBackButton';
 import { PageTransition } from '../components/PageTransition';
 import { haptics } from '../utils/haptics';
@@ -75,6 +75,7 @@ const Plan: React.FC = () => {
   const [routineName, setRoutineName] = useState('');
   const [routineDuration, setRoutineDuration] = useState('');
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
+  const [planFooterQuote] = useState(() => MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)]);
 
   const MUSCLE_GROUPS: { value: MuscleGroup; label: string }[] = [
     { value: 'chest', label: t('muscle.chest') },
@@ -271,7 +272,7 @@ const Plan: React.FC = () => {
     return i18n.language.startsWith('zh') ? exercise.nameZh : (exercise.nameEn || exercise.nameZh);
   };
 
-  const editGuideCard = (
+  const guideCard = (
     <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
       <h3 className="font-bold text-slate-800 mb-3 flex items-center gap-2">
         <span className="text-xl">💡</span> {t('plan.guideTitle')}
@@ -334,6 +335,16 @@ const Plan: React.FC = () => {
               </button>
             );
           })}
+        </div>
+        <div className="mt-6">
+          <div className="bg-white rounded-2xl border border-slate-100 p-5 text-center shadow-sm">
+            <p className="text-[11px] uppercase tracking-[0.18em] text-slate-400 font-bold mb-3">
+              {t('common.tips')}
+            </p>
+            <p className="text-sm text-slate-500 italic leading-relaxed">
+              "{t(planFooterQuote)}"
+            </p>
+          </div>
         </div>
       </PageTransition>
     );
@@ -494,6 +505,8 @@ const Plan: React.FC = () => {
               </button>
             </div>
           )}
+
+          {guideCard}
         </div>
       </PageTransition>
     );
@@ -731,7 +744,6 @@ const Plan: React.FC = () => {
             </button>
           </div>
 
-          {editGuideCard}
         </div>
       </PageTransition>
 

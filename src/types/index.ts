@@ -88,6 +88,7 @@ export interface ActiveSessionState {
   startTime: string | null;
   stage: 'warmup' | 'workout' | 'cooldown';
   currentExerciseIndex: number;
+  currentActionGroupId: string | null;
   exercises: {
     exerciseId: string;
     sets: WorkoutSet[];

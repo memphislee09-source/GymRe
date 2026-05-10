@@ -1,0 +1,134 @@
+# 当前驾驶舱
+
+## 本轮检查
+- [x] 阅读 `README.md`、`s.md`、`CLAUDE.md`
+- [x] 检查 `git status`、`HEAD` 和 `origin/main`
+- [x] 用 GitHub 页面确认仓库 `https://github.com/memppp/GYMRe` 的可访问性
+
+## 本轮任务
+- [x] 确认本机 Android / Node 构建环境可用
+- [x] 执行 Web 构建与 Capacitor 同步
+- [x] 编译并安装 debug 包到模拟器
+- [x] 启动应用并确认首页可见
+- [x] 记录验证结果到 `tasks/todo.md`
+
+## 新仓库任务
+- [x] 确认当前 GitHub 账号可创建私有仓库
+- [x] 准备基线提交
+- [x] 创建私有仓库 `GymRe`
+- [x] 推送当前基线到新仓库
+- [x] 记录新远端信息
+
+## 本轮任务
+- [x] 创建新的功能分支
+- [x] 增加动作组数据模型与存储接口
+- [x] 拆分周计划页为动作组列表、编辑、分配三个视图
+- [x] 补齐中英文文案与测试
+- [x] 编译验证并记录结果
+
+## 结论
+- 本地 `HEAD` 与 `origin/main` 当前都指向 `b67de4b`
+- 工作区并不干净，存在大量未提交改动与未跟踪文件
+- GitHub 侧仓库当前返回 404，暂时无法进一步确认远端是否与本地完全同步
+- 本轮已将当前项目成功编译并安装到 `GymRe_API_36`，首页可正常打开
+- 当前首页落在休息日状态，说明应用已经按现有数据启动并加载完成
+- 新私有仓库已创建为 `memphislee09-source/GymRe`
+- 远端 `origin` 已切换到 `https://github.com/memphislee09-source/GymRe.git`
+- 原来的远端已保留为 `legacy-origin`
+- 本轮动作组改造已按 `actionGroups + weeklyPlans` 归一化，旧“未制定计划”独立页面已移除
+- 已将未分配日期显示为“休息日”，并移除了动作组列表页顶部的重复摘要块
+
+## 当前目标
+- [x] 让 `gymre` 适配当前 mac 开发机的 Android 构建环境
+- [x] 成功编译 Android debug 包并安装到模拟器
+- [x] 把已验证的 Android / Java / Emulator 环境固化为可复用的 shell 环境变量
+- [x] 让训练中的动作列表支持直接跳转到任意动作开始训练
+- [x] 编译 release APK 并同步更新项目文档
+- [x] 训练页默认加载上次同动作的历史负荷，不改动作组默认值
+- [x] 训练中可临时更换动作组，且只影响当前 session
+- [x] 修改历史数据并在模拟器里复核默认负荷回填
+
+## 已确认现状
+- [x] 已阅读 `s.md` 和 `README.md`
+- [x] 项目实际栈为 `React 19 + Vite 7 + Capacitor 8 + Android Gradle Plugin 8.13.0`
+- [x] 本机已有 `node` / `npm` / `java` / `adb` / `sdkmanager` / `avdmanager`
+- [x] `android/local.properties` 已存在，`sdk.dir=/opt/homebrew/share/android-commandlinetools`
+- [x] `emulator` 二进制已可直接调用
+
+## 执行计划
+- [x] 校验 Android SDK 目录内容，确认 `platforms` / `build-tools` / `platform-tools` / `emulator` 是否齐备
+- [x] 确认现有系统镜像与 `GymRe_API_36` AVD 可直接复用，无需新建模拟器
+- [x] 检查 Node 依赖与 Capacitor 原生工程是否存在跨平台残留或版本漂移
+- [x] 运行 `npm run build`
+- [x] 运行 `npx cap sync android`
+- [x] 让 Gradle 使用 Java 21 并重新运行 debug 构建
+- [x] 发现或创建一个可启动的 AVD
+- [x] 启动 Android Emulator 并等待设备上线
+- [x] 安装构建产物并启动 App
+- [x] 记录验证结果、阻塞和需要补充的文档修正
+- [x] 抽取 Android / Java 21 / Emulator 变量到共享 shell env 文件
+- [x] 让 `zsh` 的登录壳与交互壳都自动加载该 env 文件
+- [x] 用全新 shell 验证 `JAVA_HOME`、`adb`、`emulator`、AVD 名称都能直接复用
+- [x] 确认“直接进入动作训练”的交互边界与当前会话模型是否保持一致
+- [x] 为训练页写出最小回归验证，先证明当前不能直接跳转动作
+- [x] 修改训练页，让 workout 阶段可将任意动作设为当前动作
+- [x] 补齐文案和视觉提示，明确当前动作与可跳转动作
+- [x] 跑构建验证并同步到 Android 工程，确认安装链路正常
+- [x] 编译 `googleRelease` / `chinaRelease` release APK
+- [x] 确认 release 产物路径与签名状态
+- [x] 更新 `README.md` / `s.md`，同步真实技术栈与 release 构建说明
+
+## 当前判断
+- 这是一个 Capacitor WebView 壳应用，mac 适配重点是本机 Android 工具链与原生工程同步，而不是原生 UI 迁移
+- 文档存在版本漂移：`README.md` / `s.md` 仍写 `React 18 + Capacitor 7`，实际代码已经升到 `React 19 + Capacitor 8`
+- 当前已证明 SDK、模拟器和 AVD 都可用；剩余硬阻塞是 Gradle/Capacitor 8 明确要求 `Java 21`，而本机当前默认 `JAVA_HOME` 仍是 `Java 17`
+- 当前训练流程是：开始训练 -> 热身 -> 按 `activeSession.currentExerciseIndex` 顺序推进动作 -> 放松
+- 这次需求更像“允许在 workout 阶段点任意动作卡片，直接把该动作切为当前训练动作”，而不是新开单动作 session
+- 允许跳转后，旧的“按索引判断 past/future”视觉语义会误导用户，所以已改为“当前动作 / 已完成动作 / 普通动作”区分
+- 当前 release 命令已能产出 `googleRelease` 与 `chinaRelease` APK，但因为没有 release keystore / signingConfig，产物是 `unsigned.apk`
+
+## 验证清单
+- [x] `adb devices` 可见模拟器
+- [x] `npm run build` 成功
+- [x] `npx cap sync android` 成功
+- [x] `./gradlew :app:assembleGoogleDebug` 或等价 debug 任务成功
+- [x] App 已安装到模拟器并可启动到首页
+
+## Review
+- 关键根因不是项目代码，而是 Capacitor 8 / 生成的 Android 工程要求 `Java 21`，而本机默认 `JAVA_HOME` 指向 `Java 17`
+- 本机已经存在可复用的 `Java 21`：`/Users/memphis/.gradle/jdks/eclipse_adoptium-21-aarch64-os_x.2/jdk-21.0.7+6/Contents/Home`
+- 通过该 JDK 成功完成 `./gradlew :app:assembleGoogleDebug --no-daemon`
+- 通过该 JDK 成功完成 `./gradlew :app:installGoogleDebug --no-daemon`
+- 模拟器复用 `GymRe_API_36`，`adb` 已识别设备，App 已能正常运行
+- 文档仍有版本漂移：`README.md` / `s.md` 里还有 `React 18 + Capacitor 7`，但代码实际已是 `React 19 + Capacitor 8`
+- 下一步把这些已验证路径固化到用户 shell 配置里，避免后续每次重新探测
+- 已新增共享环境文件 `/Users/memphis/.config/shell/android-env.sh`
+- `~/.zshrc` 与新建的 `~/.zprofile` 都已接入该环境文件，覆盖旧的 `openjdk@17` Android 配置
+- 在干净的 `zsh -lc` 与 `zsh -ic` 进程里都已验证：`JAVA_HOME` 指向 Java 21，`adb` / `emulator` 可直接命中，`GYMRE_ANDROID_AVD_NAME=GymRe_API_36`
+- 已输出 host 侧说明文档：`/Users/memphis/docs/android-env-mac.md`
+- 新增了训练页动作切换 helper：`src/utils/workoutNavigation.ts`
+- 新增了最小回归测试：`tests/workout-navigation.test.ts`
+- `Home.tsx` 现在在 `workout` 阶段支持点击任意动作卡片，将其切换为当前训练动作
+- 训练页新增“可点击任意动作直接切换训练”的提示，并为当前动作加了状态标识
+- 已移除不适合该需求的“past/future 按索引置灰”逻辑，避免跳转后把未练动作误显示成已过去
+- 本轮验证已完成：`node --test tests/workout-navigation.test.ts`、`npm run build`、`npx cap sync android`、`./gradlew :app:installGoogleDebug --no-daemon`
+- 已完成 release 验证：`./gradlew :app:assembleGoogleRelease :app:assembleChinaRelease --no-daemon`
+- 已确认 release 产物：
+- `android/app/build/outputs/apk/google/release/app-google-release-unsigned.apk`
+- `android/app/build/outputs/apk/china/release/app-china-release-unsigned.apk`
+- 已确认两份 release APK 当前均未签名（`apksigner verify` 报 `DOES NOT VERIFY`）
+- `README.md` 和 `s.md` 已更新为当前真实状态：React 19、Capacitor 8、Java 21、release flavor 命令、unsigned release 说明
+- 用户已澄清“文本框”特指 `计划制定指南` 卡片，今后不要把这类术语误指到普通输入框上
+
+## 归档链接
+- 暂无
+
+## 本轮结果
+- [x] 训练 session 进入时会按最近一次同动作的历史负荷填充默认值，动作组模板负荷保持不变
+- [x] 训练中新增了“临时更换动作组”入口，切换只作用于当前 session
+- [x] 已在模拟器里用历史记录修改后的数据复核默认负荷回填
+
+## 本轮微调
+- [x] 删除训练页顶部“训练中可点击任意动作”的提醒
+- [x] 周计划页底部增加随机 tips
+- [x] 将“计划制定指南”从编辑页移到动作组列表页底部

@@ -43,7 +43,10 @@
     "exercises": "Exercises",
     "completeAndExit": "Complete & Exit",
     "currentExercise": "Current",
-    "tapExerciseToJump": "During workout, tap any exercise to jump straight into it."
+    "tapExerciseToJump": "During workout, tap any exercise to jump straight into it.",
+    "replaceActionGroup": "Replace Action Group",
+    "replaceActionGroupHint": "Choose another action group for this workout only. Your weekly plan stays unchanged.",
+    "modifyWorkout": "Modify Workout"
   },
   "plan": {
     "monday": "Monday",
@@ -166,12 +169,12 @@
     ],
     "planFooter": "Create a sustainable plan. Consistency beats intensity.",
     "education": {
-      "intro": "Muscle growth follows a Stimulus-Recovery-Adaptation cycle. Training provides the stimulus (signaled by fatigue/failure). Recovery (1-3 days) is when repair and growth occur. Once adapted, you must increase the stimulus (Progressive Overload) to trigger the next cycle. Plan with these principles:",
+      "intro": "Muscle growth follows a stimulus-recovery-adaptation cycle. Training provides the stimulus, and the closer a set gets to failure, the stronger that signal becomes. After training, muscles need 1 to 3 days to recover so they can repair and grow, and that is when strength increases. Once your body adapts to the current workload, raise the workload by adding reps or load to trigger the next cycle. Plan with these principles:",
       "points": [
-        "Perform the final reps of each set near or to failure.",
-        "Full body split: Train every major muscle group if training 1x/week.",
-        "Upper/Lower split: Recommended for 2-4x/week frequency.",
-        "Push/Pull/Legs split: Advanced split for 6x/week (2x frequency per muscle)."
+        "For each exercise, aim to take the final reps of each set close to failure.",
+        "If you train once a week, train every major muscle group in a full-body session.",
+        "If you train two to four times a week, split it into leg days and chest/back days.",
+        "If you can train six times a week, split it into legs, chest, and back days so each muscle group is trained twice a week, with one rest day."
       ]
     }
   }

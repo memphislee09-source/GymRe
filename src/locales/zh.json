@@ -43,7 +43,10 @@
     "exercises": "动作",
     "completeAndExit": "完成并退出",
     "currentExercise": "当前训练中",
-    "tapExerciseToJump": "训练中可点击任意动作，直接切换到该动作继续训练。"
+    "tapExerciseToJump": "训练中可点击任意动作，直接切换到该动作继续训练。",
+    "replaceActionGroup": "临时更换动作组",
+    "replaceActionGroupHint": "仅对本次训练生效，周计划不会被修改。",
+    "modifyWorkout": "调整训练"
   },
   "plan": {
     "monday": "周一",

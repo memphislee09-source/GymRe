@@ -1,20 +1,24 @@
 import React, { useState } from 'react';
 import { X, Plus, Trash2, ArrowUp, ArrowDown, Search } from 'lucide-react';
 import clsx from 'clsx';
-import type { MuscleGroup, WorkoutSet } from '../types';
+import type { ActionGroup, MuscleGroup, WorkoutSet } from '../types';
 import { useAppStore } from '../store/useAppStore';
 import { useBackButton } from '../hooks/useBackButton';
 import { useTranslation } from 'react-i18next';
+import { getLatestExerciseLoad } from '../utils/workoutHistory';
+import { haptics } from '../utils/haptics';
+import { NotificationType } from '@capacitor/haptics';
 
 interface ModifySessionModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentExercises: { exerciseId: string; sets: WorkoutSet[] }[];
   defaultMuscle?: MuscleGroup | "all";
+  initialView?: 'list' | 'add' | 'config' | 'replace';
   onSave: (newExercises: { exerciseId: string; sets: WorkoutSet[] }[]) => void;
 }
 
-export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, onClose, currentExercises, onSave, defaultMuscle = "all" }) => {
+export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, onClose, currentExercises, onSave, defaultMuscle = "all", initialView = 'list' }) => {
   const { t, i18n } = useTranslation();
   
   const muscleGroups: { value: MuscleGroup; label: string }[] = [
@@ -27,9 +31,15 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
     { value: 'cardio', label: t('muscle.cardio') },
   ];
 
-  const { exercises } = useAppStore();
+  const {
+    exercises,
+    actionGroups,
+    activeSession,
+    records,
+    replaceActiveSessionActionGroup,
+  } = useAppStore();
   const [localExercises, setLocalExercises] = useState(currentExercises);
-  const [view, setView] = useState<'list' | 'add' | 'config'>('list');
+  const [view, setView] = useState<'list' | 'add' | 'config' | 'replace'>('list');
   
   // Add View State
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup | 'all'>('all');
@@ -47,6 +57,12 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
       setView('list');
     } else if (view === 'config') {
       setView('add');
+    } else if (view === 'replace') {
+      if (initialView === 'replace') {
+        onClose();
+      } else {
+        setView('list');
+      }
     } else {
       onClose();
     }
@@ -57,10 +73,10 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
     if (isOpen) {
       setSelectedMuscle(defaultMuscle);
       setLocalExercises(currentExercises);
-      setView('list');
+      setView(initialView);
       setConfigParams({ sets: 3, reps: 10, load: 0 });
     }
-  }, [isOpen, currentExercises, defaultMuscle]);
+  }, [isOpen, currentExercises, defaultMuscle, initialView]);
 
   if (!isOpen) return null;
 
@@ -92,9 +108,15 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
     setConfigParams({ 
         sets: exDef?.defaultSets || 3, 
         reps: exDef?.defaultReps || 10, 
-        load: 0 
+        load: getLatestExerciseLoad(records, exerciseId) || 0
     });
     setView('config');
+  };
+
+  const handleReplaceActionGroup = (group: ActionGroup) => {
+    replaceActiveSessionActionGroup(group, records);
+    haptics.notification(NotificationType.Success);
+    onClose();
   };
 
   const handleConfirmAdd = () => {
@@ -140,6 +162,13 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
               className="text-slate-500 hover:text-slate-800"
             >
               {t('common.back')}
+          </button>
+          ) : view === 'replace' ? (
+            <button 
+              onClick={() => (initialView === 'replace' ? onClose() : setView('list'))}
+              className="text-slate-500 hover:text-slate-800"
+            >
+              {initialView === 'replace' ? <X size={24} /> : t('common.back')}
             </button>
           ) : (
             <button 
@@ -151,7 +180,13 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
           )}
           
           <h2 className="text-lg font-bold text-slate-800">
-            {view === 'add' ? t('home.addExercise') : view === 'config' ? t('plan.editPlan') : t('plan.modifyPlan')}
+            {view === 'add'
+              ? t('home.addExercise')
+              : view === 'config'
+                ? t('home.addExercise')
+                : view === 'replace'
+                  ? t('home.replaceActionGroup')
+                  : t('home.modifyWorkout')}
           </h2>
           
           {view === 'list' ? (
@@ -218,6 +253,57 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                 <Plus size={20} />
                 {t('home.addExercise')}
               </button>
+              <button
+                onClick={() => setView('replace')}
+                className="w-full py-3 border border-slate-200 rounded-xl text-slate-600 font-bold flex items-center justify-center gap-2 hover:border-sky-400 hover:text-sky-500 hover:bg-sky-50 transition-all"
+              >
+                {t('home.replaceActionGroup')}
+              </button>
+            </div>
+          ) : view === 'replace' ? (
+            <div className="space-y-3">
+              <div className="rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm text-sky-700">
+                {t('home.replaceActionGroupHint')}
+              </div>
+              {actionGroups.length === 0 ? (
+                <div className="py-10 text-center text-slate-400">
+                  <p>{t('plan.noActionGroups')}</p>
+                </div>
+              ) : (
+                actionGroups.map((group) => (
+                  <button
+                    key={group.id}
+                    onClick={() => handleReplaceActionGroup(group)}
+                    className={clsx(
+                      "w-full bg-white p-4 rounded-xl border flex items-center justify-between text-left hover:border-sky-300 transition-colors",
+                      activeSession.currentActionGroupId === group.id ? "border-sky-400 ring-2 ring-sky-100" : "border-slate-100",
+                    )}
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-bold text-slate-900">{group.name}</h3>
+                        {activeSession.currentActionGroupId === group.id && (
+                          <span className="rounded-full bg-sky-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                            {t('home.currentExercise')}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {group.muscleGroups
+                          .map((groupName) => muscleGroups.find((item) => item.value === groupName)?.label)
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        {group.exercises.length} {t('plan.unitExercises')}
+                      </p>
+                    </div>
+                    <div className="w-8 h-8 rounded-full bg-sky-50 text-sky-500 flex items-center justify-center">
+                      <Plus size={18} />
+                    </div>
+                  </button>
+                ))
+              )}
             </div>
           ) : view === 'config' ? (
              // Config View

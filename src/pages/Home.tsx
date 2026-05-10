@@ -220,6 +220,7 @@ const Home: React.FC = () => {
 
   // Modify Modal State
   const [showModifyModal, setShowModifyModal] = useState(false);
+  const [modifyModalInitialView, setModifyModalInitialView] = useState<'list' | 'replace'>('list');
 
   // Tips State
   const [dailyQuote] = useState(() => {
@@ -308,6 +309,10 @@ const Home: React.FC = () => {
       startSession(plan);
     }
   };
+
+  const activeActionGroup = activeSession.currentActionGroupId
+    ? actionGroups.find((group) => group.id === activeSession.currentActionGroupId) || plan
+    : plan;
   const handleWarmupComplete = () => {
     haptics.impact(ImpactStyle.Medium);
     setSessionStage('workout');
@@ -472,7 +477,7 @@ const Home: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-900">
              {format(today, 'MM/dd')} · {t(`plan.${['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][dayIndex]}`)}
           </h1>
-          <p className="text-slate-500 text-sm">{t('plan.targetMuscle')}: {plan?.muscleGroups.map((m: MuscleGroup) => t(`muscle.${m}`)).join(', ') || t('plan.unassigned')}</p>
+          <p className="text-slate-500 text-sm">{t('plan.targetMuscle')}: {activeActionGroup?.muscleGroups.map((m: MuscleGroup) => t(`muscle.${m}`)).join(', ') || t('plan.unassigned')}</p>
         </header>
 
       {/* Start Button Overlay / Header Action */}
@@ -523,11 +528,6 @@ const Home: React.FC = () => {
       {/* EXERCISE STAGE */}
       {(currentStage === 'workout' || currentStage === 'idle') && (
         <div className={clsx("space-y-4 transition-opacity duration-500", currentStage !== 'workout' && currentStage !== 'idle' && "hidden")}>
-          {currentStage === 'workout' && (
-            <div className="rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm font-medium text-sky-700">
-              {t('home.tapExerciseToJump')}
-            </div>
-          )}
           {/* EXERCISE LIST */}
           {displayExercises.map((exSession, exIdx) => {
             const exDef = exercises.find((e) => e.id === exSession.exerciseId);
@@ -668,12 +668,23 @@ const Home: React.FC = () => {
               <button
                 onClick={() => {
                   haptics.impact(ImpactStyle.Medium);
+                  setModifyModalInitialView('list');
                   setShowModifyModal(true);
                 }}
                 className="w-full py-3 bg-slate-100 text-slate-500 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-slate-200 hover:text-slate-700 transition-all border border-slate-200 border-dashed"
               >
                 <Dumbbell size={18} />
-                {t('common.edit')} {t('nav.plan')}
+                {t('home.modifyWorkout')}
+              </button>
+              <button
+                onClick={() => {
+                  haptics.impact(ImpactStyle.Medium);
+                  setModifyModalInitialView('replace');
+                  setShowModifyModal(true);
+                }}
+                className="w-full mt-3 py-3 bg-white text-sky-600 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-sky-50 transition-all border border-sky-200 border-dashed"
+              >
+                {t('home.replaceActionGroup')}
               </button>
             </div>
           )}
@@ -719,7 +730,8 @@ const Home: React.FC = () => {
         isOpen={showModifyModal}
         onClose={() => setShowModifyModal(false)}
         currentExercises={activeSession.exercises}
-        defaultMuscle={plan?.muscleGroups[0] || "all"}
+        defaultMuscle={activeActionGroup?.muscleGroups[0] || "all"}
+        initialView={modifyModalInitialView === 'replace' ? 'replace' : 'list'}
         onSave={(newExercises) => {
           updateActiveSessionExercises(newExercises);
           haptics.notification(NotificationType.Success);
