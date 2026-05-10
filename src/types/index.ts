@@ -29,6 +29,7 @@ export interface Exercise {
   isCustom: boolean;
   defaultReps?: number;
   defaultSets?: number;
+  gifPath?: string;
 }
 
 export interface WorkoutSet {

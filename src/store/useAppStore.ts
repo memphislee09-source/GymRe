@@ -12,7 +12,6 @@ import type {
   WorkoutSet,
   ActiveSessionState,
 } from '../types';
-import { defaultExercises } from '../data/exercises';
 import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
 import {
   createEmptyWeeklyPlans,
@@ -20,6 +19,33 @@ import {
   normalizeImportedAppData,
 } from '../utils/actionGroups';
 import { createSessionExercisesFromGroup } from '../utils/workoutHistory';
+import { defaultExercises } from '../data/exercises';
+import { importedExercises } from '../data/importedExercises.generated.ts';
+import { importedExerciseMedia } from '../data/importedExerciseMedia.generated.ts';
+
+const buildDefaultExerciseLibrary = (): Exercise[] => {
+  const sourceExercises = [...defaultExercises, ...importedExercises];
+  return sourceExercises.map((exercise) => {
+    const media = importedExerciseMedia[exercise.id];
+    return media ? { ...exercise, gifPath: media.gifPath } : exercise;
+  });
+};
+
+const defaultExerciseLibrary = buildDefaultExerciseLibrary();
+
+const mergeExerciseLibrary = (exercises: Exercise[]): Exercise[] => {
+  const byId = new Map(defaultExerciseLibrary.map((exercise) => [exercise.id, exercise]));
+  for (const exercise of exercises) {
+    const existing = byId.get(exercise.id);
+    const media = importedExerciseMedia[exercise.id];
+    byId.set(exercise.id, {
+      ...(existing || exercise),
+      ...exercise,
+      gifPath: exercise.gifPath || media?.gifPath || existing?.gifPath,
+    });
+  }
+  return [...byId.values()];
+};
 
 export interface AppState {
   user: User | null;
@@ -94,7 +120,7 @@ const migrateImportData = (data: AppImportData | LegacyAppData): Partial<AppStat
   const normalized = normalizeImportedAppData(data);
   return {
     user: normalized.user,
-    exercises: normalized.exercises.length ? normalized.exercises : defaultExercises,
+    exercises: normalized.exercises.length ? mergeExerciseLibrary(normalized.exercises) : defaultExerciseLibrary,
     actionGroups: normalized.actionGroups,
     weeklyPlans: normalized.weeklyPlans,
     records: normalized.records,
@@ -106,7 +132,7 @@ export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       user: null,
-      exercises: defaultExercises,
+      exercises: defaultExerciseLibrary,
       actionGroups: [],
       weeklyPlans: createEmptyWeeklyPlans(),
       records: [],
@@ -228,7 +254,7 @@ export const useAppStore = create<AppState>()(
 
       resetData: () => set({
         user: null,
-        exercises: defaultExercises,
+        exercises: defaultExerciseLibrary,
         actionGroups: [],
         weeklyPlans: createEmptyWeeklyPlans(),
         records: [],
@@ -249,7 +275,7 @@ export const useAppStore = create<AppState>()(
         return {
           ...data,
           user: normalized.user,
-          exercises: normalized.exercises.length ? normalized.exercises : defaultExercises,
+          exercises: normalized.exercises.length ? mergeExerciseLibrary(normalized.exercises) : defaultExerciseLibrary,
           actionGroups: normalized.actionGroups,
           weeklyPlans: normalized.weeklyPlans,
           records: normalized.records,

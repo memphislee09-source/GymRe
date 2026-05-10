@@ -11,10 +11,12 @@ import { ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { MOTIVATIONAL_QUOTES } from '../data/tips';
 import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
 import { ModifySessionModal } from '../components/ModifySessionModal';
+import { ExerciseGifButton, ExerciseGifModal } from '../components/ExerciseGifModal';
 import { PageTransition } from '../components/PageTransition';
 import { useTranslation } from 'react-i18next';
 import { selectWorkoutExercise } from '../utils/workoutNavigation';
 import { resolveActionGroupForDay } from '../utils/actionGroups';
+import { getExerciseMediaById } from '../data/exerciseMedia';
 
 // Define RoutineItem locally or import if exported. Assuming it is in types.
 // import type { RoutineItem } from '../types'; // already imported
@@ -221,6 +223,7 @@ const Home: React.FC = () => {
   // Modify Modal State
   const [showModifyModal, setShowModifyModal] = useState(false);
   const [modifyModalInitialView, setModifyModalInitialView] = useState<'list' | 'replace'>('list');
+  const [previewExercise, setPreviewExercise] = useState<{ name: string; gifPath: string } | null>(null);
 
   // Tips State
   const [dailyQuote] = useState(() => {
@@ -264,6 +267,16 @@ const Home: React.FC = () => {
     }
 
     toggleExerciseExpand(exerciseId);
+  };
+
+  const openExercisePreview = (exerciseId: string) => {
+    const exercise = exercises.find((item) => item.id === exerciseId);
+    const media = getExerciseMediaById(exerciseId);
+    if (!exercise || !media) return;
+    setPreviewExercise({
+      name: getName(exercise),
+      gifPath: media.gifPath,
+    });
   };
   const toggleSetComplete = (exIdx: number, setIdx: number) => {
     if (!activeSession.isActive) return;
@@ -547,35 +560,46 @@ const Home: React.FC = () => {
                 )}
               >
                 {/* Exercise Header */}
-                <button 
-                  onClick={() => handleExerciseHeaderClick(exSession.exerciseId, exIdx)}
-                  className={clsx(
-                    "w-full px-4 py-4 flex justify-between items-center transition-colors",
-                    isCurrent ? "bg-sky-50 hover:bg-sky-100" : "bg-slate-50 hover:bg-slate-100"
-                  )}
-                >
-                  <div className="flex items-center gap-3">
-                     <div className={clsx("p-2 rounded-lg transition-colors", isExerciseComplete ? "bg-emerald-100 text-emerald-600" : "bg-white text-sky-500")}>
-                        <Dumbbell size={20} />
-                     </div>
-                     <div className="text-left">
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-bold text-slate-800 text-base">{getName(exDef)}</h3>
-                          {isCurrent && currentStage === 'workout' && (
-                            <span className="rounded-full bg-sky-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                              {t('home.currentExercise')}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-slate-400">
-                          {exSession.sets.length} {t('home.sets')}
-                        </p>
-                     </div>
+                <div className={clsx(
+                  "w-full px-4 py-4 flex items-center justify-between transition-colors",
+                  isCurrent ? "bg-sky-50 hover:bg-sky-100" : "bg-slate-50 hover:bg-slate-100"
+                )}>
+                  <button
+                    type="button"
+                    onClick={() => handleExerciseHeaderClick(exSession.exerciseId, exIdx)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    <div className={clsx("p-2 rounded-lg transition-colors", isExerciseComplete ? "bg-emerald-100 text-emerald-600" : "bg-white text-sky-500")}>
+                      <Dumbbell size={20} />
+                    </div>
+                    <div className="min-w-0 text-left">
+                      <div className="flex items-center gap-2">
+                        <h3 className="truncate font-bold text-slate-800 text-base">{getName(exDef)}</h3>
+                        {isCurrent && currentStage === 'workout' && (
+                          <span className="rounded-full bg-sky-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                            {t('home.currentExercise')}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-400">
+                        {exSession.sets.length} {t('home.sets')}
+                      </p>
+                    </div>
+                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {getExerciseMediaById(exSession.exerciseId) && (
+                      <ExerciseGifButton onClick={() => openExercisePreview(exSession.exerciseId)} />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleExerciseHeaderClick(exSession.exerciseId, exIdx)}
+                      className="rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-200"
+                      aria-label={isExpanded ? t('plan.collapse') : t('plan.expand')}
+                    >
+                      {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                    </button>
                   </div>
-                  <div className="text-slate-400 p-1 rounded-full hover:bg-slate-200 transition-colors">
-                    {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-                  </div>
-                </button>
+                </div>
                 
                 {/* Exercise Details (Accordion Body) */}
                 {isExpanded && (
@@ -736,6 +760,12 @@ const Home: React.FC = () => {
           updateActiveSessionExercises(newExercises);
           haptics.notification(NotificationType.Success);
         }}
+      />
+      <ExerciseGifModal
+        isOpen={!!previewExercise}
+        exerciseName={previewExercise?.name || ''}
+        gifPath={previewExercise?.gifPath || ''}
+        onClose={() => setPreviewExercise(null)}
       />
       </div>
     </PageTransition>

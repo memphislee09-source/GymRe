@@ -10,6 +10,8 @@ import { Share } from '@capacitor/share';
 import { useBackButton } from '../hooks/useBackButton';
 import { PageTransition } from '../components/PageTransition';
 import { useTranslation } from 'react-i18next';
+import { ExerciseGifButton, ExerciseGifModal } from '../components/ExerciseGifModal';
+import { getExerciseMediaById } from '../data/exerciseMedia';
 
 const Settings: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -38,6 +40,7 @@ const Settings: React.FC = () => {
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup | 'all'>('all');
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [previewExercise, setPreviewExercise] = useState<{ name: string; gifPath: string } | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // New Exercise State
@@ -108,6 +111,15 @@ const Settings: React.FC = () => {
       isCustom: ex.isCustom
     });
     setShowAddForm(true);
+  };
+
+  const openExercisePreview = (exercise: Exercise) => {
+    const media = getExerciseMediaById(exercise.id);
+    if (!media) return;
+    setPreviewExercise({
+      name: i18n.language.startsWith('zh') ? exercise.nameZh : (exercise.nameEn || exercise.nameZh),
+      gifPath: media.gifPath,
+    });
   };
 
   const handleDelete = (id: string, name: string) => {
@@ -319,7 +331,13 @@ const Settings: React.FC = () => {
                           </span>
                       ))}
                    </div>
-                   
+
+                   {getExerciseMediaById(ex.id) && (
+                     <div className="flex justify-end">
+                       <ExerciseGifButton onClick={() => openExercisePreview(ex)} />
+                     </div>
+                   )}
+
                    {/* MET Value */}
                    <span className="text-[10px] text-slate-400">MET: {ex.metValue}</span>
 
@@ -704,6 +722,13 @@ const Settings: React.FC = () => {
             </div>
         </div>
       )}
+
+      <ExerciseGifModal
+        isOpen={!!previewExercise}
+        exerciseName={previewExercise?.name || ''}
+        gifPath={previewExercise?.gifPath || ''}
+        onClose={() => setPreviewExercise(null)}
+      />
       </div>
     </PageTransition>
   );

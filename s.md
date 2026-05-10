@@ -1,7 +1,7 @@
 # GymRe (健身记) - Project Status & Context
 
 **Last Updated:** 2026-05-10
-**Status:** 🚀 Action Group Baseline Verified / Workout Defaults & Plan Tips Updated
+**Status:** 🚀 Action Group Baseline Verified / Workout Defaults, Plan Tips & Exercise GIF Import Updated
 
 ## 1. Project Overview
 **GymRe** is a minimalist, local-first workout tracker built for serious lifters. It features no ads, no cloud dependency, and a focus on tracking sets, reps, volume, and reusable weekly action groups.
@@ -67,6 +67,7 @@ To comply with different app stores, we use Gradle Product Flavors in `android/a
 5.  **Plan Tips Added**: Weekly plan overview and action-group list now expose bottom-of-page guidance/tips.
 6.  **Release Variant Build Verified**: Both `googleRelease` and `chinaRelease` now build successfully from CLI.
 7.  **App Icons / Localization / Privacy**: Existing localization, icon, and store-compliance work remains in place.
+8.  **Exercise GIF Library Imported**: Imported 31 tutorial GIFs from `/Volumes/Movies/video`, expanded the library with 16 new exercises, and added play buttons across Home / Plan / Settings for exercises that have media.
 
 ## 5. Development & Build
 

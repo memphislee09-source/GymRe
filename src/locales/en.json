@@ -16,7 +16,8 @@
     "add": "Add",
     "create": "Create",
     "tips": "Tips",
-    "guide": "Guide"
+    "guide": "Guide",
+    "close": "Close"
   },
   "nav": {
     "home": "Home",
@@ -47,6 +48,10 @@
     "replaceActionGroup": "Replace Action Group",
     "replaceActionGroupHint": "Choose another action group for this workout only. Your weekly plan stays unchanged.",
     "modifyWorkout": "Modify Workout"
+  },
+  "exercise": {
+    "playGif": "Play exercise GIF",
+    "preview": "Exercise Preview"
   },
   "plan": {
     "monday": "Monday",

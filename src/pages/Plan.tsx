@@ -10,6 +10,8 @@ import { useBackButton } from '../hooks/useBackButton';
 import { PageTransition } from '../components/PageTransition';
 import { haptics } from '../utils/haptics';
 import { NotificationType, ImpactStyle } from '@capacitor/haptics';
+import { ExerciseGifButton, ExerciseGifModal } from '../components/ExerciseGifModal';
+import { getExerciseMediaById } from '../data/exerciseMedia';
 import {
   Activity,
   ArrowLeft,
@@ -76,6 +78,7 @@ const Plan: React.FC = () => {
   const [routineDuration, setRoutineDuration] = useState('');
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
   const [planFooterQuote] = useState(() => MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)]);
+  const [previewExercise, setPreviewExercise] = useState<{ name: string; gifPath: string } | null>(null);
 
   const MUSCLE_GROUPS: { value: MuscleGroup; label: string }[] = [
     { value: 'chest', label: t('muscle.chest') },
@@ -272,6 +275,15 @@ const Plan: React.FC = () => {
     return i18n.language.startsWith('zh') ? exercise.nameZh : (exercise.nameEn || exercise.nameZh);
   };
 
+  const openExercisePreview = (exerciseId: string) => {
+    const media = getExerciseMediaById(exerciseId);
+    if (!media) return;
+    setPreviewExercise({
+      name: resolveExerciseName(exerciseId),
+      gifPath: media.gifPath,
+    });
+  };
+
   const guideCard = (
     <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
       <h3 className="font-bold text-slate-800 mb-3 flex items-center gap-2">
@@ -459,10 +471,17 @@ const Plan: React.FC = () => {
                           <div className="space-y-2">
                             {group.exercises.length > 0 ? group.exercises.map((exercise, index) => (
                               <div key={`${exercise.exerciseId}-${index}`} className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
-                                <p className="text-sm font-medium text-slate-800">{resolveExerciseName(exercise.exerciseId)}</p>
-                                <p className="text-xs text-slate-400">
-                                  {exercise.targetSets} {t('home.sets')} · {exercise.targetReps} {t('home.reps')} · {exercise.targetLoad}kg
-                                </p>
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-medium text-slate-800">{resolveExerciseName(exercise.exerciseId)}</p>
+                                    <p className="text-xs text-slate-400">
+                                      {exercise.targetSets} {t('home.sets')} · {exercise.targetReps} {t('home.reps')} · {exercise.targetLoad}kg
+                                    </p>
+                                  </div>
+                                  {getExerciseMediaById(exercise.exerciseId) && (
+                                    <ExerciseGifButton onClick={() => openExercisePreview(exercise.exerciseId)} />
+                                  )}
+                                </div>
                               </div>
                             )) : (
                               <p className="text-xs text-slate-400">{t('plan.noExercises')}</p>
@@ -619,8 +638,13 @@ const Plan: React.FC = () => {
               return (
                 <div key={`${planItem.exerciseId}-${index}`} className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
                   <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-bold text-slate-900">{i18n.language.startsWith('zh') ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-bold text-slate-900">{i18n.language.startsWith('zh') ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
+                        {getExerciseMediaById(planItem.exerciseId) && (
+                          <ExerciseGifButton onClick={() => openExercisePreview(planItem.exerciseId)} />
+                        )}
+                      </div>
                       <p className="text-xs text-slate-500">{planItem.exerciseId}</p>
                     </div>
                     <button onClick={() => removeExercise(index)} className="text-slate-400 hover:text-red-500">
@@ -787,6 +811,13 @@ const Plan: React.FC = () => {
           </div>
         </div>
       )}
+
+      <ExerciseGifModal
+        isOpen={!!previewExercise}
+        exerciseName={previewExercise?.name || ''}
+        gifPath={previewExercise?.gifPath || ''}
+        onClose={() => setPreviewExercise(null)}
+      />
     </>
   );
 };

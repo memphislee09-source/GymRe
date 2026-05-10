@@ -16,7 +16,8 @@
     "add": "添加",
     "create": "创建",
     "tips": "提示",
-    "guide": "指南"
+    "guide": "指南",
+    "close": "关闭"
   },
   "nav": {
     "home": "首页",
@@ -47,6 +48,10 @@
     "replaceActionGroup": "临时更换动作组",
     "replaceActionGroupHint": "仅对本次训练生效，周计划不会被修改。",
     "modifyWorkout": "调整训练"
+  },
+  "exercise": {
+    "playGif": "观看动作 GIF",
+    "preview": "动作预览"
   },
   "plan": {
     "monday": "周一",
