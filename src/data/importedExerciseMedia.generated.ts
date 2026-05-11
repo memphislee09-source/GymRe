@@ -5,6 +5,26 @@ export interface ImportedExerciseMedia {
 }
 
 export const importedExerciseMedia: Record<string, ImportedExerciseMedia> = {
+  "bent-knee-lying-twist": {
+    "gifPath": "/exercise-gifs/bent-knee-lying-twist.gif",
+    "sourceVideoName": "bent knee lying twist",
+    "sourceVideoFile": "bent knee lying twist.gif"
+  },
+  "bulgarian-split-squat": {
+    "gifPath": "/exercise-gifs/bulgarian-split-squat.gif",
+    "sourceVideoName": "保加利亚深蹲",
+    "sourceVideoFile": "保加利亚深蹲.gif"
+  },
+  "goblet-squat": {
+    "gifPath": "/exercise-gifs/goblet-squat.gif",
+    "sourceVideoName": "酒杯深蹲",
+    "sourceVideoFile": "酒杯深蹲.gif"
+  },
+  "kettlebell-sumo-squat": {
+    "gifPath": "/exercise-gifs/kettlebell-sumo-squat.gif",
+    "sourceVideoName": "kettlebell sumo aquat",
+    "sourceVideoFile": "kettlebell sumo aquat.gif"
+  },
   "squat": {
     "gifPath": "/exercise-gifs/squat.gif",
     "sourceVideoName": "The perfect squat Explained in 30 Seconds!",

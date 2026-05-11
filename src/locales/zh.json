@@ -98,7 +98,9 @@
     "groupNamePlaceholder": "例如：胸背推练",
     "selected": "已选中",
     "unassigned": "未分配",
-    "noActionGroups": "还没有动作组，先创建一个吧"
+    "noActionGroups": "还没有动作组，先创建一个吧",
+    "clearAssignment": "清除",
+    "deleteActionGroup": "删除动作组"
   },
   "stats": {
     "title": "数据统计",

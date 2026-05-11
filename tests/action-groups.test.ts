@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import {
   createEmptyWeeklyPlans,
   createNewActionGroup,
+  deleteActionGroupWithCleanup,
   migrateLegacyPlanData,
+  clearActionGroupAssignmentForDay,
   resolveActionGroupForDay,
 } from '../src/utils/actionGroups.ts';
 
@@ -59,4 +61,36 @@ test('createNewActionGroup keeps group name and routines intact', () => {
   assert.equal(group.name, 'Push Day');
   assert.equal(group.warmup?.[0].id, 'warm-1');
   assert.equal(group.cooldown?.[0].id, 'cool-1');
+});
+
+test('deleteActionGroupWithCleanup removes the group and clears weekly plan references', () => {
+  const result = deleteActionGroupWithCleanup(
+    [
+      { id: 'group-1', name: 'Push', muscleGroups: ['chest'], exercises: [], warmup: [], cooldown: [] },
+      { id: 'group-2', name: 'Pull', muscleGroups: ['back'], exercises: [], warmup: [], cooldown: [] },
+    ],
+    [
+      { dayOfWeek: 1, actionGroupId: 'group-1' },
+      { dayOfWeek: 2, actionGroupId: 'group-2' },
+    ],
+    'group-1',
+  );
+
+  assert.equal(result.actionGroups.length, 1);
+  assert.equal(result.actionGroups[0].id, 'group-2');
+  assert.equal(result.weeklyPlans[0].actionGroupId, null);
+  assert.equal(result.weeklyPlans[1].actionGroupId, 'group-2');
+});
+
+test('clearActionGroupAssignmentForDay clears one weekday assignment', () => {
+  const result = clearActionGroupAssignmentForDay(
+    [
+      { dayOfWeek: 1, actionGroupId: 'group-1' },
+      { dayOfWeek: 2, actionGroupId: 'group-2' },
+    ],
+    2,
+  );
+
+  assert.equal(result.find((item) => item.dayOfWeek === 1)?.actionGroupId, 'group-1');
+  assert.equal(result.find((item) => item.dayOfWeek === 2)?.actionGroupId, null);
 });

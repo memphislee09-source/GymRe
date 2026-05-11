@@ -24,6 +24,7 @@ import {
   Trash2,
   X,
   ChevronRight,
+  XCircle,
 } from 'lucide-react';
 
 type PlanView = 'overview' | 'list' | 'editor';
@@ -67,6 +68,7 @@ const Plan: React.FC = () => {
     exercises,
     addActionGroup,
     updateActionGroup,
+    deleteActionGroup,
     assignActionGroupToDay,
   } = useAppStore();
 
@@ -269,6 +271,21 @@ const Plan: React.FC = () => {
     resetToList();
   };
 
+  const handleDeleteGroup = () => {
+    if (!draft.id) return;
+    if (!confirm(t('common.delete') + ` "${draft.name || t('plan.groupName')}" ?`)) return;
+
+    deleteActionGroup(draft.id);
+    haptics.notification(NotificationType.Success);
+    resetToList();
+  };
+
+  const handleClearAssignment = () => {
+    if (!selectedDay || !selectedActionGroup) return;
+    assignActionGroupToDay(selectedDay, null);
+    haptics.impact(ImpactStyle.Light);
+  };
+
   const resolveExerciseName = (exerciseId: string) => {
     const exercise = exercises.find((item) => item.id === exerciseId);
     if (!exercise) return exerciseId;
@@ -285,11 +302,11 @@ const Plan: React.FC = () => {
   };
 
   const guideCard = (
-    <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
-      <h3 className="font-bold text-slate-800 mb-3 flex items-center gap-2">
+    <div className="mt-6 space-y-3">
+      <h3 className="font-bold text-slate-800 flex items-center gap-2">
         <span className="text-xl">💡</span> {t('plan.guideTitle')}
       </h3>
-      <p className="text-sm text-slate-600 leading-relaxed mb-4 text-justify">
+      <p className="text-sm text-slate-600 leading-relaxed text-justify">
         {t(EDUCATIONAL_CONTENT_KEYS.intro)}
       </p>
       <ul className="space-y-2">
@@ -348,15 +365,10 @@ const Plan: React.FC = () => {
             );
           })}
         </div>
-        <div className="mt-6">
-          <div className="bg-white rounded-2xl border border-slate-100 p-5 text-center shadow-sm">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-slate-400 font-bold mb-3">
-              {t('common.tips')}
-            </p>
-            <p className="text-sm text-slate-500 italic leading-relaxed">
-              "{t(planFooterQuote)}"
-            </p>
-          </div>
+        <div className="mt-6 text-center">
+          <p className="text-xs text-slate-400 italic font-medium px-8">
+            "{t(planFooterQuote)}"
+          </p>
         </div>
       </PageTransition>
     );
@@ -375,13 +387,25 @@ const Plan: React.FC = () => {
               <p className="text-xs text-slate-500">{t('plan.actionGroupList')}</p>
             </div>
           </div>
-          <button
-            onClick={openCreateGroup}
-            className="p-2 rounded-full bg-sky-500 text-white shadow-lg shadow-sky-200"
-            aria-label={t('plan.addActionGroup')}
-          >
-            <Plus size={18} />
-          </button>
+          <div className="flex items-center gap-2">
+            {selectedActionGroup && (
+              <button
+                onClick={handleClearAssignment}
+                className="flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 shadow-sm hover:bg-slate-50"
+                aria-label={t('plan.clearAssignment')}
+              >
+                <XCircle size={14} />
+                {t('plan.clearAssignment')}
+              </button>
+            )}
+            <button
+              onClick={openCreateGroup}
+              className="p-2 rounded-full bg-sky-500 text-white shadow-lg shadow-sky-200"
+              aria-label={t('plan.addActionGroup')}
+            >
+              <Plus size={18} />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 pb-28 space-y-4">
@@ -759,6 +783,16 @@ const Plan: React.FC = () => {
               <Save size={20} />
               {t('common.save')}
             </button>
+
+            {draft.id && (
+              <button
+                onClick={handleDeleteGroup}
+                className="w-full py-3 bg-white text-red-600 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-red-50 active:scale-95 transition-all border border-red-200 border-dashed"
+              >
+                <Trash2 size={20} />
+                {t('plan.deleteActionGroup')}
+              </button>
+            )}
 
             <button
               onClick={resetToList}

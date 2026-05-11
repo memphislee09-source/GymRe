@@ -88,6 +88,24 @@ export function resolveActionGroupForDay(
   return actionGroups.find((item) => item.id === weeklyPlan.actionGroupId) || null;
 }
 
+export function deleteActionGroupWithCleanup(
+  actionGroups: ActionGroup[],
+  weeklyPlans: WeeklyPlan[],
+  id: string,
+): { actionGroups: ActionGroup[]; weeklyPlans: WeeklyPlan[] } {
+  return {
+    actionGroups: actionGroups.filter((item) => item.id !== id),
+    weeklyPlans: weeklyPlans.map((plan) => (plan.actionGroupId === id ? { ...plan, actionGroupId: null } : plan)),
+  };
+}
+
+export function clearActionGroupAssignmentForDay(
+  weeklyPlans: WeeklyPlan[],
+  dayOfWeek: number,
+): WeeklyPlan[] {
+  return weeklyPlans.map((plan) => (plan.dayOfWeek === dayOfWeek ? { ...plan, actionGroupId: null } : plan));
+}
+
 export function normalizeImportedAppData(data: AppImportData | LegacyAppData): NormalizedAppData {
   if ('actionGroups' in data || 'weeklyPlans' in data) {
     return {

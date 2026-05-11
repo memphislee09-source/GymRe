@@ -2,6 +2,58 @@ import type { Exercise } from '../types';
 
 export const importedExercises: Exercise[] = [
   {
+    "id": "bent-knee-lying-twist",
+    "nameZh": "屈膝仰卧转体",
+    "nameEn": "Bent Knee Lying Twist",
+    "muscleGroup": [
+      "core"
+    ],
+    "metValue": 3.5,
+    "isCustom": false,
+    "defaultSets": 3,
+    "defaultReps": 20,
+    "gifPath": "/exercise-gifs/bent-knee-lying-twist.gif"
+  },
+  {
+    "id": "bulgarian-split-squat",
+    "nameZh": "保加利亚深蹲",
+    "nameEn": "Bulgarian Split Squat",
+    "muscleGroup": [
+      "legs"
+    ],
+    "metValue": 5.8,
+    "isCustom": false,
+    "defaultSets": 3,
+    "defaultReps": 10,
+    "gifPath": "/exercise-gifs/bulgarian-split-squat.gif"
+  },
+  {
+    "id": "goblet-squat",
+    "nameZh": "酒杯深蹲",
+    "nameEn": "Goblet Squat",
+    "muscleGroup": [
+      "legs"
+    ],
+    "metValue": 5.0,
+    "isCustom": false,
+    "defaultSets": 3,
+    "defaultReps": 12,
+    "gifPath": "/exercise-gifs/goblet-squat.gif"
+  },
+  {
+    "id": "kettlebell-sumo-squat",
+    "nameZh": "壶铃相扑深蹲",
+    "nameEn": "Kettlebell Sumo Squat",
+    "muscleGroup": [
+      "legs"
+    ],
+    "metValue": 5.5,
+    "isCustom": false,
+    "defaultSets": 3,
+    "defaultReps": 12,
+    "gifPath": "/exercise-gifs/kettlebell-sumo-squat.gif"
+  },
+  {
     "id": "barbell-row",
     "nameZh": "杠铃划船",
     "nameEn": "Barbell Row",
@@ -20,8 +72,7 @@ export const importedExercises: Exercise[] = [
     "nameZh": "杠铃深蹲",
     "nameEn": "Barbell Squat",
     "muscleGroup": [
-      "legs",
-      "core"
+      "legs"
     ],
     "metValue": 6,
     "isCustom": false,
@@ -102,8 +153,7 @@ export const importedExercises: Exercise[] = [
     "nameZh": "哑铃箭步蹲",
     "nameEn": "Dumbbell Lunge",
     "muscleGroup": [
-      "legs",
-      "core"
+      "legs"
     ],
     "metValue": 5.5,
     "isCustom": false,
@@ -160,6 +210,7 @@ export const importedExercises: Exercise[] = [
     "muscleGroup": [
       "chest",
       "arms",
+      "shoulders",
       "core"
     ],
     "metValue": 5,
@@ -173,9 +224,9 @@ export const importedExercises: Exercise[] = [
     "nameZh": "倒V俯卧撑",
     "nameEn": "Pike Push Up",
     "muscleGroup": [
+      "chest",
       "shoulders",
-      "arms",
-      "core"
+      "arms"
     ],
     "metValue": 5,
     "isCustom": false,
@@ -201,8 +252,7 @@ export const importedExercises: Exercise[] = [
     "nameZh": "史密斯深蹲",
     "nameEn": "Smith Machine Squat",
     "muscleGroup": [
-      "legs",
-      "core"
+      "legs"
     ],
     "metValue": 6,
     "isCustom": false,

@@ -98,7 +98,9 @@
     "groupNamePlaceholder": "e.g. Push/Pull Split",
     "selected": "Selected",
     "unassigned": "Unassigned",
-    "noActionGroups": "No action groups yet. Create your first one."
+    "noActionGroups": "No action groups yet. Create your first one.",
+    "clearAssignment": "Clear",
+    "deleteActionGroup": "Delete Group"
   },
   "stats": {
     "title": "Statistics",

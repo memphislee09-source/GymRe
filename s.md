@@ -1,7 +1,7 @@
 # GymRe (健身记) - Project Status & Context
 
 **Last Updated:** 2026-05-11
-**Status:** 🚀 Signed Release APK Verified / Workout Defaults, Plan Tips, Exercise GIF Import, and v1.1.0 Release Notes Updated
+**Status:** 🚀 Signed Release APK Verified / Action Group Delete/Clear, Workout Defaults, Plan Tips, Exercise GIF Import, and v1.1.0 Release Notes Updated
 
 ## 1. Project Overview
 **GymRe** is a minimalist, local-first workout tracker built for serious lifters. It features no ads, no cloud dependency, and a focus on tracking sets, reps, volume, and reusable weekly action groups.
@@ -56,6 +56,7 @@ To comply with different app stores, we use Gradle Product Flavors in `android/a
 *   **Normalized Data Model:** Persisted plan data now uses `actionGroups` plus `weeklyPlans`, instead of one plan per day.
 *   **Plan Editing:** The Plan page manages reusable action groups with editable name, muscles, warm-up, workout, and cool-down content.
 *   **Day Assignment:** The weekday overview routes into a day-specific action-group list, and unassigned days render as rest days.
+*   **Action Group Maintenance:** The action-group editor can delete the current group, and the day-specific list can clear today’s assignment.
 *   **Details UI:** Each action-group card can expand in-place to show full read-only details without leaving the list.
 *   **Guide Placement:** The "Planning Guide" card now lives at the bottom of the action-group list page, and the weekly overview page shows a random tip from `tips.motivational` at the bottom.
 

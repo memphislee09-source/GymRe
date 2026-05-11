@@ -15,6 +15,8 @@ import type {
 import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
 import {
   createEmptyWeeklyPlans,
+  clearActionGroupAssignmentForDay,
+  deleteActionGroupWithCleanup,
   resolveActionGroupForDay,
   normalizeImportedAppData,
 } from '../utils/actionGroups';
@@ -163,14 +165,20 @@ export const useAppStore = create<AppState>()(
       })),
 
       deleteActionGroup: (id: string) => set((state) => ({
-        actionGroups: state.actionGroups.filter((item) => item.id !== id),
-        weeklyPlans: state.weeklyPlans.map((plan) => (plan.actionGroupId === id ? { ...plan, actionGroupId: null } : plan)),
+        ...deleteActionGroupWithCleanup(state.actionGroups, state.weeklyPlans, id),
       })),
 
       assignActionGroupToDay: (dayOfWeek: number, actionGroupId: string | null) => set((state) => ({
-        weeklyPlans: state.weeklyPlans.some((plan) => plan.dayOfWeek === dayOfWeek)
-          ? state.weeklyPlans.map((plan) => (plan.dayOfWeek === dayOfWeek ? { ...plan, actionGroupId } : plan))
-          : [...state.weeklyPlans, { dayOfWeek, actionGroupId }],
+        weeklyPlans: actionGroupId === null
+          ? clearActionGroupAssignmentForDay(
+            state.weeklyPlans.some((plan) => plan.dayOfWeek === dayOfWeek)
+              ? state.weeklyPlans
+              : [...state.weeklyPlans, { dayOfWeek, actionGroupId: null }],
+            dayOfWeek,
+          )
+          : state.weeklyPlans.some((plan) => plan.dayOfWeek === dayOfWeek)
+            ? state.weeklyPlans.map((plan) => (plan.dayOfWeek === dayOfWeek ? { ...plan, actionGroupId } : plan))
+            : [...state.weeklyPlans, { dayOfWeek, actionGroupId }],
       })),
 
       updateWeekdayPlans: (weeklyPlans: WeeklyPlan[]) => set({ weeklyPlans }),
