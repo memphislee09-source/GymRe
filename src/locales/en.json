@@ -146,8 +146,12 @@
     "weight": "Weight",
     "height": "Height",
     "nameNative": "Name (Native)",
+    "nameNativeHint": "This is the Chinese name shown in the app.",
     "nameEnglish": "Name (English - Optional)",
-    "metValue": "MET Value (Default 3.5)"
+    "nameEnglishHint": "Used in the English UI. Leave it blank if you do not need it.",
+    "muscleGroupHint": "You can select more than one muscle group for filtering and categorization.",
+    "metValue": "MET Value (Default 3.5)",
+    "metValueHint": "Higher values mean the exercise is more intense and burns more energy."
   },
   "muscle": {
     "chest": "Chest",

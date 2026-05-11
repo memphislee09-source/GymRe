@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { selectWorkoutExercise } from '../utils/workoutNavigation';
 import { resolveActionGroupForDay } from '../utils/actionGroups';
 import { getExerciseMediaById } from '../data/exerciseMedia';
+import { estimateWorkoutCalories } from '../utils/calorieEstimation';
 
 // Define RoutineItem locally or import if exported. Assuming it is in types.
 // import type { RoutineItem } from '../types'; // already imported
@@ -350,15 +351,7 @@ const Home: React.FC = () => {
     const endTime = new Date().toISOString();
     const durationSeconds = differenceInSeconds(new Date(endTime), new Date(activeSession.startTime));
 
-    let totalCalories = 0;
-    activeSession.exercises.forEach((exSession) => {
-        const exDef = exercises.find((e) => e.id === exSession.exerciseId);
-        const completedSets = exSession.sets.filter((s) => s.completed).length;
-        if(exDef) {
-            const timeHours = (completedSets * 2.5) / 60;
-            totalCalories += exDef.metValue * user.weight * timeHours;
-        }
-    });
+    const totalCalories = estimateWorkoutCalories(activeSession.exercises, exercises, user.weight);
 
     const record: WorkoutRecord = {
       id: Date.now().toString(),
@@ -367,7 +360,7 @@ const Home: React.FC = () => {
       endTime,
       durationSeconds,
       exercises: activeSession.exercises,
-      totalCalories: Math.round(totalCalories),
+      totalCalories,
     };
 
     addRecord(record);
@@ -375,7 +368,7 @@ const Home: React.FC = () => {
     // Show Celebration
     setLastWorkoutStats({
       duration: durationSeconds,
-      calories: Math.round(totalCalories),
+      calories: totalCalories,
       exercises: activeSession.exercises.length
     });
     setShowCelebration(true);

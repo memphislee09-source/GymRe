@@ -155,21 +155,30 @@ cd android
 ./gradlew :app:assembleGoogleRelease :app:assembleChinaRelease --no-daemon
 ```
 
-本地已验证可产出以下 release APK：
+如果本地存在 `android/keystore.properties`，release 构建会自动使用其中的签名信息并产出已签名 APK：
+
+```properties
+storeFile=/Users/memphis/.config/gymre/release.jks
+storePassword=your-password
+keyAlias=gymre-release
+keyPassword=your-password
+```
+
+本地已验证可产出以下 signed release APK：
 
 ```bash
-android/app/build/outputs/apk/google/release/app-google-release-unsigned.apk
-android/app/build/outputs/apk/china/release/app-china-release-unsigned.apk
+android/app/build/outputs/apk/google/release/app-google-release.apk
+android/app/build/outputs/apk/china/release/app-china-release.apk
 ```
 
 ### 5. Release 签名说明
 
-当前仓库里**没有提交 release keystore / signingConfig**，因此命令行产物是 **unsigned release APK**，可用于验证 release 变体构建是否通过，但不能直接作为最终上架包。
+当前仓库里**没有提交 release keystore 本体**，但 `android/app/build.gradle` 会读取本地 `android/keystore.properties` 进行签名，因此命令行可以产出 **signed release APK**。
 
 如需上架或分发，请额外配置：
 
 *   release keystore (`.jks` / `.keystore`)
-*   `android/app/build.gradle` 中的 `signingConfigs`
+*   `android/keystore.properties`
 *   对应 flavor 的 signed `release` 构建
 
 ### 6. Android Studio

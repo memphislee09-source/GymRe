@@ -33,3 +33,4 @@ android/app/src/main/assets/public
 android/*.iml
 android/captures
 android/.externalNativeBuild
+android/keystore.properties

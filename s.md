@@ -1,7 +1,7 @@
 # GymRe (健身记) - Project Status & Context
 
-**Last Updated:** 2026-05-10
-**Status:** 🚀 Action Group Baseline Verified / Workout Defaults, Plan Tips & Exercise GIF Import Updated
+**Last Updated:** 2026-05-11
+**Status:** 🚀 Signed Release APK Verified / Workout Defaults, Plan Tips, Exercise GIF Import, and v1.1.0 Release Notes Updated
 
 ## 1. Project Overview
 **GymRe** is a minimalist, local-first workout tracker built for serious lifters. It features no ads, no cloud dependency, and a focus on tracking sets, reps, volume, and reusable weekly action groups.
@@ -25,7 +25,7 @@
 ### 🌍 Localization (i18n)
 *   **Strategy:** Bilingual support (English/Chinese).
 *   **Implementation:**
-    *   `src/locales/en.json` & `zh.json`: UI strings and Tips.
+*   `src/locales/en.json` & `zh.json`: UI strings and Tips.
     *   `src/data/routines.ts`: Contains structured data with `nameZh`, `nameEn`, `durationOrReps`, and `durationOrRepsEn`.
     *   **Display Logic:** Components (`Home.tsx`, `Plan.tsx`) use `i18n.language.startsWith('zh')` to select the correct field.
     *   **Strict Mode:** In English mode, no Chinese characters are displayed. If `nameEn` is missing (rare), it falls back to `nameZh`.
@@ -93,15 +93,15 @@ cd android
 ./gradlew :app:assembleGoogleRelease :app:assembleChinaRelease --no-daemon
 ```
 
-Verified release APK outputs:
+Verified signed release APK outputs:
 
-*   `android/app/build/outputs/apk/google/release/app-google-release-unsigned.apk`
-*   `android/app/build/outputs/apk/china/release/app-china-release-unsigned.apk`
+*   `android/app/build/outputs/apk/google/release/app-google-release.apk`
+*   `android/app/build/outputs/apk/china/release/app-china-release.apk`
 
 Important:
 
-*   These are **unsigned** release APKs.
-*   Current repo state has no committed `signingConfig` or keystore for release signing.
+*   These are **signed** release APKs when `android/keystore.properties` is present.
+*   The repository does not commit the keystore itself.
 *   Release builds require **Java 21**.
 
 ### Android Studio (Crucial)
@@ -110,10 +110,9 @@ Important:
 *   **Release Selection**: For release verification or archive prep, explicitly select `googleRelease` or `chinaRelease`.
 
 ## 6. Next Steps (Immediate)
-1.  **Release Signing**:
-    *   Generate / import release keystore (`.jks`).
-    *   Add `signingConfigs` to `android/app/build.gradle`.
-    *   Produce signed `googleRelease` / `chinaRelease` artifacts.
+1.  **Release Distribution**:
+    *   Use the signed `googleRelease` / `chinaRelease` artifacts from `android/app/build/outputs/apk/...`.
+    *   Confirm the target phone accepts the APK flavor you want to install.
 2.  **Flavor-Specific Distribution Prep**:
     *   Use `googleRelease` for Play Store distribution.
     *   Use `chinaRelease` for domestic Android channels.

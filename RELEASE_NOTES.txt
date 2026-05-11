@@ -1,17 +1,8 @@
-# Release Notes - v1.0.0
+# Release Notes - v1.1.0
 
-## 🚀 Initial Release / 首次发布
+## ✨ Highlights / 主要更新
 
-GymRe (健身记) is now available!
-GymRe (健身记) 正式上线！
-
-### ✨ Key Features / 核心功能
-*   **Minimalist Tracking**: Log sets, reps, and weight with zero distractions.
-*   **Weekly Planning**: Set flexible workout schedules for every day of the week.
-*   **Visual Statistics**: Track your progress with Muscle Distribution and Volume/Calories trend charts.
-*   **Privacy First**: 100% Local storage. No cloud, no tracking, no ads.
-*   **Bilingual Support**: Full English and Chinese (Simplified) support.
-
-### 🛠️ Improvements / 改进
-*   **New Icon**: Fresh adaptive icon design.
-*   **Optimized Performance**: Fast startup and smooth interactions powered by React 18 & Capacitor.
+*   **Action Library Hints**: The add-exercise modal now explains each input field more clearly.
+*   **Calories Fixed**: Workout calorie estimates now account for body weight and completed training volume.
+*   **Signed Release APKs**: Local release builds are now signed and ready to install on a device.
+*   **Release Metadata**: App version is now aligned at `1.1.0` across the web app and Android build.

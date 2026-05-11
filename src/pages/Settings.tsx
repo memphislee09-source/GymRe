@@ -156,7 +156,7 @@ const Settings: React.FC = () => {
       weeklyPlans,
       records,
       exportDate: new Date().toISOString(),
-      version: '1.0'
+      version: '1.1'
     };
     
     const jsonString = JSON.stringify(data, null, 2);
@@ -377,6 +377,7 @@ const Settings: React.FC = () => {
                     onChange={(e) => setNewExercise({...newExercise, nameZh: e.target.value})}
                     onFocus={(e) => e.target.select()}
                   />
+                  <p className="text-[11px] text-slate-400 -mt-2">{t('settings.nameNativeHint')}</p>
                   <input
                     placeholder={t('settings.nameEnglish')}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
@@ -384,8 +385,10 @@ const Settings: React.FC = () => {
                     onChange={(e) => setNewExercise({...newExercise, nameEn: e.target.value})}
                     onFocus={(e) => e.target.select()}
                   />
+                  <p className="text-[11px] text-slate-400 -mt-2">{t('settings.nameEnglishHint')}</p>
                   <div>
                     <label className="block text-sm text-slate-500 mb-2">{t('plan.targetMuscle')}</label>
+                    <p className="text-[11px] text-slate-400 mb-2">{t('settings.muscleGroupHint')}</p>
                     <div className="flex flex-wrap gap-2">
                       {muscleGroups.map((group) => (
                         <button
@@ -422,6 +425,7 @@ const Settings: React.FC = () => {
                     onChange={(e) => setNewExercise({...newExercise, metValue: parseFloat(e.target.value)})}
                     onFocus={(e) => e.target.select()}
                   />
+                  <p className="text-[11px] text-slate-400 -mt-2">{t('settings.metValueHint')}</p>
                   
                   <div className="flex gap-3 mt-6">
                     <button 
@@ -463,7 +467,7 @@ const Settings: React.FC = () => {
                
                <div className="text-center space-y-1">
                   <h3 className="text-2xl font-bold text-slate-900">{t('common.appName')}</h3>
-                  <p className="text-sm text-slate-400 font-mono">v1.0.0</p>
+                  <p className="text-sm text-slate-400 font-mono">v1.1.0</p>
                </div>
 
                <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 text-center max-w-xs">
@@ -628,7 +632,7 @@ const Settings: React.FC = () => {
                   </div>
                   <div className="text-left">
                     <div className="font-bold text-slate-900">{t('settings.aboutApp')}</div>
-                    <div className="text-xs text-slate-500">v1.0.0</div>
+                    <div className="text-xs text-slate-500">v1.1.0</div>
                   </div>
                 </div>
                 <ChevronRight className="text-slate-300" size={20} />
