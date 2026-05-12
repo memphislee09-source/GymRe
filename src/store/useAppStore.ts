@@ -23,15 +23,8 @@ import {
 import { createSessionExercisesFromGroup } from '../utils/workoutHistory';
 import { defaultExercises } from '../data/exercises';
 import { importedExercises } from '../data/importedExercises.generated.ts';
-import { importedExerciseMedia } from '../data/importedExerciseMedia.generated.ts';
 
-const buildDefaultExerciseLibrary = (): Exercise[] => {
-  const sourceExercises = [...defaultExercises, ...importedExercises];
-  return sourceExercises.map((exercise) => {
-    const media = importedExerciseMedia[exercise.id];
-    return media ? { ...exercise, gifPath: media.gifPath } : exercise;
-  });
-};
+const buildDefaultExerciseLibrary = (): Exercise[] => [...defaultExercises, ...importedExercises];
 
 const defaultExerciseLibrary = buildDefaultExerciseLibrary();
 
@@ -39,11 +32,9 @@ const mergeExerciseLibrary = (exercises: Exercise[]): Exercise[] => {
   const byId = new Map(defaultExerciseLibrary.map((exercise) => [exercise.id, exercise]));
   for (const exercise of exercises) {
     const existing = byId.get(exercise.id);
-    const media = importedExerciseMedia[exercise.id];
     byId.set(exercise.id, {
       ...(existing || exercise),
       ...exercise,
-      gifPath: exercise.gifPath || media?.gifPath || existing?.gifPath,
     });
   }
   return [...byId.values()];

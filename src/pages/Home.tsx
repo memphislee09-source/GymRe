@@ -11,12 +11,10 @@ import { ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { MOTIVATIONAL_QUOTES } from '../data/tips';
 import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
 import { ModifySessionModal } from '../components/ModifySessionModal';
-import { ExerciseGifButton, ExerciseGifModal } from '../components/ExerciseGifModal';
 import { PageTransition } from '../components/PageTransition';
 import { useTranslation } from 'react-i18next';
 import { selectWorkoutExercise } from '../utils/workoutNavigation';
 import { resolveActionGroupForDay } from '../utils/actionGroups';
-import { getExerciseMediaById } from '../data/exerciseMedia';
 import { estimateWorkoutCalories } from '../utils/calorieEstimation';
 
 // Define RoutineItem locally or import if exported. Assuming it is in types.
@@ -224,7 +222,6 @@ const Home: React.FC = () => {
   // Modify Modal State
   const [showModifyModal, setShowModifyModal] = useState(false);
   const [modifyModalInitialView, setModifyModalInitialView] = useState<'list' | 'replace'>('list');
-  const [previewExercise, setPreviewExercise] = useState<{ name: string; gifPath: string } | null>(null);
 
   // Tips State
   const [dailyQuote] = useState(() => {
@@ -270,15 +267,6 @@ const Home: React.FC = () => {
     toggleExerciseExpand(exerciseId);
   };
 
-  const openExercisePreview = (exerciseId: string) => {
-    const exercise = exercises.find((item) => item.id === exerciseId);
-    const media = getExerciseMediaById(exerciseId);
-    if (!exercise || !media) return;
-    setPreviewExercise({
-      name: getName(exercise),
-      gifPath: media.gifPath,
-    });
-  };
   const toggleSetComplete = (exIdx: number, setIdx: number) => {
     if (!activeSession.isActive) return;
 
@@ -580,9 +568,6 @@ const Home: React.FC = () => {
                     </div>
                   </button>
                   <div className="flex items-center gap-1 shrink-0">
-                    {getExerciseMediaById(exSession.exerciseId) && (
-                      <ExerciseGifButton onClick={() => openExercisePreview(exSession.exerciseId)} />
-                    )}
                     <button
                       type="button"
                       onClick={() => handleExerciseHeaderClick(exSession.exerciseId, exIdx)}
@@ -753,12 +738,6 @@ const Home: React.FC = () => {
           updateActiveSessionExercises(newExercises);
           haptics.notification(NotificationType.Success);
         }}
-      />
-      <ExerciseGifModal
-        isOpen={!!previewExercise}
-        exerciseName={previewExercise?.name || ''}
-        gifPath={previewExercise?.gifPath || ''}
-        onClose={() => setPreviewExercise(null)}
       />
       </div>
     </PageTransition>

@@ -55,10 +55,6 @@
     "temporaryPlanActive": "本次动作组已生效",
     "modifyWorkout": "调整训练"
   },
-  "exercise": {
-    "playGif": "观看动作 GIF",
-    "preview": "动作预览"
-  },
   "plan": {
     "monday": "周一",
     "tuesday": "周二",

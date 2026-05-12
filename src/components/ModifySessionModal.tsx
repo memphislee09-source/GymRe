@@ -8,8 +8,6 @@ import { useTranslation } from 'react-i18next';
 import { getLatestExerciseLoad } from '../utils/workoutHistory';
 import { haptics } from '../utils/haptics';
 import { NotificationType } from '@capacitor/haptics';
-import { ExerciseGifButton, ExerciseGifModal } from './ExerciseGifModal';
-import { getExerciseMediaById } from '../data/exerciseMedia';
 
 interface ModifySessionModalProps {
   isOpen: boolean;
@@ -50,7 +48,6 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
   // Config View State
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const [configParams, setConfigParams] = useState({ sets: 3, reps: 10, load: 0 });
-  const [previewExercise, setPreviewExercise] = useState<{ name: string; gifPath: string } | null>(null);
 
   // Handle Android Back Button
   useBackButton(() => {
@@ -114,16 +111,6 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
         load: getLatestExerciseLoad(records, exerciseId) || 0
     });
     setView('config');
-  };
-
-  const openExercisePreview = (exerciseId: string) => {
-    const exercise = exercises.find((item) => item.id === exerciseId);
-    const media = getExerciseMediaById(exerciseId);
-    if (!exercise || !media) return;
-    setPreviewExercise({
-      name: i18n.language === 'zh' ? exercise.nameZh : (exercise.nameEn || exercise.nameZh),
-      gifPath: media.gifPath,
-    });
   };
 
   const handleReplaceActionGroup = (group: ActionGroup) => {
@@ -233,9 +220,6 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                       <p className="text-xs text-slate-400">{item.sets.length} {t('home.sets')}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      {getExerciseMediaById(item.exerciseId) && (
-                        <ExerciseGifButton onClick={() => openExercisePreview(item.exerciseId)} />
-                      )}
                       <button 
                         onClick={() => handleMove(index, 'up')}
                         disabled={index === 0}
@@ -439,9 +423,6 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      {getExerciseMediaById(ex.id) && (
-                        <ExerciseGifButton onClick={() => openExercisePreview(ex.id)} />
-                      )}
                       <div className="w-8 h-8 rounded-full bg-sky-50 text-sky-500 flex items-center justify-center">
                         <Plus size={18} />
                       </div>
@@ -452,12 +433,6 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
             </div>
           )}
         </div>
-      <ExerciseGifModal
-        isOpen={!!previewExercise}
-        exerciseName={previewExercise?.name || ''}
-        gifPath={previewExercise?.gifPath || ''}
-        onClose={() => setPreviewExercise(null)}
-      />
       </div>
     </div>
   );

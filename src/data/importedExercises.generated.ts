@@ -12,7 +12,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 3,
     "defaultReps": 20,
-    "gifPath": "/exercise-gifs/bent-knee-lying-twist.gif"
   },
   {
     "id": "bulgarian-split-squat",
@@ -25,7 +24,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 3,
     "defaultReps": 10,
-    "gifPath": "/exercise-gifs/bulgarian-split-squat.gif"
   },
   {
     "id": "goblet-squat",
@@ -38,7 +36,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 3,
     "defaultReps": 12,
-    "gifPath": "/exercise-gifs/goblet-squat.gif"
   },
   {
     "id": "kettlebell-sumo-squat",
@@ -51,7 +48,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 3,
     "defaultReps": 12,
-    "gifPath": "/exercise-gifs/kettlebell-sumo-squat.gif"
   },
   {
     "id": "barbell-row",
@@ -65,7 +61,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 4,
     "defaultReps": 10,
-    "gifPath": "/exercise-gifs/barbell-row.gif"
   },
   {
     "id": "barbell-squat",
@@ -78,7 +73,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 4,
     "defaultReps": 8,
-    "gifPath": "/exercise-gifs/barbell-squat.gif"
   },
   {
     "id": "cable-curl",
@@ -91,7 +85,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 3,
     "defaultReps": 12,
-    "gifPath": "/exercise-gifs/cable-curl.gif"
   },
   {
     "id": "cable-fly",
@@ -104,7 +97,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 3,
     "defaultReps": 12,
-    "gifPath": "/exercise-gifs/cable-fly.gif"
   },
   {
     "id": "chest-supported-row",
@@ -118,7 +110,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 4,
     "defaultReps": 10,
-    "gifPath": "/exercise-gifs/chest-supported-row.gif"
   },
   {
     "id": "donkey-kick",
@@ -131,7 +122,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 3,
     "defaultReps": 15,
-    "gifPath": "/exercise-gifs/donkey-kick.gif"
   },
   {
     "id": "dumbbell-bench-press",
@@ -146,7 +136,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 4,
     "defaultReps": 10,
-    "gifPath": "/exercise-gifs/dumbbell-bench-press.gif"
   },
   {
     "id": "dumbbell-lunge",
@@ -159,7 +148,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 3,
     "defaultReps": 10,
-    "gifPath": "/exercise-gifs/dumbbell-lunge.gif"
   },
   {
     "id": "dumbbell-pullover",
@@ -174,7 +162,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 3,
     "defaultReps": 12,
-    "gifPath": "/exercise-gifs/dumbbell-pullover.gif"
   },
   {
     "id": "hip-thrust",
@@ -187,7 +174,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 4,
     "defaultReps": 10,
-    "gifPath": "/exercise-gifs/hip-thrust.gif"
   },
   {
     "id": "landmine-row",
@@ -201,7 +187,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 4,
     "defaultReps": 10,
-    "gifPath": "/exercise-gifs/landmine-row.gif"
   },
   {
     "id": "one-arm-push-up",
@@ -217,7 +202,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 3,
     "defaultReps": 5,
-    "gifPath": "/exercise-gifs/one-arm-push-up.gif"
   },
   {
     "id": "pike-push-up",
@@ -232,7 +216,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 3,
     "defaultReps": 8,
-    "gifPath": "/exercise-gifs/pike-push-up.gif"
   },
   {
     "id": "rope-tricep-pushdown",
@@ -245,7 +228,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 3,
     "defaultReps": 12,
-    "gifPath": "/exercise-gifs/rope-tricep-pushdown.gif"
   },
   {
     "id": "smith-machine-squat",
@@ -258,7 +240,6 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 4,
     "defaultReps": 8,
-    "gifPath": "/exercise-gifs/smith-machine-squat.gif"
   },
   {
     "id": "t-bar-row",
@@ -272,6 +253,5 @@ export const importedExercises: Exercise[] = [
     "isCustom": false,
     "defaultSets": 4,
     "defaultReps": 10,
-    "gifPath": "/exercise-gifs/t-bar-row.gif"
   }
 ];

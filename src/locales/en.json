@@ -55,10 +55,6 @@
     "temporaryPlanActive": "This workout group is active",
     "modifyWorkout": "Modify Workout"
   },
-  "exercise": {
-    "playGif": "Play exercise GIF",
-    "preview": "Exercise Preview"
-  },
   "plan": {
     "monday": "Monday",
     "tuesday": "Tuesday",
