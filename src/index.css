@@ -1,37 +1,220 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  color-scheme: light;
+  --app-body-font: 'IBM Plex Sans', 'Noto Sans SC', sans-serif;
+  --app-display-font: 'Sora', 'IBM Plex Sans', sans-serif;
+  --app-bg: #f6f6f3;
+  --app-shell: rgba(255, 255, 255, 0.94);
+  --app-surface: rgba(255, 255, 255, 0.88);
+  --app-surface-strong: rgba(255, 255, 255, 0.98);
+  --app-surface-soft: rgba(247, 247, 243, 0.82);
+  --app-border: rgba(24, 24, 27, 0.12);
+  --app-text: #111827;
+  --app-muted: #4b5563;
+  --app-accent: #0ea5e9;
+  --app-accent-strong: #0284c7;
+  --app-accent-soft: rgba(14, 165, 233, 0.12);
+  --app-success: #16a34a;
+  --app-danger: #ef4444;
+  --app-shadow: 0 20px 50px rgba(17, 24, 39, 0.08);
+}
+
+html {
+  background: var(--app-bg);
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  @apply bg-slate-50 text-slate-900;
+  font-family: var(--app-body-font);
+  color: var(--app-text);
+  background:
+    linear-gradient(180deg, #f6f6f3 0%, #fbfbf9 45%, #f0f0ec 100%);
+  background-attachment: fixed;
+  @apply text-slate-900;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(17, 24, 39, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(17, 24, 39, 0.025) 1px, transparent 1px);
+  background-size: 112px 112px;
+  opacity: 0.85;
+}
+
+h1, h2, h3, h4, h5, .font-display {
+  font-family: var(--app-display-font);
+  letter-spacing: -0.04em;
+}
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+::selection {
+  background: rgba(14, 165, 233, 0.18);
+  color: #0f172a;
 }
 
 @keyframes fade-in-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(16px) scale(0.99);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes theme-pop {
+  0% { transform: scale(0.96); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes start-breathe {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 18px 36px rgba(14, 165, 233, 0.24);
+  }
+  50% {
+    transform: translateY(-1px) scale(1.01);
+    box-shadow: 0 22px 42px rgba(14, 165, 233, 0.32);
   }
 }
 
 .animate-fade-in-up {
-  animation: fade-in-up 0.3s ease-out;
-}
-
-@keyframes pop {
-  0% { transform: scale(0.8); }
-  50% { transform: scale(1.2); }
-  100% { transform: scale(1); }
+  animation: fade-in-up 0.42s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .animate-pop {
-  animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  animation: theme-pop 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-start-breathe {
+  animation: start-breathe 2.8s ease-in-out infinite;
+}
+
+.animate-theme-enter {
+  animation: fade-in-up 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in-up,
+  .animate-pop,
+  .animate-start-breathe,
+  .animate-theme-enter {
+    animation: none !important;
+  }
+}
+
+.theme-monochrome-cyan {
+  position: relative;
+  isolation: isolate;
+}
+
+.theme-monochrome-cyan::before,
+.theme-monochrome-cyan::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.theme-monochrome-cyan::before {
+  background:
+    radial-gradient(circle at 20% 10%, rgba(14, 165, 233, 0.08), transparent 0 20%),
+    radial-gradient(circle at 82% 14%, rgba(15, 23, 42, 0.06), transparent 0 20%),
+    radial-gradient(circle at 50% 96%, rgba(14, 165, 233, 0.04), transparent 0 24%);
+}
+
+.theme-monochrome-cyan::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), transparent 16%);
+  opacity: 0.4;
+}
+
+.theme-monochrome-cyan :is(div, section, article, form, nav, button, input, select, textarea)[class~='bg-white'][class*='rounded'] {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(250, 250, 248, 0.92));
+  border-color: rgba(17, 24, 39, 0.12);
+  box-shadow: 0 14px 34px rgba(17, 24, 39, 0.06);
+}
+
+.theme-monochrome-cyan :is(div, section, article, form, nav)[class*='bg-slate-50'][class*='rounded'] {
+  background: rgba(247, 247, 243, 0.92);
+  border-color: rgba(17, 24, 39, 0.1);
+}
+
+.theme-monochrome-cyan :is(div, section, article, form, nav)[class*='border-slate-100'],
+.theme-monochrome-cyan :is(div, section, article, form, nav)[class*='border-slate-200'] {
+  border-color: rgba(17, 24, 39, 0.1);
+}
+
+.theme-monochrome-cyan :is(input, select, textarea)[class*='bg-white'],
+.theme-monochrome-cyan :is(input, select, textarea)[class*='bg-slate-50'] {
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--app-text);
+  border-color: rgba(17, 24, 39, 0.14);
+}
+
+.theme-monochrome-cyan :is(button)[class*='bg-white'][class*='text-sky-600'],
+.theme-monochrome-cyan :is(button)[class*='bg-white'][class*='text-slate-600'],
+.theme-monochrome-cyan :is(button)[class*='bg-white'][class*='text-slate-700'] {
+  background: rgba(14, 165, 233, 0.08);
+  color: var(--app-accent);
+  border-color: rgba(14, 165, 233, 0.16);
+}
+
+.theme-monochrome-cyan :is(button)[class*='bg-white'][class*='text-red-600'] {
+  background: rgba(239, 68, 68, 0.08);
+  color: #b91c1c;
+  border-color: rgba(239, 68, 68, 0.18);
+}
+
+.theme-monochrome-cyan :is(button)[class*='bg-sky-500'],
+.theme-monochrome-cyan :is(button)[class*='bg-sky-600'] {
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  color: #f8fafc;
+  box-shadow: 0 16px 34px rgba(14, 165, 233, 0.16);
+}
+
+.theme-monochrome-cyan :is(button)[class*='bg-sky-50'] {
+  background: rgba(14, 165, 233, 0.08);
+  color: var(--app-accent);
+}
+
+.theme-monochrome-cyan :is(button)[class*='bg-slate-100'] {
+  background: rgba(255, 255, 255, 0.92);
+  color: #1f2937;
+}
+
+.theme-monochrome-cyan :is(button)[class*='hover:bg-slate-50']:hover,
+.theme-monochrome-cyan :is(button)[class*='hover:bg-white']:hover {
+  background: rgba(255, 255, 255, 0.98);
+}
+
+.theme-monochrome-cyan nav.fixed.bottom-0 {
+  background: transparent;
+  border-top: 0;
+}
+
+.theme-monochrome-cyan nav.fixed.bottom-0 > div {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(17, 24, 39, 0.12);
+  box-shadow: 0 14px 34px rgba(17, 24, 39, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.theme-monochrome-cyan nav.fixed.bottom-0 a[class*='text-sky-500'] {
+  color: var(--app-accent);
+}
+
+.theme-monochrome-cyan nav.fixed.bottom-0 a[class*='text-slate-400'] {
+  color: #6b7280;
 }

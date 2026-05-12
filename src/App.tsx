@@ -28,9 +28,8 @@ const AppLogic: React.FC = () => {
     // 1. Configure Status Bar
     const configureStatusBar = async () => {
       try {
-        await StatusBar.setStyle({ style: Style.Light });
-        // Set to slate-50 color to match app background
-        await StatusBar.setBackgroundColor({ color: '#f8fafc' });
+        await StatusBar.setStyle({ style: Style.Dark });
+        await StatusBar.setBackgroundColor({ color: '#f6f6f3' });
         // Ensure overlays is false so it doesn't cover content
         await StatusBar.setOverlaysWebView({ overlay: false });
       } catch (err) {
@@ -101,9 +100,11 @@ const AppRoutes: React.FC = () => {
 
 const App: React.FC = () => {
   return (
-    <BrowserRouter>
-      <AppRoutes />
-    </BrowserRouter>
+    <div className="theme-monochrome-cyan min-h-screen">
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </div>
   );
 };
 

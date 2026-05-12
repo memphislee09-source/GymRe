@@ -698,7 +698,7 @@ const Plan: React.FC = () => {
                 >
                 <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
+                    <div className="min-w-0 pl-10">
                       <div className="flex items-center gap-2">
                         <h3 className="font-bold text-slate-900">{i18n.language.startsWith('zh') ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
                       </div>

@@ -46,7 +46,7 @@ export const SortableExerciseItem: React.FC<SortableExerciseItemProps> = ({
           {...listeners}
           onClick={(event) => event.stopPropagation()}
           draggable={false}
-          className="absolute left-2 top-4 z-10 flex h-8 w-8 select-none items-center justify-center rounded-full text-slate-400 cursor-grab transition-colors hover:text-slate-700 active:cursor-grabbing"
+          className="absolute left-3 top-3 z-20 flex h-9 w-9 select-none items-center justify-center rounded-full border border-[rgba(17,24,39,0.12)] bg-white/92 text-[var(--app-accent)] shadow-sm shadow-[rgba(17,24,39,0.08)] cursor-grab transition-all hover:border-[rgba(14,165,233,0.28)] hover:bg-[rgba(14,165,233,0.08)] hover:text-[var(--app-accent-strong)] active:cursor-grabbing"
           style={{ touchAction: 'none' }}
           aria-label={dragAriaLabel}
         >

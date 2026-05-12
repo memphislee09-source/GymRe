@@ -38,7 +38,7 @@ const RoutineSection: React.FC<{
   title: string;
   icon: React.ReactNode;
   data: RoutineItem[];
-  colorTheme: 'orange' | 'indigo';
+  colorTheme: 'orange' | 'indigo' | 'sky' | 'emerald';
   isExpanded: boolean;
   onToggle: () => void;
   completedItems: string[];
@@ -65,6 +65,22 @@ const RoutineSection: React.FC<{
       fill: 'bg-indigo-500',
       headerHover: 'hover:bg-indigo-100',
       iconBg: 'bg-indigo-100',
+    },
+    sky: {
+      bg: 'bg-sky-50',
+      border: 'border-sky-100',
+      text: 'text-sky-600',
+      fill: 'bg-sky-500',
+      headerHover: 'hover:bg-sky-100',
+      iconBg: 'bg-sky-100',
+    },
+    emerald: {
+      bg: 'bg-emerald-50',
+      border: 'border-emerald-100',
+      text: 'text-emerald-600',
+      fill: 'bg-emerald-500',
+      headerHover: 'hover:bg-emerald-100',
+      iconBg: 'bg-emerald-100',
     }
   }[colorTheme];
 
@@ -337,6 +353,7 @@ const Home: React.FC = () => {
 
   const handleStartWorkout = () => {
     if (plan) {
+      haptics.impact(ImpactStyle.Medium);
       haptics.notification(NotificationType.Success);
       startSession(plan);
     }
@@ -478,6 +495,13 @@ const Home: React.FC = () => {
 
   // RENDER: Active/Pending Workout
   const currentStage = activeSession.isActive ? activeSession.stage : 'idle';
+  const stageAccent = currentStage === 'warmup'
+    ? 'sky'
+    : currentStage === 'workout'
+      ? 'emerald'
+      : currentStage === 'cooldown'
+        ? 'indigo'
+        : 'sky';
   const displayExercises = activeSession.isActive ? activeSession.exercises : (plan?.exercises.map((p: PlannedExercise) => ({
     exerciseId: p.exerciseId,
     sets: Array.from({ length: p.targetSets }).map((_, idx) => ({
@@ -508,20 +532,14 @@ const Home: React.FC = () => {
 
       {/* Start Button Overlay / Header Action */}
       {!activeSession.isActive && (
-        <div className="bg-sky-50 border border-sky-100 p-6 rounded-2xl flex flex-col items-center justify-center text-center space-y-4">
-           <div className="w-16 h-16 bg-sky-100 rounded-full flex items-center justify-center text-sky-600">
-              <Play size={32} fill="currentColor" />
-           </div>
-           <div>
-              <h3 className="text-lg font-bold text-slate-800">{t('home.startWorkout')}?</h3>
-              <p className="text-slate-500 text-sm">{t('home.todayWorkout')}</p>
-           </div>
-           <button 
-             onClick={handleStartWorkout}
-             className="w-full py-3 bg-sky-500 text-white rounded-xl font-bold shadow-lg shadow-sky-200 hover:bg-sky-600 active:scale-95 transition-all"
-           >
-             {t('home.startWorkout')}
-           </button>
+        <div className="relative flex min-h-[240px] items-center justify-center animate-theme-enter">
+             <button 
+               onClick={handleStartWorkout}
+               aria-label={t('home.startWorkout')}
+               className="group relative flex h-36 w-36 items-center justify-center rounded-full bg-sky-100 text-sky-600 ring-[5px] ring-sky-50 shadow-[0_18px_36px_rgba(14,165,233,0.18)] transition-transform duration-300 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-sky-300 focus:ring-offset-2 before:absolute before:inset-0 before:content-[''] before:rounded-full before:bg-[radial-gradient(circle,_rgba(255,255,255,0.65),_rgba(255,255,255,0.12)_70%,_transparent_100%)] animate-start-breathe sm:h-40 sm:w-40 sm:ring-[6px]"
+             >
+               <Play size={42} fill="currentColor" className="relative translate-x-1 transition-transform duration-300 group-hover:translate-x-1.5 group-active:scale-95" />
+             </button>
         </div>
       )}
       {/* WARM UP STAGE */}
@@ -554,6 +572,16 @@ const Home: React.FC = () => {
       {/* EXERCISE STAGE */}
       {(currentStage === 'workout' || currentStage === 'idle') && (
         <div className={clsx("space-y-4 transition-opacity duration-500", currentStage !== 'workout' && currentStage !== 'idle' && "hidden")}>
+      {currentStage === 'workout' && (
+            <div className={clsx(
+              "rounded-2xl px-4 py-3 text-sm font-medium shadow-sm",
+              stageAccent === 'sky' && "border border-sky-100 bg-sky-50/70 text-sky-700",
+              stageAccent === 'emerald' && "border border-emerald-100 bg-emerald-50/70 text-emerald-700",
+              stageAccent === 'indigo' && "border border-indigo-100 bg-indigo-50/70 text-indigo-700",
+            )}>
+              {t('home.tapExerciseToJump')}
+            </div>
+          )}
           {/* EXERCISE LIST */}
           <DndContext sensors={workoutSensors} collisionDetection={closestCenter} onDragEnd={handleWorkoutDragEnd}>
             <SortableContext items={workoutSortableIds} strategy={verticalListSortingStrategy}>
@@ -577,29 +605,35 @@ const Home: React.FC = () => {
               >
               <div 
                 className={clsx(
-                  "bg-white rounded-2xl shadow-sm border overflow-hidden transition-all duration-300",
-                  isCurrent ? "border-sky-400 ring-2 ring-sky-100 scale-[1.02]" : "border-slate-100",
-                  isExerciseComplete && !isCurrent ? "border-emerald-100" : ""
+                  "overflow-hidden rounded-2xl border shadow-sm transition-all duration-300",
+                  isCurrent
+                    ? "border-emerald-300 bg-white ring-2 ring-emerald-100 scale-[1.02]"
+                    : isExerciseComplete
+                      ? "border-emerald-100 bg-emerald-50/40"
+                      : "border-slate-100 bg-white"
                 )}
               >
                 {/* Exercise Header */}
                 <div className={clsx(
                   "w-full px-4 py-4 flex items-center justify-between transition-colors",
-                  isCurrent ? "bg-sky-50 hover:bg-sky-100" : "bg-slate-50 hover:bg-slate-100"
+                  isCurrent ? "bg-emerald-50 hover:bg-emerald-100" : "bg-slate-50 hover:bg-slate-100"
                 )}>
                   <button
                     type="button"
                     onClick={() => handleExerciseHeaderClick(exSession.exerciseId, exIdx)}
                     className="flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
-                    <div className={clsx("p-2 rounded-lg transition-colors", isExerciseComplete ? "bg-emerald-100 text-emerald-600" : "bg-white text-sky-500")}>
+                    <div className={clsx(
+                      "p-2 rounded-lg transition-colors",
+                      isExerciseComplete ? "bg-emerald-100 text-emerald-600" : isCurrent ? "bg-emerald-100 text-emerald-700" : "bg-white text-sky-500"
+                    )}>
                       <Dumbbell size={20} />
                     </div>
                     <div className="min-w-0 text-left">
                       <div className="flex items-center gap-2">
                         <h3 className="truncate font-bold text-slate-800 text-base">{getName(exDef)}</h3>
                         {isCurrent && currentStage === 'workout' && (
-                          <span className="rounded-full bg-sky-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                          <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm shadow-emerald-200">
                             {t('home.currentExercise')}
                           </span>
                         )}
@@ -613,7 +647,7 @@ const Home: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleExerciseHeaderClick(exSession.exerciseId, exIdx)}
-                      className="rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-200"
+                    className="rounded-full p-1 text-slate-400 transition-colors hover:bg-emerald-100 hover:text-emerald-700"
                       aria-label={isExpanded ? t('plan.collapse') : t('plan.expand')}
                     >
                       {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
@@ -624,7 +658,10 @@ const Home: React.FC = () => {
                 {/* Exercise Details (Accordion Body) */}
                 {isExpanded && (
                   <div className="p-3 border-t border-slate-100 animate-in slide-in-from-top-2 duration-200">
-                    <div className="grid grid-cols-10 gap-2 text-[10px] text-slate-400 mb-2 px-2 text-center">
+                    <div className={clsx(
+                      "grid grid-cols-10 gap-2 text-[10px] mb-2 px-2 text-center",
+                      currentStage === 'workout' ? "text-emerald-400" : "text-slate-400"
+                    )}>
                        <div className="col-span-1">#</div>
                        <div className="col-span-3">{t('home.reps')}</div>
                        <div className="col-span-3">{t('home.load')}</div>
@@ -640,7 +677,7 @@ const Home: React.FC = () => {
                           <div className="col-span-3">
                             <input 
                               type="number"
-                              className="w-full bg-white border border-slate-200 rounded py-1.5 text-center font-bold text-slate-700 focus:ring-2 focus:ring-sky-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
+                              className="w-full bg-white border border-slate-200 rounded py-1.5 text-center font-bold text-slate-700 focus:ring-2 focus:ring-emerald-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
                               value={set.reps}
                               onChange={(e) => updateSet(exIdx, setIdx, 'reps', parseFloat(e.target.value))}
                               onFocus={(e) => e.target.select()}
@@ -650,7 +687,7 @@ const Home: React.FC = () => {
                           <div className="col-span-3">
                             <input 
                               type="number"
-                              className="w-full bg-white border border-slate-200 rounded py-1.5 text-center font-bold text-slate-700 focus:ring-2 focus:ring-sky-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
+                              className="w-full bg-white border border-slate-200 rounded py-1.5 text-center font-bold text-slate-700 focus:ring-2 focus:ring-emerald-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
                               value={set.load}
                               onChange={(e) => updateSet(exIdx, setIdx, 'load', parseFloat(e.target.value))}
                               onFocus={(e) => e.target.select()}
@@ -661,7 +698,7 @@ const Home: React.FC = () => {
                              {!isStarted && !isCompleted && (
                                <button
                                  onClick={() => startSet(exIdx, setIdx)}
-                                 className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-sky-500 hover:border-sky-500 transition-all"
+                                 className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-emerald-600 hover:border-emerald-300 transition-all"
                                >
                                  <Play size={14} fill="currentColor" />
                                </button>
@@ -673,10 +710,10 @@ const Home: React.FC = () => {
                                    "w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-sm active:scale-90",
                                    isCompleted 
                                      ? "bg-emerald-500 text-white shadow-emerald-200 animate-pop" 
-                                     : "bg-white border-2 border-sky-500 text-sky-500"
+                                     : "bg-white border-2 border-emerald-500 text-emerald-500"
                                  )}
                                >
-                                 {isCompleted ? <Check size={16} /> : <div className="w-2.5 h-2.5 bg-sky-500 rounded-[1px]" />}
+                                 {isCompleted ? <Check size={16} /> : <div className="w-2.5 h-2.5 bg-emerald-500 rounded-[1px]" />}
                                </button>
                              )}
                           </div>
@@ -691,7 +728,7 @@ const Home: React.FC = () => {
                           className={clsx(
                             "w-full py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all",
                             completedCount === exSession.sets.length 
-                              ? "bg-sky-500 text-white shadow-lg shadow-sky-200 hover:bg-sky-600" 
+                              ? "bg-emerald-500 text-white shadow-lg shadow-emerald-200 hover:bg-emerald-600" 
                               : "bg-slate-100 text-slate-400 hover:bg-slate-200"
                           )}
                         >
@@ -719,18 +756,18 @@ const Home: React.FC = () => {
                   setModifyModalInitialView('list');
                   setShowModifyModal(true);
                 }}
-                className="w-full py-3 bg-slate-100 text-slate-500 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-slate-200 hover:text-slate-700 transition-all border border-slate-200 border-dashed"
+                className="w-full py-3 rounded-xl border border-dashed border-sky-200 bg-sky-50/80 font-bold text-sky-700 transition-all hover:bg-sky-100 hover:text-sky-800 flex items-center justify-center gap-2"
               >
                 <Dumbbell size={18} />
                 {t('home.modifyWorkout')}
               </button>
               <button
-                onClick={() => {
+              onClick={() => {
                   haptics.impact(ImpactStyle.Medium);
                   setModifyModalInitialView('replace');
                   setShowModifyModal(true);
                 }}
-                className="w-full mt-3 py-3 bg-white text-sky-600 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-sky-50 transition-all border border-sky-200 border-dashed"
+                className="w-full mt-3 py-3 rounded-xl border border-dashed border-emerald-200 bg-white text-emerald-600 font-bold flex items-center justify-center gap-2 transition-all hover:bg-emerald-50 hover:text-emerald-700"
               >
                 {t('home.replaceActionGroup')}
               </button>
