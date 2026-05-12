@@ -13,9 +13,23 @@ import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
 import { ModifySessionModal } from '../components/ModifySessionModal';
 import { PageTransition } from '../components/PageTransition';
 import { useTranslation } from 'react-i18next';
+import {
+  DndContext,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  type DragEndEvent,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
 import { selectWorkoutExercise } from '../utils/workoutNavigation';
 import { resolveActionGroupForDay } from '../utils/actionGroups';
 import { estimateWorkoutCalories } from '../utils/calorieEstimation';
+import { SortableExerciseItem } from '../components/SortableExerciseItem';
 
 // Define RoutineItem locally or import if exported. Assuming it is in types.
 // import type { RoutineItem } from '../types'; // already imported
@@ -190,10 +204,10 @@ const Home: React.FC = () => {
   };
 
   const navigate = useNavigate();
-  const { 
+  const {
     user, actionGroups, weeklyPlans, records, exercises, addRecord, activeSession,
     startSession, endSession, setSessionStage, setSessionExerciseIndex,
-    updateActiveSessionExercises, toggleActiveSessionWarmup, toggleActiveSessionCooldown
+    updateActiveSessionExercises, reorderActiveSessionExercises, toggleActiveSessionWarmup, toggleActiveSessionCooldown
   } = useAppStore();
   
   // Date Logic
@@ -222,6 +236,10 @@ const Home: React.FC = () => {
   // Modify Modal State
   const [showModifyModal, setShowModifyModal] = useState(false);
   const [modifyModalInitialView, setModifyModalInitialView] = useState<'list' | 'replace'>('list');
+  const workoutSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
+  );
 
   // Tips State
   const [dailyQuote] = useState(() => {
@@ -265,6 +283,18 @@ const Home: React.FC = () => {
     }
 
     toggleExerciseExpand(exerciseId);
+  };
+
+  const getWorkoutExerciseSortId = (exerciseId: string, index: number) => `${exerciseId}-${index}`;
+
+  const handleWorkoutDragEnd = (event: DragEndEvent) => {
+    if (!event.over || event.active.id === event.over.id) return;
+    if (!activeSession.isActive || activeSession.stage !== 'workout') return;
+
+    const fromIndex = activeSession.exercises.findIndex((item, index) => getWorkoutExerciseSortId(item.exerciseId, index) === event.active.id);
+    const toIndex = activeSession.exercises.findIndex((item, index) => getWorkoutExerciseSortId(item.exerciseId, index) === event.over?.id);
+    if (fromIndex < 0 || toIndex < 0) return;
+    reorderActiveSessionExercises(fromIndex, toIndex);
   };
 
   const toggleSetComplete = (exIdx: number, setIdx: number) => {
@@ -463,6 +493,8 @@ const Home: React.FC = () => {
   const displayCooldown = activeSession.isActive ? activeSession.cooldown : (plan?.cooldown || []);
   const completedWarmups = activeSession.isActive ? activeSession.completedWarmups : [];
   const completedCooldowns = activeSession.isActive ? activeSession.completedCooldowns : [];
+  const workoutDragEnabled = currentStage === 'workout' && displayExercises.length > 1;
+  const workoutSortableIds = displayExercises.map((item, index) => getWorkoutExerciseSortId(item.exerciseId, index));
 
   return (
     <PageTransition>
@@ -523,6 +555,9 @@ const Home: React.FC = () => {
       {(currentStage === 'workout' || currentStage === 'idle') && (
         <div className={clsx("space-y-4 transition-opacity duration-500", currentStage !== 'workout' && currentStage !== 'idle' && "hidden")}>
           {/* EXERCISE LIST */}
+          <DndContext sensors={workoutSensors} collisionDetection={closestCenter} onDragEnd={handleWorkoutDragEnd}>
+            <SortableContext items={workoutSortableIds} strategy={verticalListSortingStrategy}>
+              <div className="space-y-4">
           {displayExercises.map((exSession, exIdx) => {
             const exDef = exercises.find((e) => e.id === exSession.exerciseId);
             const isCurrent = activeSession.currentExerciseIndex === exIdx;
@@ -530,10 +565,17 @@ const Home: React.FC = () => {
             const isExpanded = expandedExercises.includes(exSession.exerciseId);
             const completedCount = exSession.sets.filter(s => s.completed).length;
             const isExerciseComplete = completedCount === exSession.sets.length;
+            const sortableId = getWorkoutExerciseSortId(exSession.exerciseId, exIdx);
 
             return (
+              <SortableExerciseItem
+                key={sortableId}
+                id={sortableId}
+                className="relative"
+                dragAriaLabel={t('home.dragToReorder')}
+                disabled={!workoutDragEnabled}
+              >
               <div 
-                key={exSession.exerciseId} 
                 className={clsx(
                   "bg-white rounded-2xl shadow-sm border overflow-hidden transition-all duration-300",
                   isCurrent ? "border-sky-400 ring-2 ring-sky-100 scale-[1.02]" : "border-slate-100",
@@ -661,8 +703,12 @@ const Home: React.FC = () => {
                   </div>
                 )}
               </div>
+              </SortableExerciseItem>
             );
           })}
+              </div>
+            </SortableContext>
+          </DndContext>
 
           {/* Modify Plan Button (Only in Workout Stage) */}
           {currentStage === 'workout' && (

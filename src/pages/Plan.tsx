@@ -8,6 +8,21 @@ import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
 import { EDUCATIONAL_CONTENT_KEYS, MOTIVATIONAL_QUOTES } from '../data/tips';
 import { useBackButton } from '../hooks/useBackButton';
 import { PageTransition } from '../components/PageTransition';
+import {
+  DndContext,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  type DragEndEvent,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { SortableExerciseItem } from '../components/SortableExerciseItem';
+import { moveItemInArray } from '../utils/reorder';
 import { haptics } from '../utils/haptics';
 import { NotificationType, ImpactStyle } from '@capacitor/haptics';
 import {
@@ -78,6 +93,10 @@ const Plan: React.FC = () => {
   const [routineDuration, setRoutineDuration] = useState('');
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
   const [planFooterQuote] = useState(() => MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)]);
+  const planSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
+  );
 
   const MUSCLE_GROUPS: { value: MuscleGroup; label: string }[] = [
     { value: 'chest', label: t('muscle.chest') },
@@ -110,6 +129,24 @@ const Plan: React.FC = () => {
       exercise.muscleGroup.some((group) => draft.muscleGroups.includes(group)),
     );
   }, [draft.muscleGroups, exercises]);
+
+  const getDraftExerciseSortId = (exerciseId: string, index: number) => `${exerciseId}-${index}`;
+
+  const handleDraftDragEnd = (event: DragEndEvent) => {
+    if (!event.over || event.active.id === event.over.id) return;
+
+    setDraft((current) => {
+      const oldIndex = current.exercises.findIndex(
+        (item, index) => getDraftExerciseSortId(item.exerciseId, index) === event.active.id,
+      );
+      const newIndex = current.exercises.findIndex(
+        (item, index) => getDraftExerciseSortId(item.exerciseId, index) === event.over?.id,
+      );
+
+      if (oldIndex < 0 || newIndex < 0) return current;
+      return { ...current, exercises: moveItemInArray(current.exercises, oldIndex, newIndex) };
+    });
+  };
 
   const closeRoutineModal = () => {
     setRoutineTarget(null);
@@ -642,10 +679,24 @@ const Plan: React.FC = () => {
 
           <div className="space-y-3">
             <label className="block text-sm font-bold text-slate-700">{t('plan.workoutSection')}</label>
+            <DndContext sensors={planSensors} collisionDetection={closestCenter} onDragEnd={handleDraftDragEnd}>
+              <SortableContext
+                items={draft.exercises.map((item, index) => getDraftExerciseSortId(item.exerciseId, index))}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className="space-y-3">
             {draft.exercises.map((planItem, index) => {
               const exDef = exercises.find((exercise) => exercise.id === planItem.exerciseId);
+              const sortableId = getDraftExerciseSortId(planItem.exerciseId, index);
               return (
-                <div key={`${planItem.exerciseId}-${index}`} className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                <SortableExerciseItem
+                  key={sortableId}
+                  id={sortableId}
+                  dragAriaLabel={t('plan.dragToReorder')}
+                  className="relative"
+                  disabled={draft.exercises.length < 2}
+                >
+                <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -687,8 +738,12 @@ const Plan: React.FC = () => {
                     </div>
                   </div>
                 </div>
+                </SortableExerciseItem>
               );
             })}
+                </div>
+              </SortableContext>
+            </DndContext>
 
             <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
               <div className="flex items-center justify-between">

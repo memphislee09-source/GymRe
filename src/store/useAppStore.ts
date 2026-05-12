@@ -21,6 +21,11 @@ import {
   normalizeImportedAppData,
 } from '../utils/actionGroups';
 import { createSessionExercisesFromGroup } from '../utils/workoutHistory';
+import {
+  clearTemporaryActionGroupOverrideForDeletedGroup,
+  consumeTemporaryActionGroupOverride,
+} from '../utils/homePlan';
+import { reorderActiveSessionExercises as reorderSessionExercises } from '../utils/sessionReorder';
 import { defaultExercises } from '../data/exercises';
 import { importedExercises } from '../data/importedExercises.generated.ts';
 
@@ -46,6 +51,7 @@ export interface AppState {
   actionGroups: ActionGroup[];
   weeklyPlans: WeeklyPlan[];
   records: WorkoutRecord[];
+  temporaryActionGroupOverride: { date: string; actionGroupId: string } | null;
 
   activeSession: ActiveSessionState;
 
@@ -58,6 +64,7 @@ export interface AppState {
   updateActionGroup: (group: ActionGroup) => void;
   deleteActionGroup: (id: string) => void;
   assignActionGroupToDay: (dayOfWeek: number, actionGroupId: string | null) => void;
+  setTemporaryActionGroupOverride: (override: { date: string; actionGroupId: string } | null) => void;
   updateWeekdayPlans: (weeklyPlans: WeeklyPlan[]) => void;
 
   addRecord: (record: WorkoutRecord) => void;
@@ -68,6 +75,7 @@ export interface AppState {
   setSessionStage: (stage: ActiveSessionState['stage']) => void;
   setSessionExerciseIndex: (index: number) => void;
   updateActiveSessionExercises: (exercises: { exerciseId: string; sets: WorkoutSet[] }[]) => void;
+  reorderActiveSessionExercises: (fromIndex: number, toIndex: number) => void;
   toggleActiveSessionWarmup: (id: string) => void;
   toggleActiveSessionCooldown: (id: string) => void;
   endSession: () => void;
@@ -117,6 +125,7 @@ const migrateImportData = (data: AppImportData | LegacyAppData): Partial<AppStat
     actionGroups: normalized.actionGroups,
     weeklyPlans: normalized.weeklyPlans,
     records: normalized.records,
+    temporaryActionGroupOverride: null,
     activeSession: normalizeSession(normalized.activeSession),
   };
 };
@@ -129,6 +138,7 @@ export const useAppStore = create<AppState>()(
       actionGroups: [],
       weeklyPlans: createEmptyWeeklyPlans(),
       records: [],
+      temporaryActionGroupOverride: null,
       activeSession: createEmptySession(),
 
       setUser: (user: User) => set({ user }),
@@ -157,6 +167,7 @@ export const useAppStore = create<AppState>()(
 
       deleteActionGroup: (id: string) => set((state) => ({
         ...deleteActionGroupWithCleanup(state.actionGroups, state.weeklyPlans, id),
+        temporaryActionGroupOverride: clearTemporaryActionGroupOverrideForDeletedGroup(state.temporaryActionGroupOverride, id),
       })),
 
       assignActionGroupToDay: (dayOfWeek: number, actionGroupId: string | null) => set((state) => ({
@@ -171,6 +182,10 @@ export const useAppStore = create<AppState>()(
             ? state.weeklyPlans.map((plan) => (plan.dayOfWeek === dayOfWeek ? { ...plan, actionGroupId } : plan))
             : [...state.weeklyPlans, { dayOfWeek, actionGroupId }],
       })),
+
+      setTemporaryActionGroupOverride: (override) => set({
+        temporaryActionGroupOverride: override,
+      }),
 
       updateWeekdayPlans: (weeklyPlans: WeeklyPlan[]) => set({ weeklyPlans }),
 
@@ -195,6 +210,10 @@ export const useAppStore = create<AppState>()(
           completedWarmups: [],
           completedCooldowns: [],
         },
+        temporaryActionGroupOverride: consumeTemporaryActionGroupOverride(
+          state.temporaryActionGroupOverride,
+          new Date().toISOString().slice(0, 10),
+        ),
       })),
 
       replaceActiveSessionActionGroup: (group: ActionGroup, records: WorkoutRecord[]) => set((state) => ({
@@ -221,6 +240,13 @@ export const useAppStore = create<AppState>()(
 
       updateActiveSessionExercises: (exercises) => set((state) => ({
         activeSession: { ...state.activeSession, exercises },
+      })),
+
+      reorderActiveSessionExercises: (fromIndex: number, toIndex: number) => set((state) => ({
+        activeSession: {
+          ...state.activeSession,
+          ...reorderSessionExercises(state.activeSession, fromIndex, toIndex),
+        },
       })),
 
       toggleActiveSessionWarmup: (id) => set((state) => {
@@ -257,6 +283,7 @@ export const useAppStore = create<AppState>()(
         actionGroups: [],
         weeklyPlans: createEmptyWeeklyPlans(),
         records: [],
+        temporaryActionGroupOverride: null,
         activeSession: createEmptySession(),
       }),
 

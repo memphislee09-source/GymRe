@@ -8,6 +8,21 @@ import { useTranslation } from 'react-i18next';
 import { getLatestExerciseLoad } from '../utils/workoutHistory';
 import { haptics } from '../utils/haptics';
 import { NotificationType } from '@capacitor/haptics';
+import {
+  DndContext,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  type DragEndEvent,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { SortableExerciseItem } from './SortableExerciseItem';
+import { moveItemInArray } from '../utils/reorder';
 
 interface ModifySessionModalProps {
   isOpen: boolean;
@@ -48,6 +63,10 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
   // Config View State
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const [configParams, setConfigParams] = useState({ sets: 3, reps: 10, load: 0 });
+  const modifySensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
+  );
 
   // Handle Android Back Button
   useBackButton(() => {
@@ -98,6 +117,17 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
       const targetIndex = direction === 'up' ? index - 1 : index + 1;
       [newList[index], newList[targetIndex]] = [newList[targetIndex], newList[index]];
       return newList;
+    });
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    if (!event.over || event.active.id === event.over.id) return;
+
+    setLocalExercises((current) => {
+      const fromIndex = current.findIndex((item, index) => `${item.exerciseId}-${index}` === event.active.id);
+      const toIndex = current.findIndex((item, index) => `${item.exerciseId}-${index}` === event.over?.id);
+      if (fromIndex < 0 || toIndex < 0) return current;
+      return moveItemInArray(current, fromIndex, toIndex);
     });
   };
 
@@ -210,41 +240,58 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                   <p>{t('plan.clickToCreate')}</p>
                 </div>
               )}
-              
-              {localExercises.map((item, index) => {
-                const exDef = exercises.find(e => e.id === item.exerciseId);
-                return (
-                  <div key={`${item.exerciseId}-${index}`} className="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between">
-                    <div>
-                      <h3 className="font-bold text-slate-800">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
-                      <p className="text-xs text-slate-400">{item.sets.length} {t('home.sets')}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button 
-                        onClick={() => handleMove(index, 'up')}
-                        disabled={index === 0}
-                        className="p-1.5 text-slate-400 hover:text-slate-600 disabled:opacity-30"
-                      >
-                        <ArrowUp size={18} />
-                      </button>
-                      <button 
-                        onClick={() => handleMove(index, 'down')}
-                        disabled={index === localExercises.length - 1}
-                        className="p-1.5 text-slate-400 hover:text-slate-600 disabled:opacity-30"
-                      >
-                        <ArrowDown size={18} />
-                      </button>
-                      <div className="w-px h-4 bg-slate-200 mx-1" />
-                      <button 
-                        onClick={() => handleRemove(index)}
-                        className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
+              <DndContext sensors={modifySensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                <SortableContext
+                  items={localExercises.map((item, index) => `${item.exerciseId}-${index}`)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className="space-y-3">
+                    {localExercises.map((item, index) => {
+                      const exDef = exercises.find(e => e.id === item.exerciseId);
+                      const sortableId = `${item.exerciseId}-${index}`;
+                      return (
+                        <SortableExerciseItem
+                          key={sortableId}
+                          id={sortableId}
+                          dragAriaLabel={t('plan.dragToReorder')}
+                          className="relative"
+                          disabled={localExercises.length < 2}
+                        >
+                          <div className="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between">
+                            <div>
+                              <h3 className="font-bold text-slate-800">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
+                              <p className="text-xs text-slate-400">{item.sets.length} {t('home.sets')}</p>
+                            </div>
+                            <div className="flex items-center gap-2 pl-10">
+                              <button 
+                                onClick={() => handleMove(index, 'up')}
+                                disabled={index === 0}
+                                className="p-1.5 text-slate-400 hover:text-slate-600 disabled:opacity-30"
+                              >
+                                <ArrowUp size={18} />
+                              </button>
+                              <button 
+                                onClick={() => handleMove(index, 'down')}
+                                disabled={index === localExercises.length - 1}
+                                className="p-1.5 text-slate-400 hover:text-slate-600 disabled:opacity-30"
+                              >
+                                <ArrowDown size={18} />
+                              </button>
+                              <div className="w-px h-4 bg-slate-200 mx-1" />
+                              <button 
+                                onClick={() => handleRemove(index)}
+                                className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                              >
+                                <Trash2 size={18} />
+                              </button>
+                            </div>
+                          </div>
+                        </SortableExerciseItem>
+                      );
+                    })}
                   </div>
-                );
-              })}
+                </SortableContext>
+              </DndContext>
 
               <button 
                 onClick={() => setView('add')}
