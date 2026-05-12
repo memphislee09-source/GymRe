@@ -1,7 +1,7 @@
 # GymRe (健身记) - Project Status & Context
 
 **Last Updated:** 2026-05-11
-**Status:** 🚀 Signed Release APK Verified / Action Group Delete/Clear, Workout Defaults, Plan Tips, Exercise GIF Import, and v1.1.0 Release Notes Updated
+**Status:** 🚀 Signed Release APK Verified / Action Group Delete/Clear, Workout Defaults, Plan Tips, Exercise GIF Import, Drag Reorder, and v1.1.0 Release Notes Updated
 
 ## 1. Project Overview
 **GymRe** is a minimalist, local-first workout tracker built for serious lifters. It features no ads, no cloud dependency, and a focus on tracking sets, reps, volume, and reusable weekly action groups.
@@ -50,15 +50,18 @@ To comply with different app stores, we use Gradle Product Flavors in `android/a
 *   **Direct Exercise Jump:** During the `workout` stage, users can tap any exercise card to switch the current active exercise without creating a new session.
 *   **UI Adjustment:** After enabling direct jumps, the workout list no longer relies on simple index-based "past/future" dimming, because that would incorrectly mark skipped-but-unfinished exercises as already passed.
 *   **Default Load Behavior:** Starting a workout preloads each exercise with the latest completed load from that exercise's history, while leaving the underlying action-group template unchanged.
-*   **Temporary Action-Group Swap:** Users can swap the current action group during a workout, and the replacement only applies to the active session.
+*   **Workout-Session Swap:** From Home, users can replace this workout group; it is consumed on the first workout start and does not alter weekly plans.
+*   **Workout-Session Swap:** Users can replace the current action group during a workout, and the replacement only applies to the active session.
 
 ### 📅 Weekly Planning & Action Groups
 *   **Normalized Data Model:** Persisted plan data now uses `actionGroups` plus `weeklyPlans`, instead of one plan per day.
 *   **Plan Editing:** The Plan page manages reusable action groups with editable name, muscles, warm-up, workout, and cool-down content.
 *   **Day Assignment:** The weekday overview routes into a day-specific action-group list, and unassigned days render as rest days.
 *   **Action Group Maintenance:** The action-group editor can delete the current group, and the day-specific list can clear today’s assignment.
+*   **Action Group Reorder:** The action-group editor can drag to reorder exercises, and the workout session can drag to reorder exercises for the current workout only.
 *   **Details UI:** Each action-group card can expand in-place to show full read-only details without leaving the list.
 *   **Guide Placement:** The "Planning Guide" card now lives at the bottom of the action-group list page, and the weekly overview page shows a random tip from `tips.motivational` at the bottom.
+*   **Editable Numbers:** Numeric fields across Home, Plan, Settings, Welcome, and workout editing now use a clearable draft state so users can blank them out before typing a new value.
 
 ## 4. Recent Accomplishments
 1.  **macOS Android Environment Settled**: Verified Node + Capacitor + Android SDK + Java 21 release/debug build chain on the current Mac.
@@ -69,6 +72,7 @@ To comply with different app stores, we use Gradle Product Flavors in `android/a
 6.  **Release Variant Build Verified**: Both `googleRelease` and `chinaRelease` now build successfully from CLI.
 7.  **App Icons / Localization / Privacy**: Existing localization, icon, and store-compliance work remains in place.
 8.  **Exercise GIF Library Imported**: Imported 31 tutorial GIFs from `/Volumes/Movies/video`, expanded the library with 16 new exercises, and added play buttons across Home / Plan / Settings for exercises that have media.
+9.  **Drag Reorder Added**: Action-group edit templates and active workout sessions now support drag-and-drop exercise reordering.
 
 ## 5. Development & Build
 

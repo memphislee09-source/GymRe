@@ -45,8 +45,14 @@
     "completeAndExit": "Complete & Exit",
     "currentExercise": "Current",
     "tapExerciseToJump": "During workout, tap any exercise to jump straight into it.",
-    "replaceActionGroup": "Replace Action Group",
+    "replaceActionGroup": "Replace This Workout Group",
     "replaceActionGroupHint": "Choose another action group for this workout only. Your weekly plan stays unchanged.",
+    "dragToReorder": "Drag to reorder",
+    "chooseTemporaryPlan": "Replace This Workout Group",
+    "chooseTemporaryPlanHint": "This applies only to this workout and is cleared when you start a workout.",
+    "changeTemporaryPlan": "Replace This Workout Group",
+    "clearTemporaryPlan": "Clear Temporary Plan",
+    "temporaryPlanActive": "This workout group is active",
     "modifyWorkout": "Modify Workout"
   },
   "exercise": {
@@ -73,6 +79,7 @@
     "cooldownSection": "3. Cool-down/Stretch",
     "noWarmup": "No warm-up",
     "noCooldown": "No cool-down",
+    "dragToReorder": "Drag to reorder",
     "modifyPlan": "Modify Plan",
     "clickToCreate": "Create Plan",
     "planSubtitle": "Includes Warm-up, Workout, and Cool-down",
