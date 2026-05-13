@@ -62,6 +62,11 @@ export interface WeeklyPlan {
   actionGroupId: string | null;
 }
 
+export interface TemporaryActionGroupOverride {
+  date: string;
+  actionGroupId: string;
+}
+
 export interface DailyPlan {
   dayOfWeek: number; // 1-7 (Mon-Sun)
   muscleGroups: MuscleGroup[];

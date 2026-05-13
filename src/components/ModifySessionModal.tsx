@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { getLatestExerciseLoad } from '../utils/workoutHistory';
 import { haptics } from '../utils/haptics';
 import { NotificationType } from '@capacitor/haptics';
+import { EditableNumberInput } from './EditableNumberInput';
 import { ExerciseGifButton, ExerciseGifModal } from './ExerciseGifModal';
 import { getExerciseMediaById } from '../data/exerciseMedia';
 
@@ -17,10 +18,21 @@ interface ModifySessionModalProps {
   currentExercises: { exerciseId: string; sets: WorkoutSet[] }[];
   defaultMuscle?: MuscleGroup | "all";
   initialView?: 'list' | 'add' | 'config' | 'replace';
+  selectionMode?: 'session' | 'temporary';
   onSave: (newExercises: { exerciseId: string; sets: WorkoutSet[] }[]) => void;
+  onSelectActionGroup?: (group: ActionGroup) => void;
 }
 
-export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, onClose, currentExercises, onSave, defaultMuscle = "all", initialView = 'list' }) => {
+export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({
+  isOpen,
+  onClose,
+  currentExercises,
+  onSave,
+  defaultMuscle = "all",
+  initialView = 'list',
+  selectionMode = 'session',
+  onSelectActionGroup,
+}) => {
   const { t, i18n } = useTranslation();
   
   const muscleGroups: { value: MuscleGroup; label: string }[] = [
@@ -132,6 +144,17 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
     onClose();
   };
 
+  const handleSelectActionGroup = (group: ActionGroup) => {
+    if (selectionMode === 'temporary' && onSelectActionGroup) {
+      onSelectActionGroup(group);
+      haptics.notification(NotificationType.Success);
+      onClose();
+      return;
+    }
+
+    handleReplaceActionGroup(group);
+  };
+
   const handleConfirmAdd = () => {
     if (!selectedExerciseId) return;
 
@@ -198,7 +221,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
               : view === 'config'
                 ? t('home.addExercise')
                 : view === 'replace'
-                  ? t('home.replaceActionGroup')
+                  ? (selectionMode === 'temporary' ? t('home.chooseTemporaryPlan') : t('home.replaceActionGroup'))
                   : t('home.modifyWorkout')}
           </h2>
           
@@ -279,7 +302,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
           ) : view === 'replace' ? (
             <div className="space-y-3">
               <div className="rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm text-sky-700">
-                {t('home.replaceActionGroupHint')}
+                {selectionMode === 'temporary' ? t('home.chooseTemporaryPlanHint') : t('home.replaceActionGroupHint')}
               </div>
               {actionGroups.length === 0 ? (
                 <div className="py-10 text-center text-slate-400">
@@ -289,7 +312,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                 actionGroups.map((group) => (
                   <button
                     key={group.id}
-                    onClick={() => handleReplaceActionGroup(group)}
+                    onClick={() => handleSelectActionGroup(group)}
                     className={clsx(
                       "w-full bg-white p-4 rounded-xl border flex items-center justify-between text-left hover:border-sky-300 transition-colors",
                       activeSession.currentActionGroupId === group.id ? "border-sky-400 ring-2 ring-sky-100" : "border-slate-100",
@@ -334,31 +357,28 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                 <div className="grid grid-cols-3 gap-4">
                     <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
                         <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">{t('home.sets')}</label>
-                        <input 
-                            type="number" 
+                        <EditableNumberInput
                             value={configParams.sets}
-                            onChange={(e) => setConfigParams({...configParams, sets: parseInt(e.target.value) || 0})}
-                            onFocus={(e) => e.target.select()}
+                            onChange={(value) => setConfigParams({...configParams, sets: value})}
+                            mode="integer"
                             className="w-full text-center text-2xl font-bold text-slate-800 focus:outline-none border-b-2 border-slate-100 focus:border-sky-500 transition-colors pb-1"
                         />
                     </div>
                     <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
                         <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">{t('home.reps')}</label>
-                        <input 
-                            type="number" 
+                        <EditableNumberInput
                             value={configParams.reps}
-                            onChange={(e) => setConfigParams({...configParams, reps: parseInt(e.target.value) || 0})}
-                            onFocus={(e) => e.target.select()}
+                            onChange={(value) => setConfigParams({...configParams, reps: value})}
+                            mode="integer"
                             className="w-full text-center text-2xl font-bold text-slate-800 focus:outline-none border-b-2 border-slate-100 focus:border-sky-500 transition-colors pb-1"
                         />
                     </div>
                     <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
                         <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">{t('home.load')}</label>
-                        <input 
-                            type="number" 
+                        <EditableNumberInput
                             value={configParams.load}
-                            onChange={(e) => setConfigParams({...configParams, load: parseInt(e.target.value) || 0})}
-                            onFocus={(e) => e.target.select()}
+                            onChange={(value) => setConfigParams({...configParams, load: value})}
+                            mode="decimal"
                             className="w-full text-center text-2xl font-bold text-slate-800 focus:outline-none border-b-2 border-slate-100 focus:border-sky-500 transition-colors pb-1"
                         />
                     </div>

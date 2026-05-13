@@ -4,6 +4,7 @@ import { differenceInYears } from 'date-fns';
 import type { User } from '../types';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
+import { EditableNumberInput } from '../components/EditableNumberInput';
 
 const Welcome: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -129,13 +130,12 @@ const Welcome: React.FC = () => {
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">{t('settings.weight')} (kg)</label>
-            <input
-              type="number"
+            <EditableNumberInput
               required
-              step="0.1"
               className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 outline-none"
               value={formData.weight}
-              onChange={(e) => setFormData({ ...formData, weight: parseFloat(e.target.value) })}
+              onChange={(value) => setFormData({ ...formData, weight: value })}
+              mode="decimal"
             />
           </div>
 

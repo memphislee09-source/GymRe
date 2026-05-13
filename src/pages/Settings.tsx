@@ -9,6 +9,7 @@ import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { useBackButton } from '../hooks/useBackButton';
 import { PageTransition } from '../components/PageTransition';
+import { EditableNumberInput } from '../components/EditableNumberInput';
 import { useTranslation } from 'react-i18next';
 import { ExerciseGifButton, ExerciseGifModal } from '../components/ExerciseGifModal';
 import { getExerciseMediaById } from '../data/exerciseMedia';
@@ -416,14 +417,12 @@ const Settings: React.FC = () => {
                       ))}
                     </div>
                   </div>
-                  <input
-                    type="number"
+                  <EditableNumberInput
                     placeholder={t('settings.metValue')}
-                    step="0.1"
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
                     value={newExercise.metValue}
-                    onChange={(e) => setNewExercise({...newExercise, metValue: parseFloat(e.target.value)})}
-                    onFocus={(e) => e.target.select()}
+                    onChange={(value) => setNewExercise({ ...newExercise, metValue: value })}
+                    mode="decimal"
                   />
                   <p className="text-[11px] text-slate-400 -mt-2">{t('settings.metValueHint')}</p>
                   
@@ -695,23 +694,21 @@ const Settings: React.FC = () => {
                     <div className="grid grid-cols-2 gap-4">
                         <div>
                             <label className="block text-xs font-bold text-slate-500 mb-1">{t('settings.weight')} (kg)</label>
-                            <input
-                                type="number"
-                                required
-                                step="0.1"
-                                className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                                value={profileForm.weight || ''}
-                                onChange={(e) => setProfileForm({...profileForm, weight: parseFloat(e.target.value)})}
-                            />
+                        <EditableNumberInput
+                            required
+                            className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                            value={profileForm.weight}
+                            onChange={(value) => setProfileForm({...profileForm, weight: value})}
+                            mode="decimal"
+                        />
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-slate-500 mb-1">{t('settings.height')} (cm)</label>
-                            <input
-                                type="number"
-                                step="1"
+                            <EditableNumberInput
                                 className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                                value={profileForm.height || ''}
-                                onChange={(e) => setProfileForm({...profileForm, height: parseFloat(e.target.value)})}
+                                value={profileForm.height}
+                                onChange={(value) => setProfileForm({...profileForm, height: value})}
+                                mode="integer"
                             />
                         </div>
                     </div>
