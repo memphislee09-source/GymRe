@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { format, differenceInSeconds } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
-import { Check, Dumbbell, Play, ChevronDown, ChevronUp, Flame, Armchair, ArrowRight, PartyPopper, Trophy } from 'lucide-react';
+import { Check, Dumbbell, Play, ChevronDown, ChevronUp, ChevronRight, Flame, Armchair, ArrowRight, PartyPopper, Trophy, Shuffle } from 'lucide-react';
 import type { WorkoutRecord, WorkoutSet, RoutineItem, PlannedExercise, MuscleGroup } from '../types';
 import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
@@ -27,8 +27,8 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { selectWorkoutExercise } from '../utils/workoutNavigation';
-import { resolveActionGroupForDay } from '../utils/actionGroups';
 import { estimateWorkoutCalories } from '../utils/calorieEstimation';
+import { resolveHomeActionGroup } from '../utils/homePlan';
 import { SortableExerciseItem } from '../components/SortableExerciseItem';
 
 // Define RoutineItem locally or import if exported. Assuming it is in types.
@@ -56,7 +56,6 @@ const RoutineSection: React.FC<{
       text: 'text-orange-600',
       fill: 'bg-orange-500',
       headerHover: 'hover:bg-orange-100',
-      iconBg: 'bg-orange-100',
     },
     indigo: {
       bg: 'bg-indigo-50',
@@ -64,7 +63,6 @@ const RoutineSection: React.FC<{
       text: 'text-indigo-600',
       fill: 'bg-indigo-500',
       headerHover: 'hover:bg-indigo-100',
-      iconBg: 'bg-indigo-100',
     },
     sky: {
       bg: 'bg-sky-50',
@@ -72,7 +70,6 @@ const RoutineSection: React.FC<{
       text: 'text-sky-600',
       fill: 'bg-sky-500',
       headerHover: 'hover:bg-sky-100',
-      iconBg: 'bg-sky-100',
     },
     emerald: {
       bg: 'bg-emerald-50',
@@ -80,7 +77,6 @@ const RoutineSection: React.FC<{
       text: 'text-emerald-600',
       fill: 'bg-emerald-500',
       headerHover: 'hover:bg-emerald-100',
-      iconBg: 'bg-emerald-100',
     }
   }[colorTheme];
 
@@ -91,10 +87,10 @@ const RoutineSection: React.FC<{
           haptics.impact(ImpactStyle.Light);
           onToggle();
         }}
-        className={clsx("w-full px-4 py-3 flex items-center justify-between transition-colors", styles.headerHover)}
+        className={clsx("w-full min-h-[80px] px-4 py-3.5 flex items-center justify-between transition-colors", styles.headerHover)}
       >
         <div className="flex items-center gap-3">
-          <div className={clsx("p-2 rounded-lg", styles.iconBg, styles.text)}>
+          <div className={clsx("shrink-0", styles.text)}>
             {icon}
           </div>
           <div className="text-left">
@@ -161,6 +157,27 @@ const RoutineSection: React.FC<{
   );
 };
 
+const actionShortcutCardClass =
+  'w-full min-h-[80px] overflow-hidden rounded-2xl border border-emerald-100 bg-emerald-50/80 text-left shadow-sm transition-all hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-300 focus:ring-offset-2';
+
+const ActionShortcutCard: React.FC<{
+  title: string;
+  icon: React.ReactNode;
+  onClick: () => void;
+}> = ({ title, icon, onClick }) => (
+  <button type="button" onClick={onClick} className={actionShortcutCardClass}>
+    <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="shrink-0 text-emerald-600">{icon}</div>
+        <div className="min-w-0">
+          <h3 className="truncate font-bold text-slate-800">{title}</h3>
+        </div>
+      </div>
+      <ChevronRight size={20} className="shrink-0 text-slate-400" />
+    </div>
+  </button>
+);
+
 const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: number, calories: number, exercises: number } }> = ({ onClose, stats }) => {
   const { t } = useTranslation();
   return (
@@ -171,9 +188,7 @@ const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: num
         <div className="absolute bottom-1/3 left-1/2 w-5 h-5 bg-white rounded-full animate-pulse delay-500 opacity-30"></div>
       </div>
       
-      <div className="bg-white/20 p-6 rounded-full mb-6 animate-bounce">
-        <Trophy size={64} className="text-yellow-300 drop-shadow-lg" />
-      </div>
+      <Trophy size={64} className="mb-6 animate-bounce text-yellow-300 drop-shadow-lg" />
       
       <h2 className="text-4xl font-extrabold mb-2 text-center drop-shadow-md">{t('home.greatJob')}</h2>
       <p className="text-xl opacity-90 mb-8 text-center font-medium">{t('home.goalMet')}</p>
@@ -222,6 +237,7 @@ const Home: React.FC = () => {
   const navigate = useNavigate();
   const {
     user, actionGroups, weeklyPlans, records, exercises, addRecord, activeSession,
+    temporaryActionGroupOverride, setTemporaryActionGroupOverride,
     startSession, endSession, setSessionStage, setSessionExerciseIndex,
     updateActiveSessionExercises, reorderActiveSessionExercises, toggleActiveSessionWarmup, toggleActiveSessionCooldown
   } = useAppStore();
@@ -236,7 +252,20 @@ const Home: React.FC = () => {
   const existingRecord = records.find((r) => r.date === dateStr);
   
   // Get Permanent Plan
-  const plan = resolveActionGroupForDay(weeklyPlans, actionGroups, appDay);
+  const homePlan = resolveHomeActionGroup(
+    weeklyPlans,
+    actionGroups,
+    appDay,
+    dateStr,
+    temporaryActionGroupOverride,
+  );
+  const plan = homePlan.actionGroup;
+
+  useEffect(() => {
+    if (homePlan.shouldClearOverride) {
+      setTemporaryActionGroupOverride(null);
+    }
+  }, [homePlan.shouldClearOverride, setTemporaryActionGroupOverride]);
 
   // Expanded Exercise State (Accordion)
   const [expandedExercises, setExpandedExercises] = useState<string[]>([]);
@@ -263,6 +292,11 @@ const Home: React.FC = () => {
     const randomIndex = Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length);
     return MOTIVATIONAL_QUOTES[randomIndex];
   });
+  const handleReplaceActionGroup = () => {
+    haptics.impact(ImpactStyle.Medium);
+    setModifyModalInitialView('replace');
+    setShowModifyModal(true);
+  };
 
   // Sync expanded state with current active exercise index
   useEffect(() => {
@@ -415,9 +449,7 @@ const Home: React.FC = () => {
     return (
       <PageTransition>
         <div className="flex flex-col items-center justify-center min-h-[80vh] p-6 text-center">
-          <div className="w-24 h-24 bg-sky-50 text-sky-300 rounded-full flex items-center justify-center mb-6">
-            <Dumbbell size={48} />
-          </div>
+          <Dumbbell size={48} className="mb-6 text-sky-300" />
           <h2 className="text-2xl font-bold text-slate-700 mb-2">{t('home.restDay')}</h2>
           <p className="text-slate-500 mb-8">{t('home.restDayTip')}</p>
           <button 
@@ -444,9 +476,7 @@ const Home: React.FC = () => {
                   <h2 className="text-3xl font-bold">{t('home.sessionFinished')}</h2>
                   <p className="opacity-90">{format(today, 'MMMdo EEEE', { locale: zhCN })}</p>
                 </div>
-                <div className="bg-white/20 p-2 rounded-lg">
-                  <Check size={24} />
-                </div>
+                <Check size={24} className="text-white" />
               </div>
               <div className="flex justify-between">
                  <div>
@@ -495,13 +525,6 @@ const Home: React.FC = () => {
 
   // RENDER: Active/Pending Workout
   const currentStage = activeSession.isActive ? activeSession.stage : 'idle';
-  const stageAccent = currentStage === 'warmup'
-    ? 'sky'
-    : currentStage === 'workout'
-      ? 'emerald'
-      : currentStage === 'cooldown'
-        ? 'indigo'
-        : 'sky';
   const displayExercises = activeSession.isActive ? activeSession.exercises : (plan?.exercises.map((p: PlannedExercise) => ({
     exerciseId: p.exerciseId,
     sets: Array.from({ length: p.targetSets }).map((_, idx) => ({
@@ -572,18 +595,12 @@ const Home: React.FC = () => {
       {/* EXERCISE STAGE */}
       {(currentStage === 'workout' || currentStage === 'idle') && (
         <div className={clsx("space-y-4 transition-opacity duration-500", currentStage !== 'workout' && currentStage !== 'idle' && "hidden")}>
-      {currentStage === 'workout' && (
-            <div className={clsx(
-              "rounded-2xl px-4 py-3 text-sm font-medium shadow-sm",
-              stageAccent === 'sky' && "border border-sky-100 bg-sky-50/70 text-sky-700",
-              stageAccent === 'emerald' && "border border-emerald-100 bg-emerald-50/70 text-emerald-700",
-              stageAccent === 'indigo' && "border border-indigo-100 bg-indigo-50/70 text-indigo-700",
-            )}>
-              {t('home.tapExerciseToJump')}
-            </div>
-          )}
           {/* EXERCISE LIST */}
-          <DndContext sensors={workoutSensors} collisionDetection={closestCenter} onDragEnd={handleWorkoutDragEnd}>
+          <DndContext
+            sensors={workoutSensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleWorkoutDragEnd}
+          >
             <SortableContext items={workoutSortableIds} strategy={verticalListSortingStrategy}>
               <div className="space-y-4">
           {displayExercises.map((exSession, exIdx) => {
@@ -607,7 +624,7 @@ const Home: React.FC = () => {
                 className={clsx(
                   "overflow-hidden rounded-2xl border shadow-sm transition-all duration-300",
                   isCurrent
-                    ? "border-emerald-300 bg-white ring-2 ring-emerald-100 scale-[1.02]"
+                    ? "border-emerald-300 bg-white ring-2 ring-emerald-100"
                     : isExerciseComplete
                       ? "border-emerald-100 bg-emerald-50/40"
                       : "border-slate-100 bg-white"
@@ -621,14 +638,8 @@ const Home: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleExerciseHeaderClick(exSession.exerciseId, exIdx)}
-                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    className="flex min-w-0 flex-1 items-center gap-2 pl-10 pr-4 text-left"
                   >
-                    <div className={clsx(
-                      "p-2 rounded-lg transition-colors",
-                      isExerciseComplete ? "bg-emerald-100 text-emerald-600" : isCurrent ? "bg-emerald-100 text-emerald-700" : "bg-white text-sky-500"
-                    )}>
-                      <Dumbbell size={20} />
-                    </div>
                     <div className="min-w-0 text-left">
                       <div className="flex items-center gap-2">
                         <h3 className="truncate font-bold text-slate-800 text-base">{getName(exDef)}</h3>
@@ -698,7 +709,7 @@ const Home: React.FC = () => {
                              {!isStarted && !isCompleted && (
                                <button
                                  onClick={() => startSet(exIdx, setIdx)}
-                                 className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-emerald-600 hover:border-emerald-300 transition-all"
+                                 className="p-1 text-slate-400 transition-colors hover:text-emerald-600"
                                >
                                  <Play size={14} fill="currentColor" />
                                </button>
@@ -707,10 +718,8 @@ const Home: React.FC = () => {
                                <button
                                  onClick={() => toggleSetComplete(exIdx, setIdx)}
                                  className={clsx(
-                                   "w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-sm active:scale-90",
-                                   isCompleted 
-                                     ? "bg-emerald-500 text-white shadow-emerald-200 animate-pop" 
-                                     : "bg-white border-2 border-emerald-500 text-emerald-500"
+                                   "p-1 transition-all active:scale-90",
+                                   isCompleted ? "text-emerald-600 animate-pop" : "text-emerald-500"
                                  )}
                                >
                                  {isCompleted ? <Check size={16} /> : <div className="w-2.5 h-2.5 bg-emerald-500 rounded-[1px]" />}
@@ -750,27 +759,22 @@ const Home: React.FC = () => {
           {/* Modify Plan Button (Only in Workout Stage) */}
           {currentStage === 'workout' && (
             <div className="pt-2 pb-4">
-              <button
+              <ActionShortcutCard
+                title={t('home.modifyWorkout')}
+                icon={<Dumbbell size={22} />}
                 onClick={() => {
                   haptics.impact(ImpactStyle.Medium);
                   setModifyModalInitialView('list');
                   setShowModifyModal(true);
                 }}
-                className="w-full py-3 rounded-xl border border-dashed border-sky-200 bg-sky-50/80 font-bold text-sky-700 transition-all hover:bg-sky-100 hover:text-sky-800 flex items-center justify-center gap-2"
-              >
-                <Dumbbell size={18} />
-                {t('home.modifyWorkout')}
-              </button>
-              <button
-              onClick={() => {
-                  haptics.impact(ImpactStyle.Medium);
-                  setModifyModalInitialView('replace');
-                  setShowModifyModal(true);
-                }}
-                className="w-full mt-3 py-3 rounded-xl border border-dashed border-emerald-200 bg-white text-emerald-600 font-bold flex items-center justify-center gap-2 transition-all hover:bg-emerald-50 hover:text-emerald-700"
-              >
-                {t('home.replaceActionGroup')}
-              </button>
+              />
+              <div className="mt-3">
+                <ActionShortcutCard
+                  title={t('home.replaceActionGroup')}
+                  icon={<Shuffle size={22} />}
+                  onClick={handleReplaceActionGroup}
+                />
+              </div>
             </div>
           )}
         </div>
@@ -799,6 +803,16 @@ const Home: React.FC = () => {
                 </button>
               ) : undefined
             }
+          />
+        </div>
+      )}
+
+      {!activeSession.isActive && plan && (
+        <div className="pt-2">
+          <ActionShortcutCard
+            title={t('home.replaceActionGroup')}
+            icon={<Shuffle size={22} />}
+            onClick={handleReplaceActionGroup}
           />
         </div>
       )}

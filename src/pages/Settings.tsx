@@ -351,7 +351,7 @@ const Settings: React.FC = () => {
           {/* Add/Edit Exercise Modal */}
           {showAddForm && (
             <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl animate-in zoom-in-95 duration-200">
+              <div className="bg-white rounded-2xl p-6 w-[calc(100vw-1.5rem)] max-w-[400px] shadow-2xl animate-in zoom-in-95 duration-200">
                 <h3 className="text-xl font-bold mb-4">{editingId ? t('common.edit') : t('home.addExercise')}</h3>
                 <form onSubmit={handleAddExercise} className="space-y-4">
                   <input
@@ -444,9 +444,7 @@ const Settings: React.FC = () => {
             </div>
             
             <div className="flex flex-col items-center justify-center space-y-6 mt-10">
-               <div className="w-24 h-24 bg-white rounded-3xl flex items-center justify-center shadow-xl shadow-slate-200 overflow-hidden">
-                  <img src="/icon.png" alt="App Icon" className="w-full h-full object-cover" />
-               </div>
+               <img src="/icon.png" alt="App Icon" className="h-24 w-24 object-cover" />
                
                <div className="text-center space-y-1">
                   <h3 className="text-2xl font-bold text-slate-900">{t('common.appName')}</h3>
@@ -485,9 +483,7 @@ const Settings: React.FC = () => {
           {/* User Profile Card */}
           <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
             <div className="flex items-center space-x-4">
-                <div className="w-16 h-16 bg-sky-100 rounded-full flex items-center justify-center text-sky-500">
-                <UserIcon size={32} />
-                </div>
+                <UserIcon size={32} className="shrink-0 text-sky-500" />
                 <div>
                 <h2 className="text-xl font-bold">{user?.name}</h2>
                 <p className="text-sm text-slate-500">
@@ -510,9 +506,7 @@ const Settings: React.FC = () => {
                {/* Language Selection */}
                <div className="w-full flex items-center justify-between p-4 hover:bg-slate-50 transition-colors border-b border-slate-100">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center">
-                      <Globe size={20} />
-                    </div>
+                    <Globe size={20} className="shrink-0 text-purple-600" />
                     <div className="text-left">
                       <div className="font-bold text-slate-900">{t('settings.languageSelect')}</div>
                       <div className="text-xs text-slate-500">{i18n.language.startsWith('en') ? 'English' : '中文'}</div>
@@ -540,9 +534,7 @@ const Settings: React.FC = () => {
                 className="w-full flex items-center justify-between p-4 hover:bg-slate-50 transition-colors border-b border-slate-100"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center">
-                    <Dumbbell size={20} />
-                  </div>
+                  <Dumbbell size={20} className="shrink-0 text-indigo-600" />
                   <div className="text-left">
                     <div className="font-bold text-slate-900">{t('settings.exerciseLibrary')}</div>
                     <div className="text-xs text-slate-500">{t('settings.exerciseLibrary')}</div>
@@ -562,12 +554,9 @@ const Settings: React.FC = () => {
                 className="w-full flex items-center justify-between p-4 hover:bg-slate-50 transition-colors border-b border-slate-100"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-green-100 text-green-600 rounded-full flex items-center justify-center">
-                    <Download size={20} />
-                  </div>
+                  <Download size={20} className="shrink-0 text-green-600" />
                   <div className="text-left">
                     <div className="font-bold text-slate-900">{t('settings.exportData')}</div>
-                    <div className="text-xs text-slate-500">{t('settings.exportData')}</div>
                   </div>
                 </div>
               </button>
@@ -577,12 +566,9 @@ const Settings: React.FC = () => {
                 className="w-full flex items-center justify-between p-4 hover:bg-slate-50 transition-colors border-b border-slate-100"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center">
-                    <Upload size={20} />
-                  </div>
+                  <Upload size={20} className="shrink-0 text-blue-600" />
                   <div className="text-left">
                     <div className="font-bold text-slate-900">{t('settings.importData')}</div>
-                    <div className="text-xs text-slate-500">{t('settings.importData')}</div>
                   </div>
                 </div>
                 <input 
@@ -599,12 +585,9 @@ const Settings: React.FC = () => {
                 className="w-full flex items-center justify-between p-4 hover:bg-red-50 transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-red-100 text-red-600 rounded-full flex items-center justify-center">
-                    <Trash2 size={20} />
-                  </div>
+                  <Trash2 size={20} className="shrink-0 text-red-600" />
                   <div className="text-left">
                     <div className="font-bold text-red-600">{t('settings.resetApp')}</div>
-                    <div className="text-xs text-red-400">{t('settings.resetApp')}</div>
                   </div>
                 </div>
               </button>
@@ -620,9 +603,7 @@ const Settings: React.FC = () => {
                 className="w-full flex items-center justify-between p-4 hover:bg-slate-50 transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center">
-                    <Info size={20} />
-                  </div>
+                  <Info size={20} className="shrink-0 text-orange-600" />
                   <div className="text-left">
                     <div className="font-bold text-slate-900">{t('settings.aboutApp')}</div>
                     <div className="text-xs text-slate-500">v1.1.0</div>
@@ -638,7 +619,7 @@ const Settings: React.FC = () => {
       {/* Profile Edit Modal */}
       {showProfileModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="bg-white rounded-2xl p-6 w-[calc(100vw-1.5rem)] max-w-[400px] shadow-2xl animate-in zoom-in-95 duration-200">
                 <div className="flex justify-between items-center mb-6">
                     <h3 className="text-xl font-bold">{t('settings.profile')}</h3>
                     <button onClick={() => setShowProfileModal(false)} className="text-slate-400">

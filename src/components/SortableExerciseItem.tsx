@@ -29,12 +29,21 @@ export const SortableExerciseItem: React.FC<SortableExerciseItemProps> = ({
     isDragging,
   } = useSortable({ id, disabled });
 
+  const translateOnlyTransform = transform
+    ? {
+        ...transform,
+        scaleX: 1,
+        scaleY: 1,
+      }
+    : transform;
+
   return (
     <div
       ref={setNodeRef}
       style={{
-        transform: CSS.Transform.toString(transform),
+        transform: CSS.Transform.toString(translateOnlyTransform),
         transition,
+        zIndex: isDragging ? 50 : undefined,
       }}
       className={clsx(className, isDragging && 'opacity-80')}
     >
@@ -46,7 +55,7 @@ export const SortableExerciseItem: React.FC<SortableExerciseItemProps> = ({
           {...listeners}
           onClick={(event) => event.stopPropagation()}
           draggable={false}
-          className="absolute left-3 top-3 z-20 flex h-9 w-9 select-none items-center justify-center rounded-full border border-[rgba(17,24,39,0.12)] bg-white/92 text-[var(--app-accent)] shadow-sm shadow-[rgba(17,24,39,0.08)] cursor-grab transition-all hover:border-[rgba(14,165,233,0.28)] hover:bg-[rgba(14,165,233,0.08)] hover:text-[var(--app-accent-strong)] active:cursor-grabbing"
+          className="absolute left-2 top-[1.35rem] z-20 flex h-9 w-9 -translate-y-1/2 select-none items-center justify-center text-[var(--app-accent)] cursor-grab transition-colors hover:text-[var(--app-accent-strong)] active:cursor-grabbing"
           style={{ touchAction: 'none' }}
           aria-label={dragAriaLabel}
         >

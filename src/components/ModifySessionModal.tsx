@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { X, Plus, Trash2, ArrowUp, ArrowDown, Search } from 'lucide-react';
+import { X, Plus, Trash2, Search } from 'lucide-react';
 import clsx from 'clsx';
+import { format } from 'date-fns';
 import type { ActionGroup, MuscleGroup, WorkoutSet } from '../types';
 import { useAppStore } from '../store/useAppStore';
 import { useBackButton } from '../hooks/useBackButton';
 import { useTranslation } from 'react-i18next';
 import { getLatestExerciseLoad } from '../utils/workoutHistory';
+import { createTemporaryActionGroupOverride } from '../utils/homePlan';
 import { haptics } from '../utils/haptics';
 import { NotificationType } from '@capacitor/haptics';
 import {
@@ -52,6 +54,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
     activeSession,
     records,
     replaceActiveSessionActionGroup,
+    setTemporaryActionGroupOverride,
   } = useAppStore();
   const [localExercises, setLocalExercises] = useState(currentExercises);
   const [view, setView] = useState<'list' | 'add' | 'config' | 'replace'>('list');
@@ -108,18 +111,6 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
     setLocalExercises(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleMove = (index: number, direction: 'up' | 'down') => {
-    if (direction === 'up' && index === 0) return;
-    if (direction === 'down' && index === localExercises.length - 1) return;
-    
-    setLocalExercises(prev => {
-      const newList = [...prev];
-      const targetIndex = direction === 'up' ? index - 1 : index + 1;
-      [newList[index], newList[targetIndex]] = [newList[targetIndex], newList[index]];
-      return newList;
-    });
-  };
-
   const handleDragEnd = (event: DragEndEvent) => {
     if (!event.over || event.active.id === event.over.id) return;
 
@@ -144,7 +135,13 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
   };
 
   const handleReplaceActionGroup = (group: ActionGroup) => {
-    replaceActiveSessionActionGroup(group, records);
+    if (activeSession.isActive) {
+      replaceActiveSessionActionGroup(group, records);
+    } else {
+      setTemporaryActionGroupOverride(
+        createTemporaryActionGroupOverride(format(new Date(), 'yyyy-MM-dd'), group.id),
+      );
+    }
     haptics.notification(NotificationType.Success);
     onClose();
   };
@@ -175,7 +172,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white w-full max-w-lg h-[90vh] sm:h-auto sm:max-h-[85vh] sm:rounded-2xl rounded-t-2xl flex flex-col shadow-2xl animate-in slide-in-from-bottom-10 duration-300">
+      <div className="bg-white w-[calc(100vw-1.5rem)] max-w-[400px] h-[90vh] sm:h-auto sm:max-h-[85vh] rounded-2xl overflow-hidden flex flex-col shadow-2xl animate-in slide-in-from-bottom-10 duration-300">
         
         {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-slate-100">
@@ -257,34 +254,17 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                           className="relative"
                           disabled={localExercises.length < 2}
                         >
-                          <div className="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between">
-                            <div>
+                          <div className="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+                            <div className="min-w-0 pl-8">
                               <h3 className="font-bold text-slate-800">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
                               <p className="text-xs text-slate-400">{item.sets.length} {t('home.sets')}</p>
                             </div>
-                            <div className="flex items-center gap-2 pl-10">
-                              <button 
-                                onClick={() => handleMove(index, 'up')}
-                                disabled={index === 0}
-                                className="p-1.5 text-slate-400 hover:text-slate-600 disabled:opacity-30"
-                              >
-                                <ArrowUp size={18} />
-                              </button>
-                              <button 
-                                onClick={() => handleMove(index, 'down')}
-                                disabled={index === localExercises.length - 1}
-                                className="p-1.5 text-slate-400 hover:text-slate-600 disabled:opacity-30"
-                              >
-                                <ArrowDown size={18} />
-                              </button>
-                              <div className="w-px h-4 bg-slate-200 mx-1" />
-                              <button 
-                                onClick={() => handleRemove(index)}
-                                className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                              >
-                                <Trash2 size={18} />
-                              </button>
-                            </div>
+                            <button
+                              onClick={() => handleRemove(index)}
+                              className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            >
+                              <Trash2 size={18} />
+                            </button>
                           </div>
                         </SortableExerciseItem>
                       );
@@ -309,9 +289,6 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
             </div>
           ) : view === 'replace' ? (
             <div className="space-y-3">
-              <div className="rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm text-sky-700">
-                {t('home.replaceActionGroupHint')}
-              </div>
               {actionGroups.length === 0 ? (
                 <div className="py-10 text-center text-slate-400">
                   <p>{t('plan.noActionGroups')}</p>
@@ -344,9 +321,6 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                       <p className="text-[10px] text-slate-400 mt-1">
                         {group.exercises.length} {t('plan.unitExercises')}
                       </p>
-                    </div>
-                    <div className="w-8 h-8 rounded-full bg-sky-50 text-sky-500 flex items-center justify-center">
-                      <Plus size={18} />
                     </div>
                   </button>
                 ))
@@ -470,9 +444,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-sky-50 text-sky-500 flex items-center justify-center">
-                        <Plus size={18} />
-                      </div>
+                    <Plus size={18} className="shrink-0 text-sky-500" />
                     </div>
                   </div>
                 ))}

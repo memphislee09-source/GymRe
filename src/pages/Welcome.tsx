@@ -45,10 +45,9 @@ const Welcome: React.FC = () => {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-6 bg-slate-50">
         <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 text-center space-y-8 animate-in zoom-in-95 duration-300">
-             <div className="space-y-2">
-               <h1 className="text-3xl font-bold text-sky-500">GymRe</h1>
-               <p className="text-slate-400 text-sm">{t('welcome.selectLanguage')}</p>
-             </div>
+            <div className="space-y-2">
+              <h1 className="text-3xl font-bold text-sky-500">GymRe</h1>
+            </div>
            
            <div className="grid gap-4">
              <button 
@@ -77,7 +76,6 @@ const Welcome: React.FC = () => {
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 animate-in slide-in-from-right duration-300">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-sky-500 mb-2">{t('common.appName')}</h1>
-          <p className="text-slate-500">{t('welcome.setupProfile')}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -143,7 +141,7 @@ const Welcome: React.FC = () => {
             type="submit"
             className="w-full bg-sky-500 text-white font-bold py-3 rounded-xl hover:bg-sky-600 active:scale-[0.98] transition-all shadow-lg shadow-sky-200"
           >
-            {t('welcome.getStarted')}
+            {t('welcome.startJourney')}
           </button>
         </form>
       </div>

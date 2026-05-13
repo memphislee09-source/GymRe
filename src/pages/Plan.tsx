@@ -32,12 +32,10 @@ import {
   ChevronDown,
   Edit2,
   Flame,
-  Plus,
   Save,
   Trash2,
   X,
   ChevronRight,
-  XCircle,
 } from 'lucide-react';
 
 type PlanView = 'overview' | 'list' | 'editor';
@@ -63,6 +61,7 @@ const DAYS = [
 ];
 
 const cloneRoutineItems = (items: RoutineItem[]) => items.map((item) => ({ ...item }));
+const modalWidthClass = 'w-[calc(100vw-1.5rem)] max-w-[400px]';
 
 const createBlankDraft = (): ActionGroupDraft => ({
   id: null,
@@ -92,6 +91,7 @@ const Plan: React.FC = () => {
   const [routineName, setRoutineName] = useState('');
   const [routineDuration, setRoutineDuration] = useState('');
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [planFooterQuote] = useState(() => MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)]);
   const planSensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -307,17 +307,16 @@ const Plan: React.FC = () => {
 
   const handleDeleteGroup = () => {
     if (!draft.id) return;
-    if (!confirm(t('common.delete') + ` "${draft.name || t('plan.groupName')}" ?`)) return;
-
-    deleteActionGroup(draft.id);
-    haptics.notification(NotificationType.Success);
-    resetToList();
+    setDeleteTarget({ id: draft.id, name: draft.name || t('plan.groupName') });
   };
 
-  const handleClearAssignment = () => {
-    if (!selectedDay || !selectedActionGroup) return;
-    assignActionGroupToDay(selectedDay, null);
-    haptics.impact(ImpactStyle.Light);
+  const confirmDeleteGroup = () => {
+    if (!deleteTarget) return;
+
+    deleteActionGroup(deleteTarget.id);
+    haptics.notification(NotificationType.Success);
+    setDeleteTarget(null);
+    resetToList();
   };
 
   const resolveExerciseName = (exerciseId: string) => {
@@ -327,17 +326,17 @@ const Plan: React.FC = () => {
   };
 
   const guideCard = (
-    <div className="mt-6 space-y-3">
-      <h3 className="font-bold text-slate-800 flex items-center gap-2">
+    <div className="mt-6 space-y-3 rounded-2xl border border-cyan-100 bg-[linear-gradient(180deg,rgba(236,253,245,0.55),rgba(255,255,255,0.92))] p-4 shadow-sm">
+      <h3 className="font-bold text-sky-950 flex items-center gap-2">
         <span className="text-xl">💡</span> {t('plan.guideTitle')}
       </h3>
-      <p className="text-sm text-slate-600 leading-relaxed text-justify">
+      <p className="text-sm text-slate-700 leading-relaxed text-justify">
         {t(EDUCATIONAL_CONTENT_KEYS.intro)}
       </p>
       <ul className="space-y-2">
         {EDUCATIONAL_CONTENT_KEYS.points.map((pointKey, index) => (
-          <li key={pointKey} className="flex gap-3 text-sm text-slate-600">
-            <span className="font-bold text-sky-500 shrink-0">{index + 1}.</span>
+          <li key={pointKey} className="flex gap-3 text-sm text-slate-700">
+            <span className="font-bold text-cyan-500 shrink-0">{index + 1}.</span>
             <span>{t(pointKey)}</span>
           </li>
         ))}
@@ -347,8 +346,8 @@ const Plan: React.FC = () => {
 
   if (view === 'overview') {
     return (
-      <PageTransition className="flex flex-col h-full bg-slate-50 p-4 pb-24">
-        <h1 className="text-2xl font-bold mb-6 text-slate-900">{t('plan.weeklyPlan')}</h1>
+      <PageTransition className="flex flex-col h-full p-4 pb-24">
+        <h1 className="text-2xl font-bold mb-6 text-sky-950">{t('plan.weeklyPlan')}</h1>
         <div className="space-y-3">
           {DAYS.map((day) => {
             const dayPlan = weeklyPlans.find((plan) => plan.dayOfWeek === day.id);
@@ -363,35 +362,40 @@ const Plan: React.FC = () => {
                   setSelectedDay(day.id);
                   setView('list');
                 }}
-                className="w-full bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between hover:bg-slate-50 transition-colors"
+                className={clsx(
+                  'w-full p-4 rounded-2xl shadow-sm border flex items-center justify-between transition-all',
+                  group
+                    ? 'bg-[linear-gradient(135deg,rgba(217,249,252,0.96),rgba(255,255,255,0.98))] border-cyan-100 hover:border-cyan-200 hover:shadow-md'
+                    : 'bg-[linear-gradient(135deg,rgba(255,255,255,0.98),rgba(236,254,245,0.92))] border-slate-100 hover:border-sky-200 hover:shadow-md',
+                )}
               >
                 <div className="flex items-center gap-4">
                   <div className={clsx(
-                    'w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm',
-                    group ? 'bg-sky-100 text-sky-600' : 'bg-slate-100 text-slate-400',
+                    'w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-sm',
+                    group ? 'bg-gradient-to-br from-sky-500 via-cyan-500 to-emerald-400 text-white' : 'bg-slate-100 text-slate-400',
                   )}>
                     {day.id}
                   </div>
                   <div className="text-left">
                     {group ? (
                       <>
-                        <p className="font-bold text-slate-800 text-sm">{group.name}</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="font-bold text-sky-950 text-sm">{group.name}</p>
+                        <p className="text-xs text-slate-600">
                           {group.muscleGroups.map((muscle) => MUSCLE_GROUPS.find((item) => item.value === muscle)?.label).filter(Boolean).join(', ')}
                         </p>
                       </>
                     ) : (
-                      <p className="text-slate-400 text-sm">{t('plan.restDay')}</p>
+                      <p className="text-slate-500 text-sm">{t('plan.restDay')}</p>
                     )}
                   </div>
                 </div>
-                <ChevronRight className="text-slate-300" size={20} />
+                <ChevronRight className="text-cyan-300" size={20} />
               </button>
             );
           })}
         </div>
         <div className="mt-6 text-center">
-          <p className="text-xs text-slate-400 italic font-medium px-8">
+          <p className="text-xs text-slate-500 italic font-medium px-8">
             "{t(planFooterQuote)}"
           </p>
         </div>
@@ -401,34 +405,24 @@ const Plan: React.FC = () => {
 
   if (view === 'list') {
     return (
-      <PageTransition className="flex flex-col h-[calc(100vh-4rem)] bg-slate-50 relative">
-        <div className="bg-white px-4 py-3 flex items-center justify-between border-b border-slate-100">
+      <PageTransition className="flex flex-col h-[calc(100vh-4rem)] relative">
+        <div className="bg-[linear-gradient(135deg,rgba(14,165,233,0.08),rgba(255,255,255,0.98),rgba(16,185,129,0.08))] px-4 py-3 flex items-center justify-between border-b border-cyan-100">
           <div className="flex items-center gap-2">
-            <button onClick={resetToOverview} className="p-1 -ml-1 text-slate-600">
+            <button onClick={resetToOverview} className="p-1 -ml-1 text-sky-700">
               <ArrowLeft size={24} />
             </button>
             <div>
-              <h1 className="text-lg font-bold">{selectedDayLabel}</h1>
-              <p className="text-xs text-slate-500">{t('plan.actionGroupList')}</p>
+              <h1 className="text-lg font-bold text-sky-950">{selectedDayLabel}</h1>
+              <p className="text-xs text-slate-600">{t('plan.actionGroupList')}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {selectedActionGroup && (
-              <button
-                onClick={handleClearAssignment}
-                className="flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 shadow-sm hover:bg-slate-50"
-                aria-label={t('plan.clearAssignment')}
-              >
-                <XCircle size={14} />
-                {t('plan.clearAssignment')}
-              </button>
-            )}
             <button
               onClick={openCreateGroup}
-              className="p-2 rounded-full bg-sky-500 text-white shadow-lg shadow-sky-200"
+              className="p-2 text-sky-600 transition-colors hover:text-sky-700"
               aria-label={t('plan.addActionGroup')}
             >
-              <Plus size={18} />
+              <Dumbbell size={18} />
             </button>
           </div>
         </div>
@@ -449,14 +443,14 @@ const Plan: React.FC = () => {
                     <div
                       className={clsx(
                         'w-full bg-white p-4 rounded-2xl border shadow-sm flex items-start justify-between gap-3',
-                        isSelected ? 'border-sky-400 ring-2 ring-sky-100' : 'border-slate-100',
+                        isSelected ? 'border-cyan-300 ring-2 ring-cyan-100 bg-[linear-gradient(135deg,rgba(236,254,255,0.98),rgba(255,255,255,0.98))]' : 'border-slate-100 hover:border-cyan-200',
                       )}
                     >
                       <button
                         type="button"
                         onClick={() => {
                           if (!selectedDay) return;
-                          assignActionGroupToDay(selectedDay, group.id);
+                          assignActionGroupToDay(selectedDay, isSelected ? null : group.id);
                           haptics.impact(ImpactStyle.Light);
                         }}
                         className="min-w-0 flex-1 text-left"
@@ -464,12 +458,12 @@ const Plan: React.FC = () => {
                         <div className="flex items-center gap-2">
                           <h3 className="font-bold text-slate-900 truncate">{group.name}</h3>
                           {isSelected && (
-                            <span className="rounded-full bg-sky-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                            <span className="rounded-full bg-gradient-to-br from-sky-500 via-cyan-500 to-emerald-400 px-2 py-0.5 text-[10px] font-bold text-white">
                               {t('plan.selected')}
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-slate-500 mt-1 truncate">
+                        <p className="text-xs text-slate-600 mt-1 truncate">
                           {muscleText}
                           {muscleText ? ' · ' : ''}
                           {exerciseCount} {t('plan.exercisesCount')}
@@ -479,7 +473,7 @@ const Plan: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setExpandedGroupId(isExpanded ? null : group.id)}
-                          className="p-2 rounded-full bg-slate-100 text-slate-500 hover:text-sky-600"
+                          className="p-2 text-slate-500 transition-colors hover:text-cyan-700"
                           aria-label={isExpanded ? t('plan.collapse') : t('plan.expand')}
                           aria-expanded={isExpanded}
                         >
@@ -488,7 +482,7 @@ const Plan: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openEditGroup(group)}
-                          className="p-2 rounded-full bg-slate-100 text-slate-500 hover:text-sky-600 shrink-0"
+                          className="p-2 text-slate-500 transition-colors hover:text-cyan-700 shrink-0"
                           aria-label={t('plan.editActionGroup')}
                         >
                           <Edit2 size={16} />
@@ -496,59 +490,59 @@ const Plan: React.FC = () => {
                       </div>
                     </div>
                     {isExpanded && (
-                      <div className="bg-white rounded-2xl border border-sky-100 shadow-sm p-4 space-y-4 animate-in slide-in-from-top-2 duration-200">
+                      <div className="bg-[linear-gradient(180deg,rgba(250,253,255,0.98),rgba(241,252,248,0.96))] rounded-2xl border border-cyan-100 shadow-sm p-4 space-y-4 animate-in slide-in-from-top-2 duration-200">
                         <div className="space-y-2">
-                          <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">{t('plan.warmupSection')}</p>
+                          <p className="text-xs font-bold text-amber-600 uppercase tracking-wide">{t('plan.warmupSection')}</p>
                           <div className="space-y-2">
                             {group.warmup && group.warmup.length > 0 ? group.warmup.map((item) => (
-                              <div key={item.id} className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
-                                <p className="text-sm font-medium text-slate-800">
+                                <div key={item.id} className="rounded-xl border border-amber-100 bg-[linear-gradient(180deg,rgba(255,251,235,0.94),rgba(255,255,255,0.98))] px-3 py-2">
+                                  <p className="text-sm font-medium text-sky-950">
                                   {i18n.language.startsWith('zh') ? item.nameZh : (item.nameEn || item.nameZh)}
                                 </p>
-                                <p className="text-xs text-slate-400">
+                                  <p className="text-xs text-slate-500">
                                   {i18n.language.startsWith('zh') ? item.durationOrReps : (item.durationOrRepsEn || item.durationOrReps)}
                                 </p>
                               </div>
                             )) : (
-                              <p className="text-xs text-slate-400">{t('plan.noWarmup')}</p>
+                              <p className="text-xs text-slate-500">{t('plan.noWarmup')}</p>
                             )}
                           </div>
                         </div>
 
                         <div className="space-y-2">
-                          <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">{t('plan.workoutSection')}</p>
+                          <p className="text-xs font-bold text-sky-600 uppercase tracking-wide">{t('plan.workoutSection')}</p>
                           <div className="space-y-2">
                             {group.exercises.length > 0 ? group.exercises.map((exercise, index) => (
-                              <div key={`${exercise.exerciseId}-${index}`} className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                                <div key={`${exercise.exerciseId}-${index}`} className="rounded-xl border border-cyan-100 bg-[linear-gradient(180deg,rgba(236,254,255,0.92),rgba(255,255,255,0.98))] px-3 py-2">
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="min-w-0">
-                                    <p className="text-sm font-medium text-slate-800">{resolveExerciseName(exercise.exerciseId)}</p>
-                                    <p className="text-xs text-slate-400">
+                                    <p className="text-sm font-medium text-sky-950">{resolveExerciseName(exercise.exerciseId)}</p>
+                                    <p className="text-xs text-slate-500">
                                       {exercise.targetSets} {t('home.sets')} · {exercise.targetReps} {t('home.reps')} · {exercise.targetLoad}kg
                                     </p>
                                   </div>
                                 </div>
                               </div>
                             )) : (
-                              <p className="text-xs text-slate-400">{t('plan.noExercises')}</p>
+                              <p className="text-xs text-slate-500">{t('plan.noExercises')}</p>
                             )}
                           </div>
                         </div>
 
                         <div className="space-y-2">
-                          <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">{t('plan.cooldownSection')}</p>
+                          <p className="text-xs font-bold text-emerald-600 uppercase tracking-wide">{t('plan.cooldownSection')}</p>
                           <div className="space-y-2">
                             {group.cooldown && group.cooldown.length > 0 ? group.cooldown.map((item) => (
-                              <div key={item.id} className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
-                                <p className="text-sm font-medium text-slate-800">
+                                <div key={item.id} className="rounded-xl border border-emerald-100 bg-[linear-gradient(180deg,rgba(236,253,245,0.94),rgba(255,255,255,0.98))] px-3 py-2">
+                                  <p className="text-sm font-medium text-sky-950">
                                   {i18n.language.startsWith('zh') ? item.nameZh : (item.nameEn || item.nameZh)}
                                 </p>
-                                <p className="text-xs text-slate-400">
+                                  <p className="text-xs text-slate-500">
                                   {i18n.language.startsWith('zh') ? item.durationOrReps : (item.durationOrRepsEn || item.durationOrReps)}
                                 </p>
                               </div>
                             )) : (
-                              <p className="text-xs text-slate-400">{t('plan.noCooldown')}</p>
+                              <p className="text-xs text-slate-500">{t('plan.noCooldown')}</p>
                             )}
                           </div>
                         </div>
@@ -559,13 +553,13 @@ const Plan: React.FC = () => {
               })}
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-8 text-center space-y-3">
-              <p className="text-slate-500">{t('plan.noActionGroups')}</p>
+            <div className="bg-white rounded-2xl border border-dashed border-cyan-200 p-8 text-center space-y-3 shadow-sm">
+              <p className="text-slate-600">{t('plan.noActionGroups')}</p>
               <button
                 onClick={openCreateGroup}
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-sky-500 text-white font-bold"
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-br from-sky-500 via-cyan-500 to-emerald-400 text-white font-bold shadow-lg shadow-cyan-200"
               >
-                <Plus size={18} />
+                <Dumbbell size={18} />
                 {t('plan.addActionGroup')}
               </button>
             </div>
@@ -579,56 +573,56 @@ const Plan: React.FC = () => {
 
   return (
     <>
-      <PageTransition className="flex flex-col h-[calc(100vh-4rem)] bg-slate-50 relative">
-        <div className="bg-white px-4 py-3 flex items-center justify-between border-b border-slate-100">
+      <PageTransition className="flex flex-col h-[calc(100vh-4rem)] relative">
+        <div className="bg-[linear-gradient(135deg,rgba(14,165,233,0.08),rgba(255,255,255,0.98),rgba(16,185,129,0.08))] px-4 py-3 flex items-center justify-between border-b border-cyan-100">
           <div className="flex items-center gap-2 min-w-0">
-            <button onClick={resetToList} className="p-1 -ml-1 text-slate-600 shrink-0">
+            <button onClick={resetToList} className="p-1 -ml-1 text-sky-700 shrink-0">
               <ArrowLeft size={24} />
             </button>
             <div className="min-w-0">
-              <h1 className="text-lg font-bold truncate">
+              <h1 className="text-lg font-bold truncate text-sky-950">
                 {draft.id ? t('plan.editActionGroup') : t('plan.newActionGroup')}
               </h1>
-              <p className="text-xs text-slate-500 truncate">{draft.name || t('plan.groupNamePlaceholder')}</p>
+              <p className="text-xs text-slate-600 truncate">{draft.name || t('plan.groupNamePlaceholder')}</p>
             </div>
           </div>
           <button
             onClick={saveGroup}
             disabled={!draft.name.trim() || draft.muscleGroups.length === 0 || draft.exercises.length === 0}
-            className="inline-flex items-center gap-2 rounded-full bg-sky-500 px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+            className="inline-flex h-12 w-12 items-center justify-center rounded-full text-sky-600 transition-colors hover:text-sky-700 active:scale-95 disabled:opacity-40"
+            aria-label={t('common.save')}
           >
-            <Save size={16} />
-            {t('common.save')}
+            <Save size={22} />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 pb-28 space-y-4">
-          <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
-            <label className="block text-sm font-bold text-slate-700">{t('plan.groupName')}</label>
-            <input
-              value={draft.name}
-              onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))}
-              placeholder={t('plan.groupNamePlaceholder')}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none focus:ring-2 focus:ring-sky-500"
-            />
-          </div>
-
-          <div className="bg-sky-50 p-5 rounded-2xl shadow-sm border border-sky-100 space-y-3">
-            <div className="flex items-center gap-2 text-sky-800 font-bold">
-              <Dumbbell size={18} />
-              {t('plan.selectMuscles')}
+            <div className="bg-white p-4 rounded-2xl shadow-sm border border-cyan-100 space-y-3">
+              <label className="block text-sm font-bold text-sky-900">{t('plan.groupName')}</label>
+              <input
+                value={draft.name}
+                onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))}
+                placeholder={t('plan.groupNamePlaceholder')}
+                className="w-full rounded-xl border border-cyan-100 bg-cyan-50/60 px-4 py-3 text-sky-950 outline-none focus:ring-2 focus:ring-cyan-500"
+              />
             </div>
-            <div className="flex flex-wrap gap-2">
-              {MUSCLE_GROUPS.map((group) => (
+
+            <div className="bg-[linear-gradient(180deg,rgba(236,254,255,0.96),rgba(255,255,255,0.98))] p-5 rounded-2xl shadow-sm border border-cyan-100 space-y-3">
+              <div className="flex items-center gap-2 text-cyan-800 font-bold">
+                <Dumbbell size={18} />
+                {t('plan.selectMuscles')}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {MUSCLE_GROUPS.map((group) => (
                 <button
                   key={group.value}
                   onClick={() => toggleMuscle(group.value)}
-                  className={clsx(
-                    'px-4 py-2 rounded-xl text-sm font-bold border-2 transition-all active:scale-95',
-                    draft.muscleGroups.includes(group.value)
-                      ? 'bg-sky-500 text-white border-sky-500 shadow-lg shadow-sky-200'
-                      : 'bg-white border-slate-200 text-slate-600 hover:border-sky-300',
-                  )}
+                    className={clsx(
+                      'px-4 py-2 rounded-xl text-sm font-bold border-2 transition-all active:scale-95',
+                      draft.muscleGroups.includes(group.value)
+                        ? 'bg-gradient-to-br from-sky-500 via-cyan-500 to-emerald-400 text-white border-cyan-500 shadow-lg shadow-cyan-200'
+                        : 'bg-white border-cyan-100 text-slate-600 hover:border-cyan-300 hover:text-cyan-700',
+                    )}
                 >
                   {group.label}
                 </button>
@@ -636,49 +630,49 @@ const Plan: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+          <div className="bg-white p-4 rounded-2xl shadow-sm border border-amber-100 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-orange-600 font-bold">
+              <div className="flex items-center gap-2 text-amber-600 font-bold">
                 <Flame size={18} />
                 {t('plan.warmupSection')}
               </div>
               <button
                 onClick={() => setRoutineTarget('warmup')}
-                className="text-xs font-bold text-sky-600 px-3 py-2 rounded-full bg-sky-50"
-              >
-                + {t('plan.addWarmup')}
-              </button>
+                  className="text-xs font-bold text-amber-700 px-3 py-2 rounded-full bg-amber-50"
+                >
+                  + {t('plan.addWarmup')}
+                </button>
             </div>
             <div className="space-y-2">
               {draft.warmup.map((item) => {
                 const source = [...WARMUP_ROUTINE, ...COOLDOWN_ROUTINE].find((routine) => routine.id === item.id) || item;
                 return (
-                  <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-800 truncate">
-                        {i18n.language.startsWith('zh') ? source.nameZh : (source.nameEn || source.nameZh)}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {i18n.language.startsWith('zh') ? source.durationOrReps : (source.durationOrRepsEn || source.durationOrReps)}
-                      </p>
+                    <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-amber-100 bg-[linear-gradient(180deg,rgba(255,251,235,0.94),rgba(255,255,255,0.98))] p-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-sky-950 truncate">
+                          {i18n.language.startsWith('zh') ? source.nameZh : (source.nameEn || source.nameZh)}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {i18n.language.startsWith('zh') ? source.durationOrReps : (source.durationOrRepsEn || source.durationOrReps)}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => removeRoutineItem('warmup', item.id)}
+                        className="text-slate-400 hover:text-red-500"
+                      >
+                        <Trash2 size={16} />
+                      </button>
                     </div>
-                    <button
-                      onClick={() => removeRoutineItem('warmup', item.id)}
-                      className="text-slate-400 hover:text-red-500"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                );
-              })}
-              {draft.warmup.length === 0 && (
-                <p className="text-xs text-slate-400 text-center py-2">{t('plan.noWarmup')}</p>
-              )}
+                  );
+                })}
+                {draft.warmup.length === 0 && (
+                <p className="text-xs text-slate-500 text-center py-2">{t('plan.noWarmup')}</p>
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="space-y-3">
-            <label className="block text-sm font-bold text-slate-700">{t('plan.workoutSection')}</label>
+            <div className="space-y-3">
+            <label className="block text-sm font-bold text-sky-900">{t('plan.workoutSection')}</label>
             <DndContext sensors={planSensors} collisionDetection={closestCenter} onDragEnd={handleDraftDragEnd}>
               <SortableContext
                 items={draft.exercises.map((item, index) => getDraftExerciseSortId(item.exerciseId, index))}
@@ -696,13 +690,13 @@ const Plan: React.FC = () => {
                   className="relative"
                   disabled={draft.exercises.length < 2}
                 >
-                <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                <div className="bg-[linear-gradient(180deg,rgba(236,254,255,0.92),rgba(255,255,255,0.98))] p-4 rounded-2xl shadow-sm border border-cyan-100 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 pl-10">
                       <div className="flex items-center gap-2">
-                        <h3 className="font-bold text-slate-900">{i18n.language.startsWith('zh') ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
+                        <h3 className="font-bold text-sky-950">{i18n.language.startsWith('zh') ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
                       </div>
-                      <p className="text-xs text-slate-500">{planItem.exerciseId}</p>
+                      <p className="text-xs text-slate-600">{planItem.exerciseId}</p>
                     </div>
                     <button onClick={() => removeExercise(index)} className="text-slate-400 hover:text-red-500">
                       <Trash2 size={16} />
@@ -710,28 +704,28 @@ const Plan: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className="text-[10px] text-slate-400 block mb-1">{t('home.sets')}</label>
+                      <label className="text-[10px] text-slate-500 block mb-1">{t('home.sets')}</label>
                       <input
                         type="number"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
+                        className="w-full bg-cyan-50/70 border border-cyan-100 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-cyan-500"
                         value={planItem.targetSets}
                         onChange={(event) => updateExercise(index, 'targetSets', parseInt(event.target.value, 10) || 0)}
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-slate-400 block mb-1">{t('home.reps')}</label>
+                      <label className="text-[10px] text-slate-500 block mb-1">{t('home.reps')}</label>
                       <input
                         type="number"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
+                        className="w-full bg-cyan-50/70 border border-cyan-100 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-cyan-500"
                         value={planItem.targetReps}
                         onChange={(event) => updateExercise(index, 'targetReps', parseInt(event.target.value, 10) || 0)}
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-slate-400 block mb-1">{t('home.load')}</label>
+                      <label className="text-[10px] text-slate-500 block mb-1">{t('home.load')}</label>
                       <input
                         type="number"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
+                        className="w-full bg-cyan-50/70 border border-cyan-100 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-cyan-500"
                         value={planItem.targetLoad}
                         onChange={(event) => updateExercise(index, 'targetLoad', parseInt(event.target.value, 10) || 0)}
                       />
@@ -745,40 +739,40 @@ const Plan: React.FC = () => {
               </SortableContext>
             </DndContext>
 
-            <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+            <div className="bg-white p-4 rounded-2xl shadow-sm border border-cyan-100 space-y-3">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-bold text-slate-700">{t('home.addExercise')}</label>
-                <span className="text-xs text-slate-400">{draft.muscleGroups.length === 0 ? t('plan.selectMuscles') : `${draftAvailableExercises.length} ${t('plan.exercisesCount')}`}</span>
+                <label className="text-sm font-bold text-sky-900">{t('home.addExercise')}</label>
+                <span className="text-xs text-slate-500">{draft.muscleGroups.length === 0 ? t('plan.selectMuscles') : `${draftAvailableExercises.length} ${t('plan.exercisesCount')}`}</span>
               </div>
               {draft.muscleGroups.length === 0 ? (
-                <p className="text-xs text-slate-400">{t('plan.selectMuscles')}</p>
+                <p className="text-xs text-slate-500">{t('plan.selectMuscles')}</p>
               ) : draftAvailableExercises.length > 0 ? (
                 <div className="grid grid-cols-2 gap-2">
                   {draftAvailableExercises.map((exercise) => (
                     <button
                       key={exercise.id}
                       onClick={() => addExerciseToDraft(exercise)}
-                      className="text-left px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm hover:border-sky-400 hover:text-sky-500 active:scale-95 transition-all truncate"
+                      className="text-left px-3 py-2 bg-cyan-50/70 border border-cyan-100 rounded-xl text-sm hover:border-cyan-400 hover:text-cyan-700 active:scale-95 transition-all truncate"
                     >
                       + {i18n.language.startsWith('zh') ? exercise.nameZh : exercise.nameEn}
                     </button>
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-slate-400">{t('plan.noExercises')}</p>
+                <p className="text-xs text-slate-500">{t('plan.noExercises')}</p>
               )}
             </div>
           </div>
 
-          <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-indigo-600 font-bold">
+            <div className="bg-[linear-gradient(180deg,rgba(236,254,255,0.96),rgba(255,255,255,0.98))] p-4 rounded-2xl shadow-sm border border-cyan-100 space-y-3">
+              <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-emerald-600 font-bold">
                 <Activity size={18} />
                 {t('plan.cooldownSection')}
               </div>
               <button
                 onClick={() => setRoutineTarget('cooldown')}
-                className="text-xs font-bold text-sky-600 px-3 py-2 rounded-full bg-sky-50"
+                className="text-xs font-bold text-emerald-700 px-3 py-2 rounded-full bg-emerald-50"
               >
                 + {t('plan.addCooldown')}
               </button>
@@ -787,15 +781,15 @@ const Plan: React.FC = () => {
               {draft.cooldown.map((item) => {
                 const source = [...WARMUP_ROUTINE, ...COOLDOWN_ROUTINE].find((routine) => routine.id === item.id) || item;
                 return (
-                  <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-800 truncate">
-                        {i18n.language.startsWith('zh') ? source.nameZh : (source.nameEn || source.nameZh)}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {i18n.language.startsWith('zh') ? source.durationOrReps : (source.durationOrRepsEn || source.durationOrReps)}
-                      </p>
-                    </div>
+                    <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-emerald-100 bg-[linear-gradient(180deg,rgba(236,253,245,0.94),rgba(255,255,255,0.98))] p-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-sky-950 truncate">
+                          {i18n.language.startsWith('zh') ? source.nameZh : (source.nameEn || source.nameZh)}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {i18n.language.startsWith('zh') ? source.durationOrReps : (source.durationOrRepsEn || source.durationOrReps)}
+                        </p>
+                      </div>
                     <button
                       onClick={() => removeRoutineItem('cooldown', item.id)}
                       className="text-slate-400 hover:text-red-500"
@@ -806,37 +800,39 @@ const Plan: React.FC = () => {
                 );
               })}
               {draft.cooldown.length === 0 && (
-                <p className="text-xs text-slate-400 text-center py-2">{t('plan.noCooldown')}</p>
+                <p className="text-xs text-slate-500 text-center py-2">{t('plan.noCooldown')}</p>
               )}
             </div>
           </div>
 
-          <div className="pt-2 space-y-3">
-            <button
-              onClick={saveGroup}
-              disabled={!draft.name.trim() || draft.muscleGroups.length === 0 || draft.exercises.length === 0}
-              className="w-full py-3 bg-sky-500 text-white rounded-xl font-bold shadow-lg shadow-sky-200 flex items-center justify-center gap-2 hover:bg-sky-600 active:scale-95 transition-all disabled:opacity-40"
-            >
-              <Save size={20} />
-              {t('common.save')}
-            </button>
+          <div className="pt-2">
+            <div className="flex items-center justify-evenly gap-6">
+              <button
+                onClick={saveGroup}
+                disabled={!draft.name.trim() || draft.muscleGroups.length === 0 || draft.exercises.length === 0}
+                className="flex h-12 w-12 items-center justify-center rounded-full text-sky-600 transition-colors hover:text-sky-700 active:scale-95 disabled:opacity-40"
+                aria-label={t('common.save')}
+              >
+                <Save size={22} />
+              </button>
 
-            {draft.id && (
               <button
                 onClick={handleDeleteGroup}
-                className="w-full py-3 bg-white text-red-600 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-red-50 active:scale-95 transition-all border border-red-200 border-dashed"
+                disabled={!draft.id}
+                className="flex h-12 w-12 items-center justify-center rounded-full text-red-600 transition-colors hover:text-red-700 active:scale-95 disabled:opacity-40"
+                aria-label={t('plan.deleteActionGroup')}
               >
-                <Trash2 size={20} />
-                {t('plan.deleteActionGroup')}
+                <Trash2 size={22} />
               </button>
-            )}
 
-            <button
-              onClick={resetToList}
-              className="w-full py-3 text-slate-500 font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-slate-100 active:scale-95 transition-all"
-            >
-              {t('common.cancel')}
-            </button>
+              <button
+                onClick={resetToList}
+                className="flex h-12 w-12 items-center justify-center rounded-full text-slate-500 transition-colors hover:text-slate-700 active:scale-95"
+                aria-label={t('common.cancel')}
+              >
+                <X size={22} />
+              </button>
+            </div>
           </div>
 
         </div>
@@ -844,7 +840,7 @@ const Plan: React.FC = () => {
 
       {routineTarget && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-xs rounded-xl p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+          <div className={`bg-white ${modalWidthClass} rounded-2xl p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200`}>
             <div className="flex justify-between items-center mb-4">
               <h3 className="font-bold">{t('plan.addCustom')}</h3>
               <button onClick={closeRoutineModal} className="text-slate-400">
@@ -877,6 +873,33 @@ const Plan: React.FC = () => {
                 className="w-full bg-sky-500 text-white py-2 rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed mt-2"
               >
                 {t('plan.confirmAdd')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className={`bg-white ${modalWidthClass} rounded-2xl p-5 shadow-2xl animate-in zoom-in-95 duration-200`}>
+            <h3 className="text-lg font-bold text-slate-900">{t('plan.deleteActionGroup')}</h3>
+            <p className="mt-2 text-sm text-slate-600">
+              {t('common.delete')} "{deleteTarget.name}"?
+            </p>
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="flex-1 rounded-xl border border-slate-200 py-3 font-bold text-slate-600"
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteGroup}
+                className="flex-1 rounded-xl bg-red-600 py-3 font-bold text-white"
+              >
+                {t('common.delete')}
               </button>
             </div>
           </div>
