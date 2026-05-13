@@ -536,9 +536,9 @@ const Home: React.FC = () => {
              <button 
                onClick={handleStartWorkout}
                aria-label={t('home.startWorkout')}
-               className="group relative flex h-36 w-36 items-center justify-center rounded-full bg-sky-100 text-sky-600 ring-[5px] ring-sky-50 shadow-[0_18px_36px_rgba(14,165,233,0.18)] transition-transform duration-300 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-sky-300 focus:ring-offset-2 before:absolute before:inset-0 before:content-[''] before:rounded-full before:bg-[radial-gradient(circle,_rgba(255,255,255,0.65),_rgba(255,255,255,0.12)_70%,_transparent_100%)] animate-start-breathe sm:h-40 sm:w-40 sm:ring-[6px]"
+               className="group relative flex h-[72px] w-[72px] items-center justify-center rounded-full bg-sky-100 text-sky-600 ring-[3px] ring-sky-50 shadow-[0_9px_18px_rgba(14,165,233,0.18)] transition-transform duration-300 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-sky-300 focus:ring-offset-2 before:absolute before:inset-0 before:content-[''] before:rounded-full before:bg-[radial-gradient(circle,_rgba(255,255,255,0.65),_rgba(255,255,255,0.12)_70%,_transparent_100%)] animate-start-breathe sm:h-[80px] sm:w-[80px] sm:ring-[4px]"
              >
-               <Play size={42} fill="currentColor" className="relative translate-x-1 transition-transform duration-300 group-hover:translate-x-1.5 group-active:scale-95" />
+               <Play size={36} fill="currentColor" className="relative translate-x-0.5 transition-transform duration-300 group-hover:translate-x-1 group-active:scale-95" />
              </button>
         </div>
       )}
