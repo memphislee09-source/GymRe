@@ -8,9 +8,21 @@ import { useTranslation } from 'react-i18next';
 import { getLatestExerciseLoad } from '../utils/workoutHistory';
 import { haptics } from '../utils/haptics';
 import { NotificationType } from '@capacitor/haptics';
-import { EditableNumberInput } from './EditableNumberInput';
-import { ExerciseGifButton, ExerciseGifModal } from './ExerciseGifModal';
-import { getExerciseMediaById } from '../data/exerciseMedia';
+import {
+  DndContext,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  type DragEndEvent,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { SortableExerciseItem } from './SortableExerciseItem';
+import { moveItemInArray } from '../utils/reorder';
 
 interface ModifySessionModalProps {
   isOpen: boolean;
@@ -18,21 +30,10 @@ interface ModifySessionModalProps {
   currentExercises: { exerciseId: string; sets: WorkoutSet[] }[];
   defaultMuscle?: MuscleGroup | "all";
   initialView?: 'list' | 'add' | 'config' | 'replace';
-  selectionMode?: 'session' | 'temporary';
   onSave: (newExercises: { exerciseId: string; sets: WorkoutSet[] }[]) => void;
-  onSelectActionGroup?: (group: ActionGroup) => void;
 }
 
-export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({
-  isOpen,
-  onClose,
-  currentExercises,
-  onSave,
-  defaultMuscle = "all",
-  initialView = 'list',
-  selectionMode = 'session',
-  onSelectActionGroup,
-}) => {
+export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, onClose, currentExercises, onSave, defaultMuscle = "all", initialView = 'list' }) => {
   const { t, i18n } = useTranslation();
   
   const muscleGroups: { value: MuscleGroup; label: string }[] = [
@@ -62,7 +63,10 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({
   // Config View State
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const [configParams, setConfigParams] = useState({ sets: 3, reps: 10, load: 0 });
-  const [previewExercise, setPreviewExercise] = useState<{ name: string; gifPath: string } | null>(null);
+  const modifySensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
+  );
 
   // Handle Android Back Button
   useBackButton(() => {
@@ -116,6 +120,17 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({
     });
   };
 
+  const handleDragEnd = (event: DragEndEvent) => {
+    if (!event.over || event.active.id === event.over.id) return;
+
+    setLocalExercises((current) => {
+      const fromIndex = current.findIndex((item, index) => `${item.exerciseId}-${index}` === event.active.id);
+      const toIndex = current.findIndex((item, index) => `${item.exerciseId}-${index}` === event.over?.id);
+      if (fromIndex < 0 || toIndex < 0) return current;
+      return moveItemInArray(current, fromIndex, toIndex);
+    });
+  };
+
   const handleSelectExercise = (exerciseId: string) => {
     setSelectedExerciseId(exerciseId);
     // Try to find default values from exercise definition if available, otherwise defaults
@@ -128,31 +143,10 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({
     setView('config');
   };
 
-  const openExercisePreview = (exerciseId: string) => {
-    const exercise = exercises.find((item) => item.id === exerciseId);
-    const media = getExerciseMediaById(exerciseId);
-    if (!exercise || !media) return;
-    setPreviewExercise({
-      name: i18n.language === 'zh' ? exercise.nameZh : (exercise.nameEn || exercise.nameZh),
-      gifPath: media.gifPath,
-    });
-  };
-
   const handleReplaceActionGroup = (group: ActionGroup) => {
     replaceActiveSessionActionGroup(group, records);
     haptics.notification(NotificationType.Success);
     onClose();
-  };
-
-  const handleSelectActionGroup = (group: ActionGroup) => {
-    if (selectionMode === 'temporary' && onSelectActionGroup) {
-      onSelectActionGroup(group);
-      haptics.notification(NotificationType.Success);
-      onClose();
-      return;
-    }
-
-    handleReplaceActionGroup(group);
   };
 
   const handleConfirmAdd = () => {
@@ -221,7 +215,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({
               : view === 'config'
                 ? t('home.addExercise')
                 : view === 'replace'
-                  ? (selectionMode === 'temporary' ? t('home.chooseTemporaryPlan') : t('home.replaceActionGroup'))
+                  ? t('home.replaceActionGroup')
                   : t('home.modifyWorkout')}
           </h2>
           
@@ -246,44 +240,58 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({
                   <p>{t('plan.clickToCreate')}</p>
                 </div>
               )}
-              
-              {localExercises.map((item, index) => {
-                const exDef = exercises.find(e => e.id === item.exerciseId);
-                return (
-                  <div key={`${item.exerciseId}-${index}`} className="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between">
-                    <div>
-                      <h3 className="font-bold text-slate-800">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
-                      <p className="text-xs text-slate-400">{item.sets.length} {t('home.sets')}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {getExerciseMediaById(item.exerciseId) && (
-                        <ExerciseGifButton onClick={() => openExercisePreview(item.exerciseId)} />
-                      )}
-                      <button 
-                        onClick={() => handleMove(index, 'up')}
-                        disabled={index === 0}
-                        className="p-1.5 text-slate-400 hover:text-slate-600 disabled:opacity-30"
-                      >
-                        <ArrowUp size={18} />
-                      </button>
-                      <button 
-                        onClick={() => handleMove(index, 'down')}
-                        disabled={index === localExercises.length - 1}
-                        className="p-1.5 text-slate-400 hover:text-slate-600 disabled:opacity-30"
-                      >
-                        <ArrowDown size={18} />
-                      </button>
-                      <div className="w-px h-4 bg-slate-200 mx-1" />
-                      <button 
-                        onClick={() => handleRemove(index)}
-                        className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
+              <DndContext sensors={modifySensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                <SortableContext
+                  items={localExercises.map((item, index) => `${item.exerciseId}-${index}`)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className="space-y-3">
+                    {localExercises.map((item, index) => {
+                      const exDef = exercises.find(e => e.id === item.exerciseId);
+                      const sortableId = `${item.exerciseId}-${index}`;
+                      return (
+                        <SortableExerciseItem
+                          key={sortableId}
+                          id={sortableId}
+                          dragAriaLabel={t('plan.dragToReorder')}
+                          className="relative"
+                          disabled={localExercises.length < 2}
+                        >
+                          <div className="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between">
+                            <div>
+                              <h3 className="font-bold text-slate-800">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
+                              <p className="text-xs text-slate-400">{item.sets.length} {t('home.sets')}</p>
+                            </div>
+                            <div className="flex items-center gap-2 pl-10">
+                              <button 
+                                onClick={() => handleMove(index, 'up')}
+                                disabled={index === 0}
+                                className="p-1.5 text-slate-400 hover:text-slate-600 disabled:opacity-30"
+                              >
+                                <ArrowUp size={18} />
+                              </button>
+                              <button 
+                                onClick={() => handleMove(index, 'down')}
+                                disabled={index === localExercises.length - 1}
+                                className="p-1.5 text-slate-400 hover:text-slate-600 disabled:opacity-30"
+                              >
+                                <ArrowDown size={18} />
+                              </button>
+                              <div className="w-px h-4 bg-slate-200 mx-1" />
+                              <button 
+                                onClick={() => handleRemove(index)}
+                                className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                              >
+                                <Trash2 size={18} />
+                              </button>
+                            </div>
+                          </div>
+                        </SortableExerciseItem>
+                      );
+                    })}
                   </div>
-                );
-              })}
+                </SortableContext>
+              </DndContext>
 
               <button 
                 onClick={() => setView('add')}
@@ -302,7 +310,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({
           ) : view === 'replace' ? (
             <div className="space-y-3">
               <div className="rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm text-sky-700">
-                {selectionMode === 'temporary' ? t('home.chooseTemporaryPlanHint') : t('home.replaceActionGroupHint')}
+                {t('home.replaceActionGroupHint')}
               </div>
               {actionGroups.length === 0 ? (
                 <div className="py-10 text-center text-slate-400">
@@ -312,7 +320,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({
                 actionGroups.map((group) => (
                   <button
                     key={group.id}
-                    onClick={() => handleSelectActionGroup(group)}
+                    onClick={() => handleReplaceActionGroup(group)}
                     className={clsx(
                       "w-full bg-white p-4 rounded-xl border flex items-center justify-between text-left hover:border-sky-300 transition-colors",
                       activeSession.currentActionGroupId === group.id ? "border-sky-400 ring-2 ring-sky-100" : "border-slate-100",
@@ -357,28 +365,31 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({
                 <div className="grid grid-cols-3 gap-4">
                     <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
                         <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">{t('home.sets')}</label>
-                        <EditableNumberInput
+                        <input 
+                            type="number" 
                             value={configParams.sets}
-                            onChange={(value) => setConfigParams({...configParams, sets: value})}
-                            mode="integer"
+                            onChange={(e) => setConfigParams({...configParams, sets: parseInt(e.target.value) || 0})}
+                            onFocus={(e) => e.target.select()}
                             className="w-full text-center text-2xl font-bold text-slate-800 focus:outline-none border-b-2 border-slate-100 focus:border-sky-500 transition-colors pb-1"
                         />
                     </div>
                     <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
                         <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">{t('home.reps')}</label>
-                        <EditableNumberInput
+                        <input 
+                            type="number" 
                             value={configParams.reps}
-                            onChange={(value) => setConfigParams({...configParams, reps: value})}
-                            mode="integer"
+                            onChange={(e) => setConfigParams({...configParams, reps: parseInt(e.target.value) || 0})}
+                            onFocus={(e) => e.target.select()}
                             className="w-full text-center text-2xl font-bold text-slate-800 focus:outline-none border-b-2 border-slate-100 focus:border-sky-500 transition-colors pb-1"
                         />
                     </div>
                     <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
                         <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">{t('home.load')}</label>
-                        <EditableNumberInput
+                        <input 
+                            type="number" 
                             value={configParams.load}
-                            onChange={(value) => setConfigParams({...configParams, load: value})}
-                            mode="decimal"
+                            onChange={(e) => setConfigParams({...configParams, load: parseInt(e.target.value) || 0})}
+                            onFocus={(e) => e.target.select()}
                             className="w-full text-center text-2xl font-bold text-slate-800 focus:outline-none border-b-2 border-slate-100 focus:border-sky-500 transition-colors pb-1"
                         />
                     </div>
@@ -459,9 +470,6 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      {getExerciseMediaById(ex.id) && (
-                        <ExerciseGifButton onClick={() => openExercisePreview(ex.id)} />
-                      )}
                       <div className="w-8 h-8 rounded-full bg-sky-50 text-sky-500 flex items-center justify-center">
                         <Plus size={18} />
                       </div>
@@ -472,12 +480,6 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({
             </div>
           )}
         </div>
-      <ExerciseGifModal
-        isOpen={!!previewExercise}
-        exerciseName={previewExercise?.name || ''}
-        gifPath={previewExercise?.gifPath || ''}
-        onClose={() => setPreviewExercise(null)}
-      />
       </div>
     </div>
   );

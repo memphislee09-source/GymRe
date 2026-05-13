@@ -17,8 +17,8 @@ export const BottomNav: React.FC = () => {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)]">
-      <div className="flex justify-around items-center h-16">
+    <nav className="fixed inset-x-0 bottom-4 z-40 px-4 pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto flex max-w-md items-center justify-around rounded-[24px] border border-[rgba(17,24,39,0.12)] bg-[rgba(255,255,255,0.9)] px-2 py-2 shadow-[0_14px_34px_rgba(17,24,39,0.08)] backdrop-blur-xl">
         {navItems.map(({ to, icon: Icon, label }) => (
           <NavLink
             key={to}
@@ -26,13 +26,15 @@ export const BottomNav: React.FC = () => {
             onClick={() => haptics.impact(ImpactStyle.Light)}
             className={({ isActive }) =>
               clsx(
-                "flex flex-col items-center justify-center w-full h-full transition-colors",
-                isActive ? "text-sky-500" : "text-slate-400 hover:text-slate-600"
+                "flex flex-col items-center justify-center gap-1 rounded-[18px] px-4 py-2 transition-all",
+                isActive
+                  ? "bg-[rgba(14,165,233,0.12)] text-[var(--app-accent)] shadow-[0_8px_22px_rgba(14,165,233,0.12)]"
+                  : "text-[#6b7280] hover:bg-black/5 hover:text-[#111827]"
               )
             }
           >
-            <Icon size={24} />
-            <span className="text-xs mt-1">{label}</span>
+            <Icon size={22} />
+            <span className="text-[11px] font-semibold">{label}</span>
           </NavLink>
         ))}
       </div>

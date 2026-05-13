@@ -17,9 +17,63 @@ import type { Exercise, MuscleGroup, WorkoutRecord, WorkoutSet } from '../types'
 type DateRange = 'week' | 'month' | 'quarter' | 'year' | 'all';
 type MetricType = 'calories' | 'duration' | 'workouts' | 'sets' | 'volume';
 
+type MetricPalette = {
+  accent: string;
+  tint: string;
+  border: string;
+  text: string;
+  shadow: string;
+  grid: string;
+};
+
 import { PageTransition } from '../components/PageTransition';
 import { calculateVolumeLoad, getExerciseStatsHistory } from '../utils/stats';
 import { useTranslation } from 'react-i18next';
+
+const METRIC_PALETTES: Record<MetricType, MetricPalette> = {
+  calories: {
+    accent: '#f97316',
+    tint: 'rgba(249, 115, 22, 0.12)',
+    border: 'rgba(249, 115, 22, 0.26)',
+    text: '#94a3b8',
+    shadow: 'rgba(249, 115, 22, 0.12)',
+    grid: 'rgba(249, 115, 22, 0.12)',
+  },
+  duration: {
+    accent: '#10b981',
+    tint: 'rgba(16, 185, 129, 0.12)',
+    border: 'rgba(16, 185, 129, 0.26)',
+    text: '#94a3b8',
+    shadow: 'rgba(16, 185, 129, 0.12)',
+    grid: 'rgba(16, 185, 129, 0.12)',
+  },
+  workouts: {
+    accent: '#0ea5e9',
+    tint: 'rgba(14, 165, 233, 0.12)',
+    border: 'rgba(14, 165, 233, 0.26)',
+    text: '#94a3b8',
+    shadow: 'rgba(14, 165, 233, 0.12)',
+    grid: 'rgba(14, 165, 233, 0.12)',
+  },
+  sets: {
+    accent: '#8b5cf6',
+    tint: 'rgba(139, 92, 246, 0.12)',
+    border: 'rgba(139, 92, 246, 0.24)',
+    text: '#94a3b8',
+    shadow: 'rgba(139, 92, 246, 0.12)',
+    grid: 'rgba(139, 92, 246, 0.12)',
+  },
+  volume: {
+    accent: '#ec4899',
+    tint: 'rgba(236, 72, 153, 0.12)',
+    border: 'rgba(236, 72, 153, 0.26)',
+    text: '#94a3b8',
+    shadow: 'rgba(236, 72, 153, 0.12)',
+    grid: 'rgba(236, 72, 153, 0.12)',
+  },
+};
+
+const COLORS = ['#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#6366f1'];
 
 const Stats: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -195,8 +249,7 @@ const Stats: React.FC = () => {
     }));
   }, [records, activeExerciseId]);
 
-  // Sky/Fresh Color Palette
-  const COLORS = ['#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#6366f1'];
+  const activePalette = METRIC_PALETTES[activeMetric];
   
   // MUSCLE_LABELS map using translations
   const MUSCLE_LABELS: Record<string, string> = {
@@ -215,13 +268,7 @@ const Stats: React.FC = () => {
   };
 
   const getMetricColor = () => {
-    switch(activeMetric) {
-      case 'calories': return '#f97316'; // Orange
-      case 'duration': return '#10b981'; // Emerald
-      case 'workouts': return '#0ea5e9'; // Sky
-      case 'sets': return '#8b5cf6'; // Violet
-      case 'volume': return '#ec4899'; // Pink
-    }
+    return activePalette.accent;
   };
 
   const getMetricUnit = () => {
@@ -246,18 +293,18 @@ const Stats: React.FC = () => {
 
   return (
     <PageTransition>
-      <div className="p-4 pb-24 space-y-6">
-        <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold">{t('stats.title')}</h1>
+      <div className="p-4 pb-28 space-y-6">
+        <div className="flex items-start justify-between gap-4">
+        <h1 className="text-2xl font-bold text-[var(--app-text)]">{t('stats.title')}</h1>
         {/* Range Selector */}
-        <div className="bg-white rounded-lg p-1 border border-slate-200 flex text-xs font-medium overflow-x-auto no-scrollbar max-w-[65%]">
+        <div className="flex max-w-[65%] overflow-x-auto rounded-full border border-[rgba(17,24,39,0.12)] bg-white p-1 text-xs font-medium no-scrollbar backdrop-blur-xl">
           {(['week', 'month', 'quarter', 'year', 'all'] as DateRange[]).map((r) => (
             <button 
               key={r}
               onClick={() => setRange(r)}
               className={clsx(
-                "px-3 py-1 rounded-md transition-all whitespace-nowrap", 
-                range === r ? "bg-slate-900 text-white shadow-sm" : "text-slate-500"
+                "whitespace-nowrap rounded-full px-3 py-1.5 transition-all", 
+                range === r ? "bg-[rgba(14,165,233,0.14)] text-[var(--app-accent)] shadow-[0_10px_24px_rgba(14,165,233,0.12)]" : "text-[rgba(14,116,144,0.72)] hover:bg-[rgba(14,165,233,0.06)] hover:text-[var(--app-accent-strong)]"
               )}
             >
               {t(`stats.${r}`)}
@@ -271,62 +318,98 @@ const Stats: React.FC = () => {
         <button 
           onClick={() => setActiveMetric('workouts')}
           className={clsx(
-            "p-4 rounded-2xl shadow-lg transition-all text-left relative overflow-hidden",
-            activeMetric === 'workouts' ? "bg-sky-500 text-white ring-2 ring-sky-300 ring-offset-2" : "bg-white border border-slate-100 text-slate-800 hover:bg-slate-50"
+            "relative overflow-hidden rounded-[24px] border p-4 text-left transition-all",
+            activeMetric === 'workouts'
+              ? "shadow-[0_18px_40px_rgba(14,165,233,0.16)]"
+              : "border-[rgba(14,165,233,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(14,165,233,0.04)]"
           )}
+          style={activeMetric === 'workouts' ? {
+            backgroundColor: METRIC_PALETTES.workouts.accent,
+            borderColor: METRIC_PALETTES.workouts.accent,
+            color: '#fff',
+          } : undefined}
         >
-          <p className={clsx("text-xs mb-1", activeMetric === 'workouts' ? "opacity-75" : "text-slate-400")}>{t('stats.totalWorkouts')}</p>
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-[rgba(14,165,233,0.5)] to-transparent" />
+          <p className={clsx("mb-1 text-xs", activeMetric === 'workouts' ? "opacity-75" : "text-slate-400")}>{t('stats.totalWorkouts')}</p>
           <p className="text-2xl font-bold">{summary.totalWorkouts}</p>
         </button>
 
         <button 
           onClick={() => setActiveMetric('duration')}
           className={clsx(
-            "p-4 rounded-2xl shadow-lg transition-all text-left relative overflow-hidden",
-            activeMetric === 'duration' ? "bg-emerald-400 text-white ring-2 ring-emerald-200 ring-offset-2" : "bg-white border border-slate-100 text-slate-800 hover:bg-slate-50"
+            "relative overflow-hidden rounded-[24px] border p-4 text-left transition-all",
+            activeMetric === 'duration'
+              ? "shadow-[0_18px_40px_rgba(16,185,129,0.16)]"
+              : "border-[rgba(20,184,166,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(20,184,166,0.04)]"
           )}
+          style={activeMetric === 'duration' ? {
+            backgroundColor: METRIC_PALETTES.duration.accent,
+            borderColor: METRIC_PALETTES.duration.accent,
+            color: '#fff',
+          } : undefined}
         >
-          <p className={clsx("text-xs mb-1", activeMetric === 'duration' ? "opacity-75" : "text-slate-400")}>{t('stats.totalDuration')}</p>
+          <p className={clsx("mb-1 text-xs", activeMetric === 'duration' ? "opacity-75" : "text-slate-400")}>{t('stats.totalDuration')}</p>
           <p className="text-2xl font-bold">{summary.totalDurationMinutes} <span className="text-sm font-normal">{t('stats.unitMin')}</span></p>
         </button>
 
         <button 
           onClick={() => setActiveMetric('calories')}
           className={clsx(
-            "p-4 rounded-2xl shadow-lg transition-all text-left relative overflow-hidden",
-            activeMetric === 'calories' ? "bg-orange-400 text-white ring-2 ring-orange-200 ring-offset-2" : "bg-white border border-slate-100 text-slate-800 hover:bg-slate-50"
+            "relative overflow-hidden rounded-[24px] border p-4 text-left transition-all",
+            activeMetric === 'calories'
+              ? "shadow-[0_18px_40px_rgba(249,115,22,0.16)]"
+              : "border-[rgba(245,158,11,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(245,158,11,0.04)]"
           )}
+          style={activeMetric === 'calories' ? {
+            backgroundColor: METRIC_PALETTES.calories.accent,
+            borderColor: METRIC_PALETTES.calories.accent,
+            color: '#fff',
+          } : undefined}
         >
-          <p className={clsx("text-xs mb-1", activeMetric === 'calories' ? "opacity-75" : "text-slate-400")}>{t('stats.totalCalories')}</p>
+          <p className={clsx("mb-1 text-xs", activeMetric === 'calories' ? "opacity-75" : "text-slate-400")}>{t('stats.totalCalories')}</p>
           <p className="text-2xl font-bold">{summary.totalCalories} <span className="text-sm font-normal">{t('stats.unitKcal')}</span></p>
         </button>
 
         <button 
           onClick={() => setActiveMetric('sets')}
           className={clsx(
-            "p-4 rounded-2xl shadow-lg transition-all text-left relative overflow-hidden",
-            activeMetric === 'sets' ? "bg-indigo-400 text-white ring-2 ring-indigo-200 ring-offset-2" : "bg-white border border-slate-100 text-slate-800 hover:bg-slate-50"
+            "relative overflow-hidden rounded-[24px] border p-4 text-left transition-all",
+            activeMetric === 'sets'
+              ? "shadow-[0_18px_40px_rgba(139,92,246,0.16)]"
+              : "border-[rgba(34,197,94,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(34,197,94,0.04)]"
           )}
+          style={activeMetric === 'sets' ? {
+            backgroundColor: METRIC_PALETTES.sets.accent,
+            borderColor: METRIC_PALETTES.sets.accent,
+            color: '#fff',
+          } : undefined}
         >
-          <p className={clsx("text-xs mb-1", activeMetric === 'sets' ? "opacity-75" : "text-slate-400")}>{t('stats.totalSets')}</p>
+          <p className={clsx("mb-1 text-xs", activeMetric === 'sets' ? "opacity-75" : "text-slate-400")}>{t('stats.totalSets')}</p>
           <p className="text-2xl font-bold">{summary.totalSets}</p>
         </button>
 
         <button 
           onClick={() => setActiveMetric('volume')}
           className={clsx(
-            "p-4 rounded-2xl shadow-lg transition-all text-left relative overflow-hidden col-span-2",
-            activeMetric === 'volume' ? "bg-pink-500 text-white ring-2 ring-pink-300 ring-offset-2" : "bg-white border border-slate-100 text-slate-800 hover:bg-slate-50"
+            "relative col-span-2 overflow-hidden rounded-[24px] border p-4 text-left transition-all",
+            activeMetric === 'volume'
+              ? "shadow-[0_18px_40px_rgba(236,72,153,0.16)]"
+              : "border-[rgba(99,102,241,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(99,102,241,0.04)]"
           )}
+          style={activeMetric === 'volume' ? {
+            backgroundColor: METRIC_PALETTES.volume.accent,
+            borderColor: METRIC_PALETTES.volume.accent,
+            color: '#fff',
+          } : undefined}
         >
-          <p className={clsx("text-xs mb-1", activeMetric === 'volume' ? "opacity-75" : "text-slate-400")}>{t('stats.totalVolume')}</p>
+          <p className={clsx("mb-1 text-xs", activeMetric === 'volume' ? "opacity-75" : "text-slate-400")}>{t('stats.totalVolume')}</p>
           <p className="text-2xl font-bold">{(summary.totalVolume / 1000).toFixed(1)} <span className="text-sm font-normal">{t('stats.unitTon')}</span></p>
         </button>
       </div>
 
       {/* Dynamic Activity Chart */}
-      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 transition-all">
-        <h3 className="font-bold text-slate-700 mb-4 transition-all" style={{ color: getMetricColor() }}>
+        <div className="rounded-[28px] border border-[rgba(17,24,39,0.12)] bg-white p-4 shadow-[0_18px_48px_rgba(17,24,39,0.08)] backdrop-blur-xl transition-all">
+        <h3 className="mb-4 font-bold text-[var(--app-text)] transition-all" style={{ color: getMetricColor() }}>
           {getMetricTitle()} {t('stats.trend')}
         </h3>
         <div className="h-64 w-full">
@@ -343,6 +426,7 @@ const Stats: React.FC = () => {
               <Tooltip 
                 cursor={{ fill: '#f8fafc' }}
                 contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                labelStyle={{ color: '#64748b', fontSize: '12px', marginBottom: '4px' }}
                 formatter={(value: any) => [`${value} ${getMetricUnit()}`, getMetricLabel()]}
               />
               <Bar 
@@ -359,13 +443,13 @@ const Stats: React.FC = () => {
 
       {/* Strength Progress Chart */}
       {validExercises.length > 0 && (
-        <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+        <div className="rounded-[28px] border border-[rgba(17,24,39,0.12)] bg-white p-4 shadow-[0_18px_48px_rgba(17,24,39,0.08)] backdrop-blur-xl">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="font-bold text-slate-700">{t('stats.strengthProgress')}</h3>
+            <h3 className="font-bold text-[var(--app-text)]">{t('stats.strengthProgress')}</h3>
             <select 
               value={activeExerciseId} 
               onChange={(e) => setSelectedExerciseId(e.target.value)}
-              className="text-xs bg-slate-50 border border-slate-200 rounded-md py-1 px-2 text-slate-700 outline-none focus:ring-2 focus:ring-indigo-100 max-w-[150px]"
+              className="max-w-[170px] rounded-full border border-[rgba(20,184,166,0.18)] bg-white px-3 py-1.5 text-xs text-[var(--app-text)] outline-none focus:ring-2 focus:ring-[rgba(20,184,166,0.16)]"
             >
               {validExercises.map(e => (
                 <option key={e.id} value={e.id}>{i18n.language === 'zh' ? e.nameZh : (e.nameEn || e.nameZh)}</option>
@@ -416,8 +500,8 @@ const Stats: React.FC = () => {
 
       {/* Muscle Distribution (Always visible, filtered by range) */}
       {muscleData.length > 0 && (
-        <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-          <h3 className="font-bold text-slate-700 mb-4">{t('stats.muscleDist')}</h3>
+        <div className="rounded-[28px] border border-[rgba(17,24,39,0.12)] bg-white p-4 shadow-[0_18px_48px_rgba(17,24,39,0.08)] backdrop-blur-xl">
+          <h3 className="mb-4 font-bold text-[var(--app-text)]">{t('stats.muscleDist')}</h3>
           <div className="h-64 w-full flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>

@@ -7,7 +7,7 @@ interface PageTransitionProps {
 
 export const PageTransition: React.FC<PageTransitionProps> = ({ children, className = '' }) => {
   return (
-    <div className={`animate-fade-in-up w-full ${className}`}>
+    <div className={`animate-theme-enter w-full ${className}`}>
       {children}
     </div>
   );

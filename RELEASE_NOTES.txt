@@ -1,8 +1,0 @@
-# Release Notes - v1.1.0
-
-## ✨ Highlights / 主要更新
-
-*   **Action Library Hints**: The add-exercise modal now explains each input field more clearly.
-*   **Calories Fixed**: Workout calorie estimates now account for body weight and completed training volume.
-*   **Signed Release APKs**: Local release builds are now signed and ready to install on a device.
-*   **Release Metadata**: App version is now aligned at `1.1.0` across the web app and Android build.

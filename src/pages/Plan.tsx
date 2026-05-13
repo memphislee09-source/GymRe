@@ -1,6 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
+import { useAppStore } from '../store/useAppStore';
+import type { ActionGroup, MuscleGroup, PlannedExercise, RoutineItem, Exercise } from '../types';
+import { createNewActionGroup, resolveActionGroupForDay } from '../utils/actionGroups';
+import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
+import { EDUCATIONAL_CONTENT_KEYS, MOTIVATIONAL_QUOTES } from '../data/tips';
+import { useBackButton } from '../hooks/useBackButton';
+import { PageTransition } from '../components/PageTransition';
 import {
   DndContext,
   PointerSensor,
@@ -14,20 +21,10 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { useAppStore } from '../store/useAppStore';
-import type { ActionGroup, MuscleGroup, PlannedExercise, RoutineItem, Exercise } from '../types';
-import { createNewActionGroup, resolveActionGroupForDay } from '../utils/actionGroups';
-import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
-import { EDUCATIONAL_CONTENT_KEYS, MOTIVATIONAL_QUOTES } from '../data/tips';
-import { useBackButton } from '../hooks/useBackButton';
-import { PageTransition } from '../components/PageTransition';
-import { EditableNumberInput } from '../components/EditableNumberInput';
 import { SortableExerciseItem } from '../components/SortableExerciseItem';
+import { moveItemInArray } from '../utils/reorder';
 import { haptics } from '../utils/haptics';
 import { NotificationType, ImpactStyle } from '@capacitor/haptics';
-import { ExerciseGifButton, ExerciseGifModal } from '../components/ExerciseGifModal';
-import { getExerciseMediaById } from '../data/exerciseMedia';
-import { moveItemInArray } from '../utils/reorder';
 import {
   Activity,
   ArrowLeft,
@@ -96,7 +93,6 @@ const Plan: React.FC = () => {
   const [routineDuration, setRoutineDuration] = useState('');
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
   const [planFooterQuote] = useState(() => MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)]);
-  const [previewExercise, setPreviewExercise] = useState<{ name: string; gifPath: string } | null>(null);
   const planSensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
@@ -330,15 +326,6 @@ const Plan: React.FC = () => {
     return i18n.language.startsWith('zh') ? exercise.nameZh : (exercise.nameEn || exercise.nameZh);
   };
 
-  const openExercisePreview = (exerciseId: string) => {
-    const media = getExerciseMediaById(exerciseId);
-    if (!media) return;
-    setPreviewExercise({
-      name: resolveExerciseName(exerciseId),
-      gifPath: media.gifPath,
-    });
-  };
-
   const guideCard = (
     <div className="mt-6 space-y-3">
       <h3 className="font-bold text-slate-800 flex items-center gap-2">
@@ -540,9 +527,6 @@ const Plan: React.FC = () => {
                                       {exercise.targetSets} {t('home.sets')} · {exercise.targetReps} {t('home.reps')} · {exercise.targetLoad}kg
                                     </p>
                                   </div>
-                                  {getExerciseMediaById(exercise.exerciseId) && (
-                                    <ExerciseGifButton onClick={() => openExercisePreview(exercise.exerciseId)} />
-                                  )}
                                 </div>
                               </div>
                             )) : (
@@ -701,65 +685,62 @@ const Plan: React.FC = () => {
                 strategy={verticalListSortingStrategy}
               >
                 <div className="space-y-3">
-                  {draft.exercises.map((planItem, index) => {
-                    const exDef = exercises.find((exercise) => exercise.id === planItem.exerciseId);
-                    const sortableId = getDraftExerciseSortId(planItem.exerciseId, index);
-                    return (
-                      <SortableExerciseItem
-                        key={sortableId}
-                        id={sortableId}
-                        dragAriaLabel={t('plan.dragToReorder')}
-                        className="relative"
-                        disabled={draft.exercises.length < 2}
-                      >
-                        <div className="bg-white p-4 pl-12 rounded-2xl shadow-sm border border-slate-100 space-y-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <h3 className="font-bold text-slate-900">{i18n.language.startsWith('zh') ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
-                                {getExerciseMediaById(planItem.exerciseId) && (
-                                  <ExerciseGifButton onClick={() => openExercisePreview(planItem.exerciseId)} />
-                                )}
-                              </div>
-                              <p className="text-xs text-slate-500">{planItem.exerciseId}</p>
-                            </div>
-                            <button onClick={() => removeExercise(index)} className="text-slate-400 hover:text-red-500">
-                              <Trash2 size={16} />
-                            </button>
-                          </div>
-                          <div className="grid grid-cols-3 gap-3">
-                            <div>
-                              <label className="text-[10px] text-slate-400 block mb-1">{t('home.sets')}</label>
-                              <EditableNumberInput
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
-                                value={planItem.targetSets}
-                                onChange={(value) => updateExercise(index, 'targetSets', value)}
-                                mode="integer"
-                              />
-                            </div>
-                            <div>
-                              <label className="text-[10px] text-slate-400 block mb-1">{t('home.reps')}</label>
-                              <EditableNumberInput
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
-                                value={planItem.targetReps}
-                                onChange={(value) => updateExercise(index, 'targetReps', value)}
-                                mode="integer"
-                              />
-                            </div>
-                            <div>
-                              <label className="text-[10px] text-slate-400 block mb-1">{t('home.load')}</label>
-                              <EditableNumberInput
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
-                                value={planItem.targetLoad}
-                                onChange={(value) => updateExercise(index, 'targetLoad', value)}
-                                mode="decimal"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      </SortableExerciseItem>
-                    );
-                  })}
+            {draft.exercises.map((planItem, index) => {
+              const exDef = exercises.find((exercise) => exercise.id === planItem.exerciseId);
+              const sortableId = getDraftExerciseSortId(planItem.exerciseId, index);
+              return (
+                <SortableExerciseItem
+                  key={sortableId}
+                  id={sortableId}
+                  dragAriaLabel={t('plan.dragToReorder')}
+                  className="relative"
+                  disabled={draft.exercises.length < 2}
+                >
+                <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 pl-10">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-bold text-slate-900">{i18n.language.startsWith('zh') ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
+                      </div>
+                      <p className="text-xs text-slate-500">{planItem.exerciseId}</p>
+                    </div>
+                    <button onClick={() => removeExercise(index)} className="text-slate-400 hover:text-red-500">
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[10px] text-slate-400 block mb-1">{t('home.sets')}</label>
+                      <input
+                        type="number"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
+                        value={planItem.targetSets}
+                        onChange={(event) => updateExercise(index, 'targetSets', parseInt(event.target.value, 10) || 0)}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-slate-400 block mb-1">{t('home.reps')}</label>
+                      <input
+                        type="number"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
+                        value={planItem.targetReps}
+                        onChange={(event) => updateExercise(index, 'targetReps', parseInt(event.target.value, 10) || 0)}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-slate-400 block mb-1">{t('home.load')}</label>
+                      <input
+                        type="number"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
+                        value={planItem.targetLoad}
+                        onChange={(event) => updateExercise(index, 'targetLoad', parseInt(event.target.value, 10) || 0)}
+                      />
+                    </div>
+                  </div>
+                </div>
+                </SortableExerciseItem>
+              );
+            })}
                 </div>
               </SortableContext>
             </DndContext>
@@ -901,13 +882,6 @@ const Plan: React.FC = () => {
           </div>
         </div>
       )}
-
-      <ExerciseGifModal
-        isOpen={!!previewExercise}
-        exerciseName={previewExercise?.name || ''}
-        gifPath={previewExercise?.gifPath || ''}
-        onClose={() => setPreviewExercise(null)}
-      />
     </>
   );
 };

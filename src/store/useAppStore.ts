@@ -1,44 +1,35 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { format } from 'date-fns';
 import type {
   ActionGroup,
   AppImportData,
   Exercise,
   LegacyAppData,
   RoutineItem,
-  TemporaryActionGroupOverride,
   User,
   WeeklyPlan,
   WorkoutRecord,
   WorkoutSet,
   ActiveSessionState,
 } from '../types';
-import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines.ts';
+import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
 import {
   createEmptyWeeklyPlans,
   clearActionGroupAssignmentForDay,
   deleteActionGroupWithCleanup,
   resolveActionGroupForDay,
   normalizeImportedAppData,
-} from '../utils/actionGroups.ts';
-import { createSessionExercisesFromGroup } from '../utils/workoutHistory.ts';
+} from '../utils/actionGroups';
+import { createSessionExercisesFromGroup } from '../utils/workoutHistory';
 import {
   clearTemporaryActionGroupOverrideForDeletedGroup,
   consumeTemporaryActionGroupOverride,
-} from '../utils/homePlan.ts';
-import { reorderActiveSessionExercises as reorderSessionExercises } from '../utils/sessionReorder.ts';
-import { defaultExercises } from '../data/exercises.ts';
+} from '../utils/homePlan';
+import { reorderActiveSessionExercises as reorderSessionExercises } from '../utils/sessionReorder';
+import { defaultExercises } from '../data/exercises';
 import { importedExercises } from '../data/importedExercises.generated.ts';
-import { importedExerciseMedia } from '../data/importedExerciseMedia.generated.ts';
 
-const buildDefaultExerciseLibrary = (): Exercise[] => {
-  const sourceExercises = [...defaultExercises, ...importedExercises];
-  return sourceExercises.map((exercise) => {
-    const media = importedExerciseMedia[exercise.id];
-    return media ? { ...exercise, gifPath: media.gifPath } : exercise;
-  });
-};
+const buildDefaultExerciseLibrary = (): Exercise[] => [...defaultExercises, ...importedExercises];
 
 const defaultExerciseLibrary = buildDefaultExerciseLibrary();
 
@@ -46,11 +37,9 @@ const mergeExerciseLibrary = (exercises: Exercise[]): Exercise[] => {
   const byId = new Map(defaultExerciseLibrary.map((exercise) => [exercise.id, exercise]));
   for (const exercise of exercises) {
     const existing = byId.get(exercise.id);
-    const media = importedExerciseMedia[exercise.id];
     byId.set(exercise.id, {
       ...(existing || exercise),
       ...exercise,
-      gifPath: exercise.gifPath || media?.gifPath || existing?.gifPath,
     });
   }
   return [...byId.values()];
@@ -62,7 +51,7 @@ export interface AppState {
   actionGroups: ActionGroup[];
   weeklyPlans: WeeklyPlan[];
   records: WorkoutRecord[];
-  temporaryActionGroupOverride: TemporaryActionGroupOverride | null;
+  temporaryActionGroupOverride: { date: string; actionGroupId: string } | null;
 
   activeSession: ActiveSessionState;
 
@@ -75,13 +64,13 @@ export interface AppState {
   updateActionGroup: (group: ActionGroup) => void;
   deleteActionGroup: (id: string) => void;
   assignActionGroupToDay: (dayOfWeek: number, actionGroupId: string | null) => void;
-  setTemporaryActionGroupOverride: (override: TemporaryActionGroupOverride | null) => void;
+  setTemporaryActionGroupOverride: (override: { date: string; actionGroupId: string } | null) => void;
   updateWeekdayPlans: (weeklyPlans: WeeklyPlan[]) => void;
 
   addRecord: (record: WorkoutRecord) => void;
   updateRecord: (record: WorkoutRecord) => void;
 
-  startSession: (group: ActionGroup, todayDate?: string) => void;
+  startSession: (group: ActionGroup) => void;
   replaceActiveSessionActionGroup: (group: ActionGroup, records: WorkoutRecord[]) => void;
   setSessionStage: (stage: ActiveSessionState['stage']) => void;
   setSessionExerciseIndex: (index: number) => void;
@@ -189,12 +178,12 @@ export const useAppStore = create<AppState>()(
               : [...state.weeklyPlans, { dayOfWeek, actionGroupId: null }],
             dayOfWeek,
           )
-            : state.weeklyPlans.some((plan) => plan.dayOfWeek === dayOfWeek)
+          : state.weeklyPlans.some((plan) => plan.dayOfWeek === dayOfWeek)
             ? state.weeklyPlans.map((plan) => (plan.dayOfWeek === dayOfWeek ? { ...plan, actionGroupId } : plan))
             : [...state.weeklyPlans, { dayOfWeek, actionGroupId }],
       })),
 
-      setTemporaryActionGroupOverride: (override: TemporaryActionGroupOverride | null) => set({
+      setTemporaryActionGroupOverride: (override) => set({
         temporaryActionGroupOverride: override,
       }),
 
@@ -208,7 +197,7 @@ export const useAppStore = create<AppState>()(
         records: state.records.map((r) => (r.id === updatedRecord.id ? updatedRecord : r)),
       })),
 
-      startSession: (group: ActionGroup, todayDate?: string) => set((state) => ({
+      startSession: (group: ActionGroup) => set((state) => ({
         activeSession: {
           isActive: true,
           startTime: new Date().toISOString(),
@@ -223,7 +212,7 @@ export const useAppStore = create<AppState>()(
         },
         temporaryActionGroupOverride: consumeTemporaryActionGroupOverride(
           state.temporaryActionGroupOverride,
-          todayDate || format(new Date(), 'yyyy-MM-dd'),
+          new Date().toISOString().slice(0, 10),
         ),
       })),
 
@@ -304,10 +293,9 @@ export const useAppStore = create<AppState>()(
     {
       name: 'gymre-storage',
       storage: createJSONStorage(() => localStorage),
-      version: 4,
+      version: 3,
       migrate: (persistedState: unknown) => {
         const data = persistedState as AppImportData | LegacyAppData;
-        const temporaryActionGroupOverride = (persistedState as Partial<AppState> & { temporaryActionGroupOverride?: TemporaryActionGroupOverride | null }).temporaryActionGroupOverride || null;
 
         const normalized = normalizeImportedAppData(data);
         return {
@@ -317,7 +305,6 @@ export const useAppStore = create<AppState>()(
           actionGroups: normalized.actionGroups,
           weeklyPlans: normalized.weeklyPlans,
           records: normalized.records,
-          temporaryActionGroupOverride,
           activeSession: normalizeSession(normalized.activeSession),
         };
       },

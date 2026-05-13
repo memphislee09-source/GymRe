@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { differenceInYears } from 'date-fns';
-import { Search, Plus, Dumbbell, User as UserIcon, Download, Upload, Trash2, ChevronRight, ArrowLeft, Pencil, X, Info, Globe } from 'lucide-react';
+import { Search, Plus, Dumbbell, User as UserIcon, Download, Upload, Trash2, ChevronRight, ArrowLeft, Pencil, X, Info, Globe, Github } from 'lucide-react';
 import type { MuscleGroup, Exercise, User } from '../types';
 import clsx from 'clsx';
 import { Capacitor } from '@capacitor/core';
@@ -11,8 +11,8 @@ import { useBackButton } from '../hooks/useBackButton';
 import { PageTransition } from '../components/PageTransition';
 import { EditableNumberInput } from '../components/EditableNumberInput';
 import { useTranslation } from 'react-i18next';
-import { ExerciseGifButton, ExerciseGifModal } from '../components/ExerciseGifModal';
-import { getExerciseMediaById } from '../data/exerciseMedia';
+
+const GITHUB_URL = 'https://github.com/memphislee09-source/GymRe';
 
 const Settings: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -41,7 +41,6 @@ const Settings: React.FC = () => {
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup | 'all'>('all');
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [previewExercise, setPreviewExercise] = useState<{ name: string; gifPath: string } | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // New Exercise State
@@ -112,15 +111,6 @@ const Settings: React.FC = () => {
       isCustom: ex.isCustom
     });
     setShowAddForm(true);
-  };
-
-  const openExercisePreview = (exercise: Exercise) => {
-    const media = getExerciseMediaById(exercise.id);
-    if (!media) return;
-    setPreviewExercise({
-      name: i18n.language.startsWith('zh') ? exercise.nameZh : (exercise.nameEn || exercise.nameZh),
-      gifPath: media.gifPath,
-    });
   };
 
   const handleDelete = (id: string, name: string) => {
@@ -333,12 +323,6 @@ const Settings: React.FC = () => {
                       ))}
                    </div>
 
-                   {getExerciseMediaById(ex.id) && (
-                     <div className="flex justify-end">
-                       <ExerciseGifButton onClick={() => openExercisePreview(ex)} />
-                     </div>
-                   )}
-
                    {/* MET Value */}
                    <span className="text-[10px] text-slate-400">MET: {ex.metValue}</span>
 
@@ -477,6 +461,16 @@ const Settings: React.FC = () => {
                      <p>{t('welcome.introDesc')}</p>
                   </div>
                </div>
+
+               <a
+                 href={GITHUB_URL}
+                 target="_blank"
+                 rel="noreferrer"
+                 className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-slate-300 hover:bg-slate-50"
+               >
+                 <Github size={16} />
+                 GitHub
+               </a>
 
                <div className="text-xs text-slate-300 pt-10">
                  {t('welcome.introTitle')}
@@ -723,13 +717,6 @@ const Settings: React.FC = () => {
             </div>
         </div>
       )}
-
-      <ExerciseGifModal
-        isOpen={!!previewExercise}
-        exerciseName={previewExercise?.name || ''}
-        gifPath={previewExercise?.gifPath || ''}
-        onClose={() => setPreviewExercise(null)}
-      />
       </div>
     </PageTransition>
   );
