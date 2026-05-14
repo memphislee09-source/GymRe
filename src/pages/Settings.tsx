@@ -249,7 +249,7 @@ const Settings: React.FC = () => {
             <div className="flex items-center gap-2">
               <button 
                 onClick={() => setView('main')}
-                className="p-1 -ml-1 text-slate-600 rounded-full hover:bg-slate-100 transition-colors"
+                className="p-1 -ml-1 text-slate-600 transition-colors hover:text-slate-800"
               >
                 <ArrowLeft size={24} />
               </button>
@@ -257,7 +257,7 @@ const Settings: React.FC = () => {
             </div>
             <button 
               onClick={openAddModal}
-              className="p-2 bg-sky-500 text-white rounded-full shadow-lg hover:bg-sky-600 transition-colors"
+              className="p-2 text-sky-600 transition-colors hover:text-sky-700"
             >
               <Plus size={20} />
             </button>
@@ -330,14 +330,14 @@ const Settings: React.FC = () => {
                    <div className="flex gap-3 mt-2">
                       <button 
                         onClick={() => openEditModal(ex)}
-                        className="text-slate-400 hover:text-sky-500 p-1"
+                        className="text-slate-400 p-1 transition-colors hover:text-sky-500"
                       >
                         <Pencil size={16} />
                       </button>
                       {ex.isCustom && (
                         <button 
                           onClick={() => handleDelete(ex.id, ex.nameZh)}
-                          className="text-slate-400 hover:text-red-500 p-1"
+                          className="text-slate-400 p-1 transition-colors hover:text-red-500"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -436,7 +436,7 @@ const Settings: React.FC = () => {
            <div className="flex items-center gap-2 mb-6">
               <button 
                 onClick={() => setView('main')}
-                className="p-1 -ml-1 text-slate-600 rounded-full hover:bg-slate-100 transition-colors"
+                className="p-1 -ml-1 text-slate-600 transition-colors hover:text-slate-800"
               >
                 <ArrowLeft size={24} />
               </button>
@@ -493,7 +493,7 @@ const Settings: React.FC = () => {
             </div>
             <button 
                 onClick={handleEditProfile}
-                className="p-2 text-slate-400 hover:text-sky-500 hover:bg-sky-50 rounded-full transition-colors"
+                className="p-2 text-slate-400 transition-colors hover:text-sky-500"
             >
                 <Pencil size={20} />
             </button>
@@ -509,7 +509,6 @@ const Settings: React.FC = () => {
                     <Globe size={20} className="shrink-0 text-purple-600" />
                     <div className="text-left">
                       <div className="font-bold text-slate-900">{t('settings.languageSelect')}</div>
-                      <div className="text-xs text-slate-500">{i18n.language.startsWith('en') ? 'English' : '中文'}</div>
                     </div>
                   </div>
                   <div className="flex gap-2">
@@ -537,7 +536,6 @@ const Settings: React.FC = () => {
                   <Dumbbell size={20} className="shrink-0 text-indigo-600" />
                   <div className="text-left">
                     <div className="font-bold text-slate-900">{t('settings.exerciseLibrary')}</div>
-                    <div className="text-xs text-slate-500">{t('settings.exerciseLibrary')}</div>
                   </div>
                 </div>
                 <ChevronRight className="text-slate-300" size={20} />
@@ -622,7 +620,7 @@ const Settings: React.FC = () => {
             <div className="bg-white rounded-2xl p-6 w-[calc(100vw-1.5rem)] max-w-[400px] shadow-2xl animate-in zoom-in-95 duration-200">
                 <div className="flex justify-between items-center mb-6">
                     <h3 className="text-xl font-bold">{t('settings.profile')}</h3>
-                    <button onClick={() => setShowProfileModal(false)} className="text-slate-400">
+                    <button onClick={() => setShowProfileModal(false)} className="text-slate-400 transition-colors hover:text-slate-700">
                         <X size={24} />
                     </button>
                 </div>
@@ -644,10 +642,10 @@ const Settings: React.FC = () => {
                                     key={g}
                                     type="button"
                                     className={clsx(
-                                        "flex-1 py-2 px-4 rounded-lg border transition-all",
+                                        "flex-1 py-2 px-4 rounded-lg border transition-colors",
                                         profileForm.gender === g
                                             ? "bg-sky-50 border-sky-500 text-sky-600"
-                                            : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                                            : "border-slate-200 text-slate-600 hover:text-slate-800"
                                     )}
                                     onClick={() => setProfileForm({ ...profileForm, gender: g as 'male' | 'female' })}
                                 >

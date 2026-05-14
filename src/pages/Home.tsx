@@ -89,14 +89,14 @@ const RoutineSection: React.FC<{
         }}
         className={clsx("w-full min-h-[80px] px-4 py-3.5 flex items-center justify-between transition-colors", styles.headerHover)}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <div className={clsx("shrink-0", styles.text)}>
             {icon}
           </div>
-          <div className="text-left">
+          <div className="min-w-0 flex-1 text-left">
             <h3 className={clsx("font-bold text-slate-800")}>{title}</h3>
             <div className="flex items-center gap-2 mt-0.5">
-              <div className="w-16 h-1.5 bg-white rounded-full overflow-hidden">
+              <div className="h-1.5 flex-1 min-w-0 rounded-full bg-white overflow-hidden">
                 <div 
                   className={clsx("h-full transition-all duration-500", styles.fill)} 
                   style={{ width: `${progress}%` }}
@@ -492,8 +492,13 @@ const Home: React.FC = () => {
                  <div>
                     <p className="text-xs opacity-75 uppercase">{t('stats.totalWorkouts')}</p>
                     <p className="text-xl font-bold">{existingRecord.exercises.length} <span className="text-xs font-normal">{t('home.addExercise').replace('Add ','')}</span></p>
-                 </div>
+                </div>
               </div>
+            </div>
+            <div className="pt-2 text-center">
+              <p className="text-xs text-slate-400 italic font-medium px-8">
+                "能坚持的运动就是好运动。"
+              </p>
             </div>
             <div className="space-y-4">
               <h3 className="font-bold text-slate-700">{t('home.todayWorkout')}</h3>

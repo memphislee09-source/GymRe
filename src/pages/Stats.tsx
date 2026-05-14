@@ -77,6 +77,7 @@ const COLORS = ['#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'
 
 const Stats: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const isChinese = i18n.language.startsWith('zh');
   const { records, exercises } = useAppStore();
   const [range, setRange] = useState<DateRange>('week');
   const [activeMetric, setActiveMetric] = useState<MetricType>('calories');
@@ -452,7 +453,7 @@ const Stats: React.FC = () => {
               className="max-w-[170px] rounded-full border border-[rgba(20,184,166,0.18)] bg-white px-3 py-1.5 text-xs text-[var(--app-text)] outline-none focus:ring-2 focus:ring-[rgba(20,184,166,0.16)]"
             >
               {validExercises.map(e => (
-                <option key={e.id} value={e.id}>{i18n.language === 'zh' ? e.nameZh : (e.nameEn || e.nameZh)}</option>
+                <option key={e.id} value={e.id}>{isChinese ? e.nameZh : (e.nameEn || e.nameZh)}</option>
               ))}
             </select>
           </div>

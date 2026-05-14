@@ -32,6 +32,7 @@ import {
   ChevronDown,
   Edit2,
   Flame,
+  Plus,
   Save,
   Trash2,
   X,
@@ -408,7 +409,7 @@ const Plan: React.FC = () => {
       <PageTransition className="flex flex-col h-[calc(100vh-4rem)] relative">
         <div className="bg-[linear-gradient(135deg,rgba(14,165,233,0.08),rgba(255,255,255,0.98),rgba(16,185,129,0.08))] px-4 py-3 flex items-center justify-between border-b border-cyan-100">
           <div className="flex items-center gap-2">
-            <button onClick={resetToOverview} className="p-1 -ml-1 text-sky-700">
+            <button onClick={resetToOverview} className="p-1 -ml-1 text-sky-700 transition-colors hover:text-sky-900">
               <ArrowLeft size={24} />
             </button>
             <div>
@@ -557,7 +558,7 @@ const Plan: React.FC = () => {
               <p className="text-slate-600">{t('plan.noActionGroups')}</p>
               <button
                 onClick={openCreateGroup}
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-br from-sky-500 via-cyan-500 to-emerald-400 text-white font-bold shadow-lg shadow-cyan-200"
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl text-cyan-700 transition-colors hover:text-cyan-900"
               >
                 <Dumbbell size={18} />
                 {t('plan.addActionGroup')}
@@ -576,7 +577,7 @@ const Plan: React.FC = () => {
       <PageTransition className="flex flex-col h-[calc(100vh-4rem)] relative">
         <div className="bg-[linear-gradient(135deg,rgba(14,165,233,0.08),rgba(255,255,255,0.98),rgba(16,185,129,0.08))] px-4 py-3 flex items-center justify-between border-b border-cyan-100">
           <div className="flex items-center gap-2 min-w-0">
-            <button onClick={resetToList} className="p-1 -ml-1 text-sky-700 shrink-0">
+            <button onClick={resetToList} className="p-1 -ml-1 text-sky-700 shrink-0 transition-colors hover:text-sky-900">
               <ArrowLeft size={24} />
             </button>
             <div className="min-w-0">
@@ -589,7 +590,7 @@ const Plan: React.FC = () => {
           <button
             onClick={saveGroup}
             disabled={!draft.name.trim() || draft.muscleGroups.length === 0 || draft.exercises.length === 0}
-            className="inline-flex h-12 w-12 items-center justify-center rounded-full text-sky-600 transition-colors hover:text-sky-700 active:scale-95 disabled:opacity-40"
+            className="inline-flex h-12 w-12 items-center justify-center text-sky-600 transition-colors hover:text-sky-700 active:scale-95 disabled:opacity-40"
             aria-label={t('common.save')}
           >
             <Save size={22} />
@@ -638,9 +639,10 @@ const Plan: React.FC = () => {
               </div>
               <button
                 onClick={() => setRoutineTarget('warmup')}
-                  className="text-xs font-bold text-amber-700 px-3 py-2 rounded-full bg-amber-50"
+                  className="text-amber-700 transition-colors hover:text-amber-900"
+                  aria-label={t('plan.addWarmup')}
                 >
-                  + {t('plan.addWarmup')}
+                  <Plus size={24} />
                 </button>
             </div>
             <div className="space-y-2">
@@ -698,13 +700,13 @@ const Plan: React.FC = () => {
                       </div>
                       <p className="text-xs text-slate-600">{planItem.exerciseId}</p>
                     </div>
-                    <button onClick={() => removeExercise(index)} className="text-slate-400 hover:text-red-500">
-                      <Trash2 size={16} />
-                    </button>
+                      <button onClick={() => removeExercise(index)} className="text-slate-400 transition-colors hover:text-red-500">
+                        <Trash2 size={16} />
+                      </button>
                   </div>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-3 gap-3 text-center">
                     <div>
-                      <label className="text-[10px] text-slate-500 block mb-1">{t('home.sets')}</label>
+                      <label className="text-[10px] text-slate-500 block mb-1 text-center">{t('home.sets')}</label>
                       <input
                         type="number"
                         className="w-full bg-cyan-50/70 border border-cyan-100 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-cyan-500"
@@ -713,7 +715,7 @@ const Plan: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-slate-500 block mb-1">{t('home.reps')}</label>
+                      <label className="text-[10px] text-slate-500 block mb-1 text-center">{t('home.reps')}</label>
                       <input
                         type="number"
                         className="w-full bg-cyan-50/70 border border-cyan-100 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-cyan-500"
@@ -722,7 +724,7 @@ const Plan: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-slate-500 block mb-1">{t('home.load')}</label>
+                      <label className="text-[10px] text-slate-500 block mb-1 text-center">{t('home.load')}</label>
                       <input
                         type="number"
                         className="w-full bg-cyan-50/70 border border-cyan-100 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-cyan-500"
@@ -772,9 +774,10 @@ const Plan: React.FC = () => {
               </div>
               <button
                 onClick={() => setRoutineTarget('cooldown')}
-                className="text-xs font-bold text-emerald-700 px-3 py-2 rounded-full bg-emerald-50"
+                className="text-emerald-700 transition-colors hover:text-emerald-900"
+                aria-label={t('plan.addCooldown')}
               >
-                + {t('plan.addCooldown')}
+                <Plus size={24} />
               </button>
             </div>
             <div className="space-y-2">
@@ -790,9 +793,9 @@ const Plan: React.FC = () => {
                           {i18n.language.startsWith('zh') ? source.durationOrReps : (source.durationOrRepsEn || source.durationOrReps)}
                         </p>
                       </div>
-                    <button
+                      <button
                       onClick={() => removeRoutineItem('cooldown', item.id)}
-                      className="text-slate-400 hover:text-red-500"
+                      className="text-slate-400 transition-colors hover:text-red-500"
                     >
                       <Trash2 size={16} />
                     </button>
@@ -819,7 +822,7 @@ const Plan: React.FC = () => {
               <button
                 onClick={handleDeleteGroup}
                 disabled={!draft.id}
-                className="flex h-12 w-12 items-center justify-center rounded-full text-red-600 transition-colors hover:text-red-700 active:scale-95 disabled:opacity-40"
+                className="flex h-12 w-12 items-center justify-center text-red-600 transition-colors hover:text-red-700 active:scale-95 disabled:opacity-40"
                 aria-label={t('plan.deleteActionGroup')}
               >
                 <Trash2 size={22} />
@@ -827,7 +830,7 @@ const Plan: React.FC = () => {
 
               <button
                 onClick={resetToList}
-                className="flex h-12 w-12 items-center justify-center rounded-full text-slate-500 transition-colors hover:text-slate-700 active:scale-95"
+                className="flex h-12 w-12 items-center justify-center text-slate-500 transition-colors hover:text-slate-700 active:scale-95"
                 aria-label={t('common.cancel')}
               >
                 <X size={22} />

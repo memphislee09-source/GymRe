@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Plus, Trash2, Search } from 'lucide-react';
+import { X, Plus, Trash2, Search, Save, ArrowLeft } from 'lucide-react';
 import clsx from 'clsx';
 import { format } from 'date-fns';
 import type { ActionGroup, MuscleGroup, WorkoutSet } from '../types';
@@ -37,6 +37,7 @@ interface ModifySessionModalProps {
 
 export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, onClose, currentExercises, onSave, defaultMuscle = "all", initialView = 'list' }) => {
   const { t, i18n } = useTranslation();
+  const isChinese = i18n.language.startsWith('zh');
   
   const muscleGroups: { value: MuscleGroup; label: string }[] = [
     { value: 'chest', label: t('muscle.chest') },
@@ -176,31 +177,36 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
         
         {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-slate-100">
-          {view === 'add' ? (
+          {view === 'list' ? (
+            <div className="h-6 w-6" />
+          ) : view === 'add' ? (
             <button 
               onClick={() => setView('list')}
-              className="text-slate-500 hover:text-slate-800"
+              className="p-1 -ml-1 text-slate-600 transition-colors hover:text-slate-800"
+              aria-label={t('common.cancel')}
             >
-              {t('common.cancel')}
+              <ArrowLeft size={24} />
             </button>
           ) : view === 'config' ? (
             <button 
               onClick={() => setView('add')}
-              className="text-slate-500 hover:text-slate-800"
+              className="p-1 -ml-1 text-slate-600 transition-colors hover:text-slate-800"
+              aria-label={t('common.back')}
             >
-              {t('common.back')}
+              <ArrowLeft size={24} />
           </button>
           ) : view === 'replace' ? (
             <button 
               onClick={() => (initialView === 'replace' ? onClose() : setView('list'))}
-              className="text-slate-500 hover:text-slate-800"
+              className="p-1 -ml-1 text-slate-600 transition-colors hover:text-slate-800"
+              aria-label={initialView === 'replace' ? t('common.close') : t('common.back')}
             >
-              {initialView === 'replace' ? <X size={24} /> : t('common.back')}
+              {initialView === 'replace' ? <X size={24} /> : <ArrowLeft size={24} />}
             </button>
           ) : (
             <button 
               onClick={onClose}
-              className="text-slate-500 hover:text-slate-800"
+              className="text-slate-500 transition-colors hover:text-slate-800"
             >
               <X size={24} />
             </button>
@@ -217,14 +223,9 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
           </h2>
           
           {view === 'list' ? (
-            <button 
-              onClick={handleSave}
-              className="text-sky-500 font-bold"
-            >
-              {t('common.save')}
-            </button>
+            <div className="h-6 w-6" />
           ) : (
-             <div className="w-8" /> // Spacer
+             <div className="h-10 w-10" />
           )}
         </div>
 
@@ -256,12 +257,12 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                         >
                           <div className="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
                             <div className="min-w-0 pl-8">
-                              <h3 className="font-bold text-slate-800">{i18n.language === 'zh' ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
+                              <h3 className="font-bold text-slate-800">{isChinese ? exDef?.nameZh : (exDef?.nameEn || exDef?.nameZh)}</h3>
                               <p className="text-xs text-slate-400">{item.sets.length} {t('home.sets')}</p>
                             </div>
                             <button
                               onClick={() => handleRemove(index)}
-                              className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                              className="p-1.5 text-red-400 transition-colors hover:text-red-600"
                             >
                               <Trash2 size={18} />
                             </button>
@@ -273,19 +274,31 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                 </SortableContext>
               </DndContext>
 
-              <button 
-                onClick={() => setView('add')}
-                className="w-full py-3 mt-4 border-2 border-dashed border-slate-300 rounded-xl text-slate-500 font-bold flex items-center justify-center gap-2 hover:border-sky-400 hover:text-sky-500 hover:bg-sky-50 transition-all"
-              >
-                <Plus size={20} />
-                {t('home.addExercise')}
-              </button>
-              <button
-                onClick={() => setView('replace')}
-                className="w-full py-3 border border-slate-200 rounded-xl text-slate-600 font-bold flex items-center justify-center gap-2 hover:border-sky-400 hover:text-sky-500 hover:bg-sky-50 transition-all"
-              >
-                {t('home.replaceActionGroup')}
-              </button>
+              <div className="pt-3">
+                <div className="grid grid-cols-3 items-center">
+                  <button 
+                    onClick={handleSave}
+                    className="flex h-10 items-center justify-center text-slate-500 transition-colors hover:text-slate-800"
+                    aria-label={t('common.save')}
+                  >
+                    <Save size={24} />
+                  </button>
+                  <button 
+                    onClick={() => setView('add')}
+                    className="flex h-10 items-center justify-center text-slate-500 transition-colors hover:text-slate-800"
+                    aria-label={t('home.addExercise')}
+                  >
+                    <Plus size={24} />
+                  </button>
+                  <button
+                    onClick={onClose}
+                    className="flex h-10 items-center justify-center text-slate-500 transition-colors hover:text-slate-800"
+                    aria-label={t('common.close')}
+                  >
+                    <X size={24} />
+                  </button>
+                </div>
+              </div>
             </div>
           ) : view === 'replace' ? (
             <div className="space-y-3">
@@ -331,7 +344,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
              <div className="space-y-6 animate-in slide-in-from-right duration-200">
                 <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 text-center">
                     <h3 className="text-xl font-bold text-slate-800 mb-1">
-                        {i18n.language === 'zh' ? exercises.find(e => e.id === selectedExerciseId)?.nameZh : (exercises.find(e => e.id === selectedExerciseId)?.nameEn || exercises.find(e => e.id === selectedExerciseId)?.nameZh)}
+                        {isChinese ? exercises.find(e => e.id === selectedExerciseId)?.nameZh : (exercises.find(e => e.id === selectedExerciseId)?.nameEn || exercises.find(e => e.id === selectedExerciseId)?.nameZh)}
                     </h3>
                     <p className="text-slate-400 text-sm">{t('plan.target')}</p>
                 </div>
@@ -434,7 +447,7 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                     className="bg-white p-4 rounded-xl border border-slate-100 flex items-center justify-between hover:border-sky-300 transition-colors text-left"
                   >
                     <div>
-                      <h3 className="font-bold text-slate-900">{i18n.language === 'zh' ? ex.nameZh : (ex.nameEn || ex.nameZh)}</h3>
+                      <h3 className="font-bold text-slate-900">{isChinese ? ex.nameZh : (ex.nameEn || ex.nameZh)}</h3>
                       <div className="flex gap-2 mt-1">
                         {ex.muscleGroup.map(m => (
                           <span key={m} className="text-[10px] bg-slate-100 text-slate-500 px-1.5 rounded">
