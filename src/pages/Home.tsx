@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { format, differenceInSeconds } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
-import { Check, Dumbbell, Play, ChevronDown, ChevronUp, ChevronRight, Flame, Armchair, ArrowRight, PartyPopper, Trophy, Shuffle } from 'lucide-react';
+import { Check, Dumbbell, Play, ChevronDown, ChevronUp, ChevronRight, Flame, Armchair, ArrowRight, PartyPopper, Trophy, Shuffle, Coffee } from 'lucide-react';
 import type { WorkoutRecord, WorkoutSet, RoutineItem, PlannedExercise, MuscleGroup } from '../types';
 import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
@@ -11,6 +11,7 @@ import { ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { MOTIVATIONAL_QUOTES } from '../data/tips';
 import { WARMUP_ROUTINE, COOLDOWN_ROUTINE } from '../data/routines';
 import { ModifySessionModal } from '../components/ModifySessionModal';
+import { EditableNumberInput } from '../components/EditableNumberInput';
 import { PageTransition } from '../components/PageTransition';
 import { useTranslation } from 'react-i18next';
 import {
@@ -178,7 +179,7 @@ const ActionShortcutCard: React.FC<{
   </button>
 );
 
-const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: number, calories: number, exercises: number } }> = ({ onClose, stats }) => {
+const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: number, calories: number, sets: number } }> = ({ onClose, stats }) => {
   const { t } = useTranslation();
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-sky-500 text-white p-6 animate-in fade-in zoom-in duration-300">
@@ -199,12 +200,12 @@ const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: num
           <p className="text-xl font-bold">{Math.floor(stats.duration / 60)}<span className="text-xs font-normal ml-1">min</span></p>
         </div>
         <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
-          <p className="text-xs opacity-75 uppercase mb-1">{t('home.totalCalories')}</p>
+          <p className="text-xs opacity-75 uppercase mb-1">{t('stats.totalCalories')}</p>
           <p className="text-xl font-bold">{stats.calories}<span className="text-xs font-normal ml-1">cal</span></p>
         </div>
         <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
-          <p className="text-xs opacity-75 uppercase mb-1">{t('home.exercises')}</p>
-          <p className="text-xl font-bold">{stats.exercises}<span className="text-xs font-normal ml-1">{t('plan.exercisesCount').replace(/[0-9]/g, '')}</span></p>
+          <p className="text-xs opacity-75 uppercase mb-1">{t('stats.totalSets')}</p>
+          <p className="text-xl font-bold">{stats.sets}<span className="text-xs font-normal ml-1">{t('stats.unitSets')}</span></p>
         </div>
       </div>
       
@@ -276,7 +277,7 @@ const Home: React.FC = () => {
   
   // Celebration State
   const [showCelebration, setShowCelebration] = useState(false);
-  const [lastWorkoutStats, setLastWorkoutStats] = useState({ duration: 0, calories: 0, exercises: 0 });
+  const [lastWorkoutStats, setLastWorkoutStats] = useState({ duration: 0, calories: 0, sets: 0 });
 
   // Modify Modal State
   const [showModifyModal, setShowModifyModal] = useState(false);
@@ -435,10 +436,14 @@ const Home: React.FC = () => {
     addRecord(record);
     
     // Show Celebration
+    const completedSetCount = activeSession.exercises.reduce(
+      (sum, exercise) => sum + exercise.sets.filter((set) => set.completed).length,
+      0,
+    );
     setLastWorkoutStats({
       duration: durationSeconds,
       calories: totalCalories,
-      exercises: activeSession.exercises.length
+      sets: completedSetCount,
     });
     setShowCelebration(true);
     
@@ -449,7 +454,7 @@ const Home: React.FC = () => {
     return (
       <PageTransition>
         <div className="flex flex-col items-center justify-center min-h-[80vh] p-6 text-center">
-          <Dumbbell size={48} className="mb-6 text-sky-300" />
+          <Coffee size={48} className="mb-6 text-sky-300" />
           <h2 className="text-2xl font-bold text-slate-700 mb-2">{t('home.restDay')}</h2>
           <p className="text-slate-500 mb-8">{t('home.restDayTip')}</p>
           <button 
@@ -489,9 +494,15 @@ const Home: React.FC = () => {
                         {Math.floor((existingRecord.durationSeconds || 0) / 60)} <span className="text-xs font-normal">min</span>
                     </p>
                  </div>
-                 <div>
-                    <p className="text-xs opacity-75 uppercase">{t('stats.totalWorkouts')}</p>
-                    <p className="text-xl font-bold">{existingRecord.exercises.length} <span className="text-xs font-normal">{t('home.addExercise').replace('Add ','')}</span></p>
+                <div>
+                    <p className="text-xs opacity-75 uppercase">{t('stats.totalSets')}</p>
+                    <p className="text-xl font-bold">
+                        {existingRecord.exercises.reduce(
+                          (sum, exercise) => sum + exercise.sets.filter((set) => set.completed).length,
+                          0,
+                        )}{' '}
+                        <span className="text-xs font-normal">{t('stats.unitSets')}</span>
+                    </p>
                 </div>
               </div>
             </div>
@@ -691,22 +702,20 @@ const Home: React.FC = () => {
                         <div key={set.id} className={clsx("grid grid-cols-10 gap-2 items-center py-2 px-2 rounded-lg transition-colors mb-1", isCompleted ? "bg-emerald-50/50" : "bg-slate-50")}>
                           <div className="col-span-1 text-center font-bold text-slate-400">{setIdx + 1}</div>
                           <div className="col-span-3">
-                            <input 
-                              type="number"
+                            <EditableNumberInput 
                               className="w-full bg-white border border-slate-200 rounded py-1.5 text-center font-bold text-slate-700 focus:ring-2 focus:ring-emerald-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
                               value={set.reps}
-                              onChange={(e) => updateSet(exIdx, setIdx, 'reps', parseFloat(e.target.value))}
-                              onFocus={(e) => e.target.select()}
+                              onChange={(value) => updateSet(exIdx, setIdx, 'reps', value)}
+                              mode="integer"
                               disabled={isCompleted || !activeSession.isActive}
                             />
                           </div>
                           <div className="col-span-3">
-                            <input 
-                              type="number"
+                            <EditableNumberInput 
                               className="w-full bg-white border border-slate-200 rounded py-1.5 text-center font-bold text-slate-700 focus:ring-2 focus:ring-emerald-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
                               value={set.load}
-                              onChange={(e) => updateSet(exIdx, setIdx, 'load', parseFloat(e.target.value))}
-                              onFocus={(e) => e.target.select()}
+                              onChange={(value) => updateSet(exIdx, setIdx, 'load', value)}
+                              mode="decimal"
                               disabled={isCompleted || !activeSession.isActive}
                             />
                           </div>

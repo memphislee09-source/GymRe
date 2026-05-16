@@ -12,7 +12,7 @@ GymRe is a minimalist, local-first workout tracker for Android.
 
 ## Development Baseline
 
-After this branch is merged, continue development from `main`, which carries the latest UI color-alignment baseline.
+`main` is the development baseline. Continue future work from `main`, which carries the latest UI color-alignment and copy fixes.
 
 ## Getting Started
 
