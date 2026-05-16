@@ -25,6 +25,7 @@ import { SortableExerciseItem } from '../components/SortableExerciseItem';
 import { moveItemInArray } from '../utils/reorder';
 import { haptics } from '../utils/haptics';
 import { NotificationType, ImpactStyle } from '@capacitor/haptics';
+import { EditableNumberInput } from '../components/EditableNumberInput';
 import {
   Activity,
   ArrowLeft,
@@ -549,15 +550,8 @@ const Plan: React.FC = () => {
               })}
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-8 text-center space-y-3 shadow-sm">
+            <div className="bg-white rounded-2xl border border-slate-100 p-8 text-center space-y-3 shadow-sm">
               <p className="text-slate-500">{t('plan.noActionGroups')}</p>
-              <button
-                onClick={openCreateGroup}
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-sky-500 text-white font-bold transition-colors hover:bg-sky-600"
-              >
-                <Plus size={18} />
-                {t('plan.addActionGroup')}
-              </button>
             </div>
           )}
 
@@ -585,10 +579,10 @@ const Plan: React.FC = () => {
           <button
             onClick={saveGroup}
             disabled={!draft.name.trim() || draft.muscleGroups.length === 0 || draft.exercises.length === 0}
-            className="inline-flex h-12 w-12 items-center justify-center text-sky-600 transition-colors hover:text-sky-700 active:scale-95 disabled:opacity-40"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-sky-500 text-white shadow-lg shadow-sky-200 transition-colors hover:bg-sky-600 active:scale-95 disabled:opacity-40"
             aria-label={t('common.save')}
           >
-            <Save size={22} />
+            <Save size={18} />
           </button>
         </div>
 
@@ -702,29 +696,29 @@ const Plan: React.FC = () => {
                   <div className="grid grid-cols-3 gap-3 text-center">
                     <div>
                       <label className="text-[10px] text-slate-400 block mb-1 text-center">{t('home.sets')}</label>
-                      <input
-                        type="number"
+                      <EditableNumberInput
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
                         value={planItem.targetSets}
-                        onChange={(event) => updateExercise(index, 'targetSets', parseInt(event.target.value, 10) || 0)}
+                        onChange={(value) => updateExercise(index, 'targetSets', value)}
+                        mode="integer"
                       />
                     </div>
                     <div>
                       <label className="text-[10px] text-slate-400 block mb-1 text-center">{t('home.reps')}</label>
-                      <input
-                        type="number"
+                      <EditableNumberInput
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
                         value={planItem.targetReps}
-                        onChange={(event) => updateExercise(index, 'targetReps', parseInt(event.target.value, 10) || 0)}
+                        onChange={(value) => updateExercise(index, 'targetReps', value)}
+                        mode="integer"
                       />
                     </div>
                     <div>
                       <label className="text-[10px] text-slate-400 block mb-1 text-center">{t('home.load')}</label>
-                      <input
-                        type="number"
+                      <EditableNumberInput
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center font-bold outline-none focus:ring-1 focus:ring-sky-500"
                         value={planItem.targetLoad}
-                        onChange={(event) => updateExercise(index, 'targetLoad', parseInt(event.target.value, 10) || 0)}
+                        onChange={(value) => updateExercise(index, 'targetLoad', value)}
+                        mode="decimal"
                       />
                     </div>
                   </div>
@@ -817,16 +811,16 @@ const Plan: React.FC = () => {
               {draft.id && (
                 <button
                   onClick={handleDeleteGroup}
-                  className="w-full py-3 bg-white text-red-600 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-red-50 active:scale-95 transition-all border border-red-200 border-dashed"
+                  className="w-full py-3 bg-red-600 text-white rounded-xl font-bold shadow-lg shadow-red-200 flex items-center justify-center gap-2 hover:bg-red-700 active:scale-95 transition-all"
                 >
                   <Trash2 size={20} />
-                  {t('plan.deleteActionGroup')}
+                  {t('common.delete')}
                 </button>
               )}
 
               <button
                 onClick={resetToList}
-                className="w-full py-3 text-slate-500 font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-slate-100 active:scale-95 transition-all"
+                className="w-full py-3 bg-slate-100 text-slate-600 rounded-xl font-bold shadow-lg shadow-slate-200 flex items-center justify-center gap-2 hover:bg-slate-200 active:scale-95 transition-all"
                 aria-label={t('common.cancel')}
               >
                 <X size={20} />
@@ -881,10 +875,9 @@ const Plan: React.FC = () => {
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className={`bg-white ${modalWidthClass} rounded-2xl p-5 shadow-2xl animate-in zoom-in-95 duration-200`}>
-            <h3 className="text-lg font-bold text-slate-900">{t('plan.deleteActionGroup')}</h3>
-            <p className="mt-2 text-sm text-slate-600">
-              {t('common.delete')} "{deleteTarget.name}"?
-            </p>
+            <h3 className="text-lg font-bold text-slate-900">
+              {`${t('plan.deleteActionGroup')} "${deleteTarget.name}"？`}
+            </h3>
             <div className="mt-5 flex gap-3">
               <button
                 type="button"

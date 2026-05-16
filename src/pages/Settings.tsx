@@ -13,6 +13,7 @@ import { EditableNumberInput } from '../components/EditableNumberInput';
 import { useTranslation } from 'react-i18next';
 
 const GITHUB_URL = 'https://github.com/memphislee09-source/GymRe';
+const modalWidthClass = 'w-[calc(100vw-1.5rem)] max-w-[400px]';
 
 const Settings: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -41,6 +42,7 @@ const Settings: React.FC = () => {
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup | 'all'>('all');
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // New Exercise State
@@ -113,10 +115,19 @@ const Settings: React.FC = () => {
     setShowAddForm(true);
   };
 
+  const resolveExerciseName = (exercise: Exercise) => (
+    i18n.language.startsWith('zh') ? exercise.nameZh : (exercise.nameEn || exercise.nameZh)
+  );
+
   const handleDelete = (id: string, name: string) => {
-    if (confirm(t('common.delete') + ` "${name}" ?`)) {
-      deleteExercise(id);
-    }
+    setDeleteTarget({ id, name });
+  };
+
+  const confirmDeleteExercise = () => {
+    if (!deleteTarget) return;
+
+    deleteExercise(deleteTarget.id);
+    setDeleteTarget(null);
   };
 
   const closeModal = () => {
@@ -130,6 +141,8 @@ const Settings: React.FC = () => {
   useBackButton(() => {
     if (showAddForm) {
       closeModal();
+    } else if (deleteTarget) {
+      setDeleteTarget(null);
     } else if (showProfileModal) {
       setShowProfileModal(false);
     } else if (view === 'library') {
@@ -137,7 +150,7 @@ const Settings: React.FC = () => {
     } else if (view === 'about') {
       setView('main');
     }
-  }, showAddForm || showProfileModal || view === 'library' || view === 'about');
+  }, showAddForm || showProfileModal || !!deleteTarget || view === 'library' || view === 'about');
 
   const handleExport = async () => {
     const data = {
@@ -147,7 +160,7 @@ const Settings: React.FC = () => {
       weeklyPlans,
       records,
       exportDate: new Date().toISOString(),
-      version: '1.1'
+      version: '1.2.0'
     };
     
     const jsonString = JSON.stringify(data, null, 2);
@@ -334,9 +347,9 @@ const Settings: React.FC = () => {
                       >
                         <Pencil size={16} />
                       </button>
-                      {ex.isCustom && (
+              {ex.isCustom && (
                         <button 
-                          onClick={() => handleDelete(ex.id, ex.nameZh)}
+                          onClick={() => handleDelete(ex.id, resolveExerciseName(ex))}
                           className="text-slate-400 p-1 transition-colors hover:text-red-500"
                         >
                           <Trash2 size={16} />
@@ -448,7 +461,7 @@ const Settings: React.FC = () => {
                
                <div className="text-center space-y-1">
                   <h3 className="text-2xl font-bold text-slate-900">{t('common.appName')}</h3>
-                  <p className="text-sm text-slate-400 font-mono">v1.1.0</p>
+                  <p className="text-sm text-slate-400 font-mono">v1.2.0</p>
                </div>
 
                <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 text-center max-w-xs">
@@ -604,7 +617,7 @@ const Settings: React.FC = () => {
                   <Info size={20} className="shrink-0 text-orange-600" />
                   <div className="text-left">
                     <div className="font-bold text-slate-900">{t('settings.aboutApp')}</div>
-                    <div className="text-xs text-slate-500">v1.1.0</div>
+                    <div className="text-xs text-slate-500">v1.2.0</div>
                   </div>
                 </div>
                 <ChevronRight className="text-slate-300" size={20} />
@@ -694,6 +707,32 @@ const Settings: React.FC = () => {
                     </button>
                 </form>
             </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className={`bg-white ${modalWidthClass} rounded-2xl p-5 shadow-2xl animate-in zoom-in-95 duration-200`}>
+            <h3 className="text-lg font-bold text-slate-900">
+              {t('settings.deleteExerciseConfirm', { name: deleteTarget.name })}
+            </h3>
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="flex-1 rounded-xl border border-slate-200 py-3 font-bold text-slate-600"
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteExercise}
+                className="flex-1 rounded-xl bg-red-600 py-3 font-bold text-white"
+              >
+                {t('common.delete')}
+              </button>
+            </div>
+          </div>
         </div>
       )}
       </div>

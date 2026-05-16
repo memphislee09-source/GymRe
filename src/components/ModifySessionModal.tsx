@@ -10,6 +10,7 @@ import { getLatestExerciseLoad } from '../utils/workoutHistory';
 import { createTemporaryActionGroupOverride } from '../utils/homePlan';
 import { haptics } from '../utils/haptics';
 import { NotificationType } from '@capacitor/haptics';
+import { EditableNumberInput } from './EditableNumberInput';
 import {
   DndContext,
   PointerSensor,
@@ -352,31 +353,28 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
                 <div className="grid grid-cols-3 gap-4">
                     <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
                         <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">{t('home.sets')}</label>
-                        <input 
-                            type="number" 
+                        <EditableNumberInput 
                             value={configParams.sets}
-                            onChange={(e) => setConfigParams({...configParams, sets: parseInt(e.target.value) || 0})}
-                            onFocus={(e) => e.target.select()}
+                            onChange={(value) => setConfigParams({...configParams, sets: value})}
+                            mode="integer"
                             className="w-full text-center text-2xl font-bold text-slate-800 focus:outline-none border-b-2 border-slate-100 focus:border-sky-500 transition-colors pb-1"
                         />
                     </div>
                     <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
                         <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">{t('home.reps')}</label>
-                        <input 
-                            type="number" 
+                        <EditableNumberInput 
                             value={configParams.reps}
-                            onChange={(e) => setConfigParams({...configParams, reps: parseInt(e.target.value) || 0})}
-                            onFocus={(e) => e.target.select()}
+                            onChange={(value) => setConfigParams({...configParams, reps: value})}
+                            mode="integer"
                             className="w-full text-center text-2xl font-bold text-slate-800 focus:outline-none border-b-2 border-slate-100 focus:border-sky-500 transition-colors pb-1"
                         />
                     </div>
                     <div className="bg-white p-4 rounded-xl border border-slate-100 text-center">
                         <label className="block text-xs text-slate-400 mb-2 uppercase font-bold">{t('home.load')}</label>
-                        <input 
-                            type="number" 
+                        <EditableNumberInput 
                             value={configParams.load}
-                            onChange={(e) => setConfigParams({...configParams, load: parseInt(e.target.value) || 0})}
-                            onFocus={(e) => e.target.select()}
+                            onChange={(value) => setConfigParams({...configParams, load: value})}
+                            mode="decimal"
                             className="w-full text-center text-2xl font-bold text-slate-800 focus:outline-none border-b-2 border-slate-100 focus:border-sky-500 transition-colors pb-1"
                         />
                     </div>

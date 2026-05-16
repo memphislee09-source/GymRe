@@ -156,7 +156,8 @@
     "nameEnglishHint": "Used in the English UI. Leave it blank if you do not need it.",
     "muscleGroupHint": "You can select more than one muscle group for filtering and categorization.",
     "metValue": "MET Value (Default 3.5)",
-    "metValueHint": "Higher values mean the exercise is more intense and burns more energy."
+    "metValueHint": "Higher values mean the exercise is more intense and burns more energy.",
+    "deleteExerciseConfirm": "Delete exercise \"{{name}}\"?"
   },
   "muscle": {
     "chest": "Chest",

@@ -37,9 +37,10 @@ export const EditableNumberInput = React.forwardRef<HTMLInputElement, EditableNu
   }, [value, mode]);
 
   const commit = (nextValue: string) => {
-    const normalized = normalizeEditableNumber(nextValue, mode);
-    setDraft(formatEditableNumber(normalized, mode));
-    onChange(normalized);
+    const parsed = normalizeEditableNumber(nextValue, mode);
+    const shouldShowEmpty = nextValue.trim() === '';
+    setDraft(shouldShowEmpty ? '' : formatEditableNumber(parsed, mode));
+    onChange(parsed);
   };
 
   return (
@@ -56,6 +57,11 @@ export const EditableNumberInput = React.forwardRef<HTMLInputElement, EditableNu
           event.currentTarget.select();
         }
         onFocus?.(event);
+      }}
+      onClick={(event) => {
+        if (selectOnFocus) {
+          event.currentTarget.select();
+        }
       }}
       onBlur={(event) => {
         isFocusedRef.current = false;
