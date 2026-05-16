@@ -341,7 +341,7 @@ const Stats: React.FC = () => {
             "relative overflow-hidden rounded-[24px] border p-4 text-left transition-all",
             activeMetric === 'duration'
               ? "shadow-[0_18px_40px_rgba(16,185,129,0.16)]"
-              : "border-[rgba(20,184,166,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(20,184,166,0.04)]"
+              : "border-[rgba(16,185,129,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(16,185,129,0.04)]"
           )}
           style={activeMetric === 'duration' ? {
             backgroundColor: METRIC_PALETTES.duration.accent,
@@ -377,7 +377,7 @@ const Stats: React.FC = () => {
             "relative overflow-hidden rounded-[24px] border p-4 text-left transition-all",
             activeMetric === 'sets'
               ? "shadow-[0_18px_40px_rgba(139,92,246,0.16)]"
-              : "border-[rgba(34,197,94,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(34,197,94,0.04)]"
+              : "border-[rgba(139,92,246,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(139,92,246,0.04)]"
           )}
           style={activeMetric === 'sets' ? {
             backgroundColor: METRIC_PALETTES.sets.accent,
@@ -395,7 +395,7 @@ const Stats: React.FC = () => {
             "relative col-span-2 overflow-hidden rounded-[24px] border p-4 text-left transition-all",
             activeMetric === 'volume'
               ? "shadow-[0_18px_40px_rgba(236,72,153,0.16)]"
-              : "border-[rgba(99,102,241,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(99,102,241,0.04)]"
+              : "border-[rgba(236,72,153,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(236,72,153,0.04)]"
           )}
           style={activeMetric === 'volume' ? {
             backgroundColor: METRIC_PALETTES.volume.accent,

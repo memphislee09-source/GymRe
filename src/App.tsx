@@ -29,7 +29,7 @@ const AppLogic: React.FC = () => {
     const configureStatusBar = async () => {
       try {
         await StatusBar.setStyle({ style: Style.Dark });
-        await StatusBar.setBackgroundColor({ color: '#f6f6f3' });
+        await StatusBar.setBackgroundColor({ color: '#f8fafc' });
         // Ensure overlays is false so it doesn't cover content
         await StatusBar.setOverlaysWebView({ overlay: false });
       } catch (err) {
@@ -100,7 +100,7 @@ const AppRoutes: React.FC = () => {
 
 const App: React.FC = () => {
   return (
-    <div className="theme-monochrome-cyan min-h-screen">
+    <div className="min-h-screen bg-slate-50">
       <BrowserRouter>
         <AppRoutes />
       </BrowserRouter>
