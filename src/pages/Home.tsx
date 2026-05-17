@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { format, differenceInSeconds } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
-import { Check, Dumbbell, Play, ChevronDown, ChevronUp, ChevronRight, Flame, Armchair, ArrowRight, PartyPopper, Trophy, Shuffle, Coffee, LoaderCircle } from 'lucide-react';
+import { Check, Dumbbell, Play, ChevronDown, ChevronUp, ChevronRight, Flame, Armchair, ArrowRight, PartyPopper, Trophy, Shuffle, Coffee, LoaderCircle, Clock } from 'lucide-react';
 import type { WorkoutRecord, WorkoutSet, RoutineItem, PlannedExercise, MuscleGroup } from '../types';
 import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
@@ -688,7 +688,7 @@ const Home: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleExerciseHeaderClick(exSession.exerciseId, exIdx)}
-                    className="flex min-w-0 flex-1 items-start gap-2 pl-8 pr-4 text-left"
+                    className="relative flex min-w-0 flex-1 items-center gap-2 pl-8 pr-28 text-left"
                   >
                     <div className="min-w-0 flex-1 text-left w-full">
                       <div className="flex min-w-0 items-center gap-2">
@@ -699,17 +699,18 @@ const Home: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <div className="mt-0.5 flex w-full items-center justify-between gap-2">
-                        <p className="text-xs text-slate-400">
-                          {exSession.sets.length} {t('home.sets')}
-                        </p>
-                        {exerciseNetDurationSeconds > 0 && (
-                          <p className="text-xs whitespace-nowrap text-right text-emerald-600">
-                            {t('home.netDuration')} {formatDurationSeconds(exerciseNetDurationSeconds)}
-                          </p>
-                        )}
-                      </div>
+                      <p className="mt-0.5 text-xs text-slate-400">
+                        {exSession.sets.length} {t('home.sets')}
+                      </p>
                     </div>
+                    {exerciseNetDurationSeconds > 0 && (
+                      <div className="pointer-events-none absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-1.5 text-emerald-600">
+                        <Clock size={16} strokeWidth={2.2} className="shrink-0" />
+                        <p className="text-base font-semibold tabular-nums leading-none whitespace-nowrap">
+                          {formatDurationSeconds(exerciseNetDurationSeconds)}
+                        </p>
+                      </div>
+                    )}
                   </button>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
