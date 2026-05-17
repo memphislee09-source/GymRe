@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { format, differenceInSeconds } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
-import { Check, Dumbbell, Play, ChevronDown, ChevronUp, ChevronRight, Flame, Armchair, ArrowRight, PartyPopper, Trophy, Shuffle, Coffee } from 'lucide-react';
+import { Check, Dumbbell, Play, ChevronDown, ChevronUp, ChevronRight, Flame, Armchair, ArrowRight, PartyPopper, Trophy, Shuffle, Coffee, LoaderCircle } from 'lucide-react';
 import type { WorkoutRecord, WorkoutSet, RoutineItem, PlannedExercise, MuscleGroup } from '../types';
 import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
@@ -736,9 +736,9 @@ const Home: React.FC = () => {
                                    isCompleted ? "text-emerald-600 animate-pop" : "text-emerald-500"
                                  )}
                                >
-                                 {isCompleted ? <Check size={16} /> : <div className="w-2.5 h-2.5 bg-emerald-500 rounded-[1px]" />}
-                               </button>
-                             )}
+                               {isCompleted ? <Check size={16} /> : <LoaderCircle size={16} className="animate-spin" />}
+                              </button>
+                            )}
                           </div>
                         </div>
                       );

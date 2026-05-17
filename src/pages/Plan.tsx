@@ -602,7 +602,7 @@ const Plan: React.FC = () => {
                 <Dumbbell size={18} />
                 {t('plan.selectMuscles')}
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap justify-center gap-2">
                 {MUSCLE_GROUPS.map((group) => (
                   <button
                     key={group.value}
