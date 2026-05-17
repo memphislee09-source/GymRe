@@ -15,7 +15,7 @@ import clsx from 'clsx';
 import type { Exercise, MuscleGroup, WorkoutRecord, WorkoutSet } from '../types';
 
 type DateRange = 'week' | 'month' | 'quarter' | 'year' | 'all';
-type MetricType = 'calories' | 'duration' | 'workouts' | 'sets' | 'volume';
+type MetricType = 'calories' | 'duration' | 'netDuration' | 'workouts' | 'sets' | 'volume';
 
 type MetricPalette = {
   accent: string;
@@ -27,7 +27,7 @@ type MetricPalette = {
 };
 
 import { PageTransition } from '../components/PageTransition';
-import { calculateVolumeLoad, getExerciseStatsHistory } from '../utils/stats';
+import { calculateRecordNetDurationSeconds, calculateVolumeLoad, getExerciseStatsHistory } from '../utils/stats';
 import { useTranslation } from 'react-i18next';
 
 const METRIC_PALETTES: Record<MetricType, MetricPalette> = {
@@ -46,6 +46,14 @@ const METRIC_PALETTES: Record<MetricType, MetricPalette> = {
     text: '#94a3b8',
     shadow: 'rgba(16, 185, 129, 0.12)',
     grid: 'rgba(16, 185, 129, 0.12)',
+  },
+  netDuration: {
+    accent: '#14b8a6',
+    tint: 'rgba(20, 184, 166, 0.12)',
+    border: 'rgba(20, 184, 166, 0.26)',
+    text: '#94a3b8',
+    shadow: 'rgba(20, 184, 166, 0.12)',
+    grid: 'rgba(20, 184, 166, 0.12)',
   },
   workouts: {
     accent: '#0ea5e9',
@@ -133,6 +141,7 @@ const Stats: React.FC = () => {
       totalCalories: filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + r.totalCalories, 0),
       totalSets: filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + r.exercises.reduce((s: number, e: { sets: WorkoutSet[] }) => s + e.sets.filter((x: WorkoutSet) => x.completed).length, 0), 0),
       totalDurationMinutes: Math.round(filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + (r.durationSeconds || 0), 0) / 60),
+      totalNetDurationMinutes: Math.round(filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + calculateRecordNetDurationSeconds(r), 0) / 60),
       // Store total volume in KG (raw), convert to Tons in UI
       totalVolume: filteredRecords.reduce((sum: number, r: WorkoutRecord) => sum + r.exercises.reduce((s, e) => s + calculateVolumeLoad(e.sets), 0), 0)
     };
@@ -186,6 +195,7 @@ const Stats: React.FC = () => {
 
       const valCalories = matchRecords.reduce((sum, r) => sum + r.totalCalories, 0);
       const valDuration = Math.round(matchRecords.reduce((sum, r) => sum + (r.durationSeconds || 0), 0) / 60);
+      const valNetDuration = Math.round(matchRecords.reduce((sum, r) => sum + calculateRecordNetDurationSeconds(r), 0) / 60);
       const valWorkouts = matchRecords.length;
       const valSets = matchRecords.reduce((sum, r) => sum + r.exercises.reduce((s, e) => s + e.sets.filter(x => x.completed).length, 0), 0);
       const valVolume = matchRecords.reduce((sum, r) => sum + r.exercises.reduce((s, e) => s + calculateVolumeLoad(e.sets), 0), 0);
@@ -194,11 +204,13 @@ const Stats: React.FC = () => {
         label: point.label,
         calories: valCalories,
         duration: valDuration,
+        netDuration: valNetDuration,
         workouts: valWorkouts,
         sets: valSets,
         volume: valVolume,
         value: activeMetric === 'calories' ? valCalories : 
                activeMetric === 'duration' ? valDuration : 
+               activeMetric === 'netDuration' ? valNetDuration :
                activeMetric === 'workouts' ? valWorkouts : 
                activeMetric === 'sets' ? valSets : valVolume
       };
@@ -262,6 +274,7 @@ const Stats: React.FC = () => {
     switch(activeMetric) {
       case 'calories': return `${t('stats.totalCalories')} (${t('stats.unitKcal')})`;
       case 'duration': return `${t('stats.totalDuration')} (${t('stats.unitMin')})`;
+      case 'netDuration': return `${t('stats.netDuration')} (${t('stats.unitMin')})`;
       case 'workouts': return `${t('stats.totalWorkouts')} (${t('stats.unitTimes')})`;
       case 'sets': return `${t('stats.totalSets')} (${t('stats.unitSets')})`;
       case 'volume': return `${t('stats.totalVolume')} (${t('stats.unitKg')})`;
@@ -276,6 +289,7 @@ const Stats: React.FC = () => {
     switch(activeMetric) {
       case 'calories': return t('stats.unitKcal');
       case 'duration': return t('stats.unitMin');
+      case 'netDuration': return t('stats.unitMin');
       case 'workouts': return t('stats.unitTimes');
       case 'sets': return t('stats.unitSets');
       case 'volume': return t('stats.unitKg');
@@ -286,6 +300,7 @@ const Stats: React.FC = () => {
     switch(activeMetric) {
       case 'calories': return t('home.calories'); // Assuming 'home.calories' exists or map to stats
       case 'duration': return t('home.duration');
+      case 'netDuration': return t('home.netDuration');
       case 'workouts': return t('stats.totalWorkouts').replace('Total ', ''); // Simple hack or specific key
       case 'sets': return t('home.sets');
       case 'volume': return t('stats.totalVolume').replace('Total ', '');
@@ -351,6 +366,24 @@ const Stats: React.FC = () => {
         >
           <p className={clsx("mb-1 text-xs", activeMetric === 'duration' ? "opacity-75" : "text-slate-400")}>{t('stats.totalDuration')}</p>
           <p className="text-2xl font-bold">{summary.totalDurationMinutes} <span className="text-sm font-normal">{t('stats.unitMin')}</span></p>
+        </button>
+
+        <button 
+          onClick={() => setActiveMetric('netDuration')}
+          className={clsx(
+            "relative aspect-square overflow-hidden rounded-[24px] border p-4 text-left transition-all",
+            activeMetric === 'netDuration'
+              ? "shadow-[0_18px_40px_rgba(20,184,166,0.16)]"
+              : "border-[rgba(20,184,166,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(20,184,166,0.04)]"
+          )}
+          style={activeMetric === 'netDuration' ? {
+            backgroundColor: METRIC_PALETTES.netDuration.accent,
+            borderColor: METRIC_PALETTES.netDuration.accent,
+            color: '#fff',
+          } : undefined}
+        >
+          <p className={clsx("mb-1 text-xs", activeMetric === 'netDuration' ? "opacity-75" : "text-slate-400")}>{t('stats.netDuration')}</p>
+          <p className="text-2xl font-bold">{summary.totalNetDurationMinutes} <span className="text-sm font-normal">{t('stats.unitMin')}</span></p>
         </button>
 
         <button 

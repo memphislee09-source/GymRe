@@ -21,6 +21,35 @@ export const calculateVolumeLoad = (sets: WorkoutSet[]): number => {
     .reduce((total, set) => total + (set.reps * set.load), 0);
 };
 
+export const formatDurationSeconds = (seconds: number): string => {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '0:00';
+  const wholeSeconds = Math.floor(seconds);
+  const minutes = Math.floor(wholeSeconds / 60);
+  const remainingSeconds = wholeSeconds % 60;
+  return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+};
+
+export const calculateSetNetDurationSeconds = (set: WorkoutSet): number => {
+  if (!set.completed || !set.startTime || !set.endTime) return 0;
+
+  const start = new Date(set.startTime).getTime();
+  const end = new Date(set.endTime).getTime();
+  if (Number.isNaN(start) || Number.isNaN(end) || end <= start) return 0;
+
+  return Math.round((end - start) / 1000);
+};
+
+export const calculateExerciseNetDurationSeconds = (sets: WorkoutSet[]): number => {
+  return sets.reduce((total, set) => total + calculateSetNetDurationSeconds(set), 0);
+};
+
+export const calculateRecordNetDurationSeconds = (record: WorkoutRecord): number => {
+  return record.exercises.reduce(
+    (total, exercise) => total + calculateExerciseNetDurationSeconds(exercise.sets),
+    0,
+  );
+};
+
 /**
  * Extracts 1RM history for a specific exercise from all workout records.
  * Returns an array sorted by date.

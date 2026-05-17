@@ -15,6 +15,12 @@ import { EditableNumberInput } from '../components/EditableNumberInput';
 import { PageTransition } from '../components/PageTransition';
 import { useTranslation } from 'react-i18next';
 import {
+  calculateExerciseNetDurationSeconds,
+  calculateRecordNetDurationSeconds,
+  calculateSetNetDurationSeconds,
+  formatDurationSeconds,
+} from '../utils/stats';
+import {
   DndContext,
   PointerSensor,
   TouchSensor,
@@ -179,7 +185,7 @@ const ActionShortcutCard: React.FC<{
   </button>
 );
 
-const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: number, calories: number, sets: number } }> = ({ onClose, stats }) => {
+const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: number, calories: number, sets: number, netDuration: number } }> = ({ onClose, stats }) => {
   const { t } = useTranslation();
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-sky-500 text-white p-6 animate-in fade-in zoom-in duration-300">
@@ -194,10 +200,14 @@ const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: num
       <h2 className="text-4xl font-extrabold mb-2 text-center drop-shadow-md">{t('home.greatJob')}</h2>
       <p className="text-xl opacity-90 mb-8 text-center font-medium">{t('home.goalMet')}</p>
       
-      <div className="grid grid-cols-3 gap-4 w-full max-w-sm mb-12">
+      <div className="grid grid-cols-2 gap-3 w-full max-w-sm mb-12">
         <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
           <p className="text-xs opacity-75 uppercase mb-1">{t('home.duration')}</p>
           <p className="text-xl font-bold">{Math.floor(stats.duration / 60)}<span className="text-xs font-normal ml-1">min</span></p>
+        </div>
+        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
+          <p className="text-xs opacity-75 uppercase mb-1">{t('home.netDuration')}</p>
+          <p className="text-xl font-bold">{Math.floor(stats.netDuration / 60)}<span className="text-xs font-normal ml-1">min</span></p>
         </div>
         <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
           <p className="text-xs opacity-75 uppercase mb-1">{t('stats.totalCalories')}</p>
@@ -277,7 +287,7 @@ const Home: React.FC = () => {
   
   // Celebration State
   const [showCelebration, setShowCelebration] = useState(false);
-  const [lastWorkoutStats, setLastWorkoutStats] = useState({ duration: 0, calories: 0, sets: 0 });
+  const [lastWorkoutStats, setLastWorkoutStats] = useState({ duration: 0, calories: 0, sets: 0, netDuration: 0 });
 
   // Modify Modal State
   const [showModifyModal, setShowModifyModal] = useState(false);
@@ -422,6 +432,15 @@ const Home: React.FC = () => {
     const durationSeconds = differenceInSeconds(new Date(endTime), new Date(activeSession.startTime));
 
     const totalCalories = estimateWorkoutCalories(activeSession.exercises, exercises, user.weight);
+    const netDurationSeconds = calculateRecordNetDurationSeconds({
+      id: Date.now().toString(),
+      date: dateStr,
+      startTime: activeSession.startTime,
+      endTime,
+      durationSeconds,
+      exercises: activeSession.exercises,
+      totalCalories,
+    });
 
     const record: WorkoutRecord = {
       id: Date.now().toString(),
@@ -444,6 +463,7 @@ const Home: React.FC = () => {
       duration: durationSeconds,
       calories: totalCalories,
       sets: completedSetCount,
+      netDuration: netDurationSeconds,
     });
     setShowCelebration(true);
     
@@ -470,6 +490,7 @@ const Home: React.FC = () => {
 
   // RENDER: Summary View (Finished)
   if (existingRecord) {
+    const todayNetDurationSeconds = calculateRecordNetDurationSeconds(existingRecord);
     return (
       <>
         {showCelebration && <CelebrationOverlay onClose={() => setShowCelebration(false)} stats={lastWorkoutStats} />}
@@ -483,7 +504,7 @@ const Home: React.FC = () => {
                 </div>
                 <Check size={24} className="text-white" />
               </div>
-              <div className="flex justify-between">
+              <div className="grid grid-cols-2 gap-3">
                  <div>
                     <p className="text-xs opacity-75 uppercase">{t('stats.totalCalories')}</p>
                     <p className="text-xl font-bold">{existingRecord.totalCalories} <span className="text-xs font-normal">kcal</span></p>
@@ -494,6 +515,12 @@ const Home: React.FC = () => {
                         {Math.floor((existingRecord.durationSeconds || 0) / 60)} <span className="text-xs font-normal">min</span>
                     </p>
                  </div>
+                <div>
+                    <p className="text-xs opacity-75 uppercase">{t('home.netDuration')}</p>
+                    <p className="text-xl font-bold">
+                        {Math.floor(todayNetDurationSeconds / 60)} <span className="text-xs font-normal">min</span>
+                    </p>
+                </div>
                 <div>
                     <p className="text-xs opacity-75 uppercase">{t('stats.totalSets')}</p>
                     <p className="text-xl font-bold">
@@ -516,11 +543,17 @@ const Home: React.FC = () => {
               {existingRecord.exercises.map((exRec, i) => {
                  const exDef = exercises.find((e) => e.id === exRec.exerciseId);
                  const completedSets = exRec.sets.filter((s) => s.completed).length;
+                 const exerciseNetDurationSeconds = calculateExerciseNetDurationSeconds(exRec.sets);
                  return (
                    <div key={i} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex justify-between items-center">
-                     <div>
+                  <div>
                         <h4 className="font-bold text-slate-800">{getName(exDef)}</h4>
                         <p className="text-xs text-slate-500">{completedSets} / {exRec.sets.length} {t('home.sets')}</p>
+                        {exerciseNetDurationSeconds > 0 && (
+                          <p className="text-[10px] font-medium text-emerald-600">
+                            {t('home.netDuration')} {formatDurationSeconds(exerciseNetDurationSeconds)}
+                          </p>
+                        )}
                      </div>
                      <div className="text-right">
                         {exRec.sets.some((s) => s.load > 0) && (
@@ -626,6 +659,7 @@ const Home: React.FC = () => {
             const isExpanded = expandedExercises.includes(exSession.exerciseId);
             const completedCount = exSession.sets.filter(s => s.completed).length;
             const isExerciseComplete = completedCount === exSession.sets.length;
+            const exerciseNetDurationSeconds = calculateExerciseNetDurationSeconds(exSession.sets);
             const sortableId = getWorkoutExerciseSortId(exSession.exerciseId, exIdx);
 
             return (
@@ -654,20 +688,27 @@ const Home: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleExerciseHeaderClick(exSession.exerciseId, exIdx)}
-                    className="flex min-w-0 flex-1 items-center gap-2 pl-10 pr-4 text-left"
+                    className="flex min-w-0 flex-1 items-start gap-2 pl-8 pr-4 text-left"
                   >
-                    <div className="min-w-0 text-left">
-                      <div className="flex items-center gap-2">
-                        <h3 className="truncate font-bold text-slate-800 text-base">{getName(exDef)}</h3>
+                    <div className="min-w-0 flex-1 text-left w-full">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <h3 className="min-w-0 truncate font-bold text-slate-800 text-base">{getName(exDef)}</h3>
                         {isCurrent && currentStage === 'workout' && (
-                          <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm shadow-emerald-200">
+                          <span className="shrink-0 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm shadow-emerald-200">
                             {t('home.currentExercise')}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-400">
-                        {exSession.sets.length} {t('home.sets')}
-                      </p>
+                      <div className="mt-0.5 flex w-full items-center justify-between gap-2">
+                        <p className="text-xs text-slate-400">
+                          {exSession.sets.length} {t('home.sets')}
+                        </p>
+                        {exerciseNetDurationSeconds > 0 && (
+                          <p className="text-xs whitespace-nowrap text-right text-emerald-600">
+                            {t('home.netDuration')} {formatDurationSeconds(exerciseNetDurationSeconds)}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </button>
                   <div className="flex items-center gap-1 shrink-0">
@@ -697,6 +738,7 @@ const Home: React.FC = () => {
                     {exSession.sets.map((set, setIdx) => {
                       const isStarted = !!set.startTime;
                       const isCompleted = set.completed;
+                      const setNetDurationSeconds = calculateSetNetDurationSeconds(set);
 
                       return (
                         <div key={set.id} className={clsx("grid grid-cols-10 gap-2 items-center py-2 px-2 rounded-lg transition-colors mb-1", isCompleted ? "bg-emerald-50/50" : "bg-slate-50")}>
@@ -719,26 +761,33 @@ const Home: React.FC = () => {
                               disabled={isCompleted || !activeSession.isActive}
                             />
                           </div>
-                          <div className="col-span-3 flex justify-center gap-1">
-                             {!isStarted && !isCompleted && (
-                               <button
-                                 onClick={() => startSet(exIdx, setIdx)}
-                                 className="p-1 text-slate-400 transition-colors hover:text-emerald-600"
-                               >
-                                 <Play size={14} fill="currentColor" />
-                               </button>
+                          <div className="col-span-3 flex flex-col items-center gap-0.5">
+                             <div className="flex items-center justify-center gap-1">
+                               {!isStarted && !isCompleted && (
+                                 <button
+                                   onClick={() => startSet(exIdx, setIdx)}
+                                   className="p-1 text-slate-400 transition-colors hover:text-emerald-600"
+                                 >
+                                   <Play size={14} fill="currentColor" />
+                                 </button>
+                               )}
+                               {(isStarted || isCompleted) && (
+                                 <button
+                                   onClick={() => toggleSetComplete(exIdx, setIdx)}
+                                   className={clsx(
+                                     "p-1 transition-all active:scale-90",
+                                     isCompleted ? "text-emerald-600 animate-pop" : "text-emerald-500"
+                                   )}
+                                 >
+                                 {isCompleted ? <Check size={16} /> : <LoaderCircle size={16} className="animate-spin" />}
+                                </button>
+                              )}
+                             </div>
+                             {isCompleted && setNetDurationSeconds > 0 && (
+                               <span className="text-[10px] font-medium text-emerald-600">
+                                 {formatDurationSeconds(setNetDurationSeconds)}
+                               </span>
                              )}
-                             {(isStarted || isCompleted) && (
-                               <button
-                                 onClick={() => toggleSetComplete(exIdx, setIdx)}
-                                 className={clsx(
-                                   "p-1 transition-all active:scale-90",
-                                   isCompleted ? "text-emerald-600 animate-pop" : "text-emerald-500"
-                                 )}
-                               >
-                               {isCompleted ? <Check size={16} /> : <LoaderCircle size={16} className="animate-spin" />}
-                              </button>
-                            )}
                           </div>
                         </div>
                       );
