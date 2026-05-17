@@ -30,6 +30,38 @@ import { PageTransition } from '../components/PageTransition';
 import { calculateRecordNetDurationSeconds, calculateVolumeLoad, getExerciseStatsHistory } from '../utils/stats';
 import { useTranslation } from 'react-i18next';
 
+type ChartTooltipProps = {
+  label?: string | number;
+  payload?: ReadonlyArray<{
+    value?: number;
+    name?: string;
+    unit?: string;
+  }>;
+  active?: boolean;
+  labelText?: string;
+  valueFormatter?: (value: number) => string;
+};
+
+const ChartTooltip: React.FC<ChartTooltipProps> = ({ active, payload, labelText, valueFormatter }) => {
+  if (!active || !payload || payload.length === 0) {
+    return null;
+  }
+
+  const value = payload[0]?.value;
+  if (typeof value !== 'number') {
+    return null;
+  }
+
+  return (
+    <div className="rounded-xl border border-white/80 bg-white px-3 py-2 text-sm shadow-[0_8px_24px_rgba(15,23,42,0.12)]">
+      {labelText ? <div className="mb-1 text-xs text-slate-500">{labelText}</div> : null}
+      <div className="font-semibold text-[var(--app-accent)]">
+        {valueFormatter ? valueFormatter(value) : value}
+      </div>
+    </div>
+  );
+};
+
 const METRIC_PALETTES: Record<MetricType, MetricPalette> = {
   calories: {
     accent: '#f97316',
@@ -246,13 +278,25 @@ const Stats: React.FC = () => {
 
   // 1RM & Progress Logic
   const validExercises = useMemo(() => {
-    const usedIds = new Set<string>();
-    records.forEach(r => r.exercises.forEach(e => usedIds.add(e.exerciseId)));
-    return exercises.filter(e => usedIds.has(e.id));
+    // Only show exercises with at least one valid 1RM datapoint.
+    const progressIds = new Set<string>();
+
+    records.forEach((record) => {
+      record.exercises.forEach((exercise) => {
+        if (progressIds.has(exercise.exerciseId)) return;
+        if (exercise.sets.some((set) => set.completed && set.load > 0 && set.reps > 0)) {
+          progressIds.add(exercise.exerciseId);
+        }
+      });
+    });
+
+    return exercises.filter((exercise) => progressIds.has(exercise.id));
   }, [records, exercises]);
 
   const [selectedExerciseId, setSelectedExerciseId] = useState<string>('');
-  const activeExerciseId = selectedExerciseId || (validExercises.length > 0 ? validExercises[0].id : '');
+  const activeExerciseId = validExercises.some((exercise) => exercise.id === selectedExerciseId)
+    ? selectedExerciseId
+    : (validExercises.length > 0 ? validExercises[0].id : '');
 
   const oneRMData = useMemo(() => {
     if (!activeExerciseId) return [];
@@ -296,59 +340,35 @@ const Stats: React.FC = () => {
     }
   };
 
-  const getMetricLabel = () => {
-    switch(activeMetric) {
-      case 'calories': return t('home.calories'); // Assuming 'home.calories' exists or map to stats
-      case 'duration': return t('home.duration');
-      case 'netDuration': return t('home.netDuration');
-      case 'workouts': return t('stats.totalWorkouts').replace('Total ', ''); // Simple hack or specific key
-      case 'sets': return t('home.sets');
-      case 'volume': return t('stats.totalVolume').replace('Total ', '');
-    }
-  };
+  const getMetricTooltipValue = (value: number) => `${value} ${getMetricUnit()}`;
 
   return (
     <PageTransition>
       <div className="p-4 pb-28 space-y-6">
-        <div className="flex items-start justify-between gap-4">
         <h1 className="text-2xl font-bold text-[var(--app-text)]">{t('stats.title')}</h1>
-        {/* Range Selector */}
-        <div className="flex max-w-[65%] overflow-x-auto rounded-full border border-[rgba(17,24,39,0.12)] bg-white p-1 text-xs font-medium no-scrollbar backdrop-blur-xl">
-          {(['week', 'month', 'quarter', 'year', 'all'] as DateRange[]).map((r) => (
-            <button 
-              key={r}
-              onClick={() => setRange(r)}
-              className={clsx(
-                "whitespace-nowrap rounded-full px-3 py-1.5 transition-all", 
-                range === r ? "bg-[rgba(14,165,233,0.14)] text-[var(--app-accent)] shadow-[0_10px_24px_rgba(14,165,233,0.12)]" : "text-[rgba(14,116,144,0.72)] hover:bg-[rgba(14,165,233,0.06)] hover:text-[var(--app-accent-strong)]"
-              )}
-            >
-              {t(`stats.${r}`)}
-            </button>
-          ))}
-        </div>
-      </div>
 
       {/* Interactive Summary Cards (Metric Selectors) */}
       <div className="grid grid-cols-3 gap-3">
-        <button 
-          onClick={() => setActiveMetric('workouts')}
-          className={clsx(
-            "relative aspect-square overflow-hidden rounded-[24px] border p-4 text-left transition-all",
-            activeMetric === 'workouts'
-              ? "shadow-[0_18px_40px_rgba(14,165,233,0.16)]"
-              : "border-[rgba(14,165,233,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(14,165,233,0.04)]"
-          )}
-          style={activeMetric === 'workouts' ? {
-            backgroundColor: METRIC_PALETTES.workouts.accent,
-            borderColor: METRIC_PALETTES.workouts.accent,
-            color: '#fff',
-          } : undefined}
-        >
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-[rgba(14,165,233,0.5)] to-transparent" />
-          <p className={clsx("mb-1 text-xs", activeMetric === 'workouts' ? "opacity-75" : "text-slate-400")}>{t('stats.totalWorkouts')}</p>
-          <p className="text-2xl font-bold">{summary.totalWorkouts}</p>
-        </button>
+        <div className="space-y-3 min-w-0">
+          <button 
+            onClick={() => setActiveMetric('workouts')}
+            className={clsx(
+              "relative w-full aspect-square overflow-hidden rounded-[24px] border p-4 text-left transition-all",
+              activeMetric === 'workouts'
+                ? "shadow-[0_18px_40px_rgba(14,165,233,0.16)]"
+                : "border-[rgba(14,165,233,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(14,165,233,0.04)]"
+            )}
+            style={activeMetric === 'workouts' ? {
+              backgroundColor: METRIC_PALETTES.workouts.accent,
+              borderColor: METRIC_PALETTES.workouts.accent,
+              color: '#fff',
+            } : undefined}
+          >
+            <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-[rgba(14,165,233,0.5)] to-transparent" />
+            <p className={clsx("mb-1 text-xs", activeMetric === 'workouts' ? "opacity-75" : "text-slate-400")}>{t('stats.totalWorkouts')}</p>
+            <p className="text-2xl font-bold">{summary.totalWorkouts}</p>
+          </button>
+        </div>
 
         <button 
           onClick={() => setActiveMetric('duration')}
@@ -442,13 +462,13 @@ const Stats: React.FC = () => {
       </div>
 
       {/* Dynamic Activity Chart */}
-        <div className="rounded-[28px] border border-[rgba(17,24,39,0.12)] bg-white p-4 shadow-[0_18px_48px_rgba(17,24,39,0.08)] backdrop-blur-xl transition-all">
+      <div className="rounded-[28px] border border-[rgba(17,24,39,0.12)] bg-white p-4 shadow-[0_18px_48px_rgba(17,24,39,0.08)] backdrop-blur-xl transition-all">
         <h3 className="mb-4 font-bold text-[var(--app-text)] transition-all" style={{ color: getMetricColor() }}>
           {getMetricTitle()} {t('stats.trend')}
         </h3>
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData}>
+            <BarChart data={chartData} accessibilityLayer={false}>
               <XAxis 
                 dataKey="label" 
                 axisLine={false} 
@@ -458,10 +478,15 @@ const Stats: React.FC = () => {
                 interval={range === 'month' ? 4 : range === 'quarter' ? 2 : 0} // Adjust tick interval for crowded charts
               />
               <Tooltip 
-                cursor={{ fill: '#f8fafc' }}
+                cursor={false}
                 contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                labelStyle={{ color: '#64748b', fontSize: '12px', marginBottom: '4px' }}
-                formatter={(value: any) => [`${value} ${getMetricUnit()}`, getMetricLabel()]}
+                content={({ active, payload }) => (
+                  <ChartTooltip
+                    active={active}
+                    payload={payload}
+                    valueFormatter={getMetricTooltipValue}
+                  />
+                )}
               />
               <Bar 
                 dataKey="value" 
@@ -473,27 +498,33 @@ const Stats: React.FC = () => {
             </BarChart>
           </ResponsiveContainer>
         </div>
+
+        <div className="mt-4 flex w-full overflow-x-auto rounded-full border border-[rgba(17,24,39,0.12)] bg-white p-1 text-xs font-medium no-scrollbar backdrop-blur-xl">
+          {(['week', 'month', 'quarter', 'year', 'all'] as DateRange[]).map((r) => (
+            <button
+              key={r}
+              onClick={() => setRange(r)}
+              className={clsx(
+                "whitespace-nowrap rounded-full px-3 py-1.5 transition-all",
+                range === r ? "bg-[rgba(14,165,233,0.14)] text-[var(--app-accent)] shadow-[0_10px_24px_rgba(14,165,233,0.12)]" : "text-[rgba(14,116,144,0.72)] hover:bg-[rgba(14,165,233,0.06)] hover:text-[var(--app-accent-strong)]"
+              )}
+            >
+              {t(`stats.${r}`)}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Strength Progress Chart */}
       {validExercises.length > 0 && (
         <div className="rounded-[28px] border border-[rgba(17,24,39,0.12)] bg-white p-4 shadow-[0_18px_48px_rgba(17,24,39,0.08)] backdrop-blur-xl">
-          <div className="flex justify-between items-center mb-4">
+          <div className="mb-4">
             <h3 className="font-bold text-[var(--app-text)]">{t('stats.strengthProgress')}</h3>
-            <select 
-              value={activeExerciseId} 
-              onChange={(e) => setSelectedExerciseId(e.target.value)}
-              className="max-w-[170px] rounded-full border border-[rgba(20,184,166,0.18)] bg-white px-3 py-1.5 text-xs text-[var(--app-text)] outline-none focus:ring-2 focus:ring-[rgba(20,184,166,0.16)]"
-            >
-              {validExercises.map(e => (
-                <option key={e.id} value={e.id}>{isChinese ? e.nameZh : (e.nameEn || e.nameZh)}</option>
-              ))}
-            </select>
           </div>
           
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={oneRMData}>
+              <LineChart data={oneRMData} accessibilityLayer={false}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                 <XAxis 
                   dataKey="dateLabel" 
@@ -512,10 +543,16 @@ const Stats: React.FC = () => {
                    domain={['auto', 'auto']}
                 />
                 <Tooltip 
-                  cursor={{ stroke: '#cbd5e1', strokeWidth: 1, strokeDasharray: '4 4' }}
+                  cursor={false}
                   contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                  formatter={(value: any) => [`${value} kg`, t('stats.estimated1RM')]}
-                  labelStyle={{ color: '#64748b', fontSize: '12px', marginBottom: '4px' }}
+                  content={({ active, payload, label }) => (
+                    <ChartTooltip
+                      active={active}
+                      payload={payload}
+                      labelText={typeof label === 'string' ? label : undefined}
+                      valueFormatter={(value) => `${value} kg`}
+                    />
+                  )}
                 />
                 <Line 
                   type="monotone" 
@@ -523,11 +560,33 @@ const Stats: React.FC = () => {
                   stroke="#8b5cf6" 
                   strokeWidth={3}
                   dot={{ r: 4, strokeWidth: 2, fill: '#fff' }}
-                  activeDot={{ r: 6, strokeWidth: 0, fill: '#8b5cf6' }}
+                  activeDot={false}
                   animationDuration={1000}
                 />
               </LineChart>
             </ResponsiveContainer>
+          </div>
+
+          <div className="mt-4 flex w-full overflow-x-auto rounded-full border border-[rgba(17,24,39,0.12)] bg-white p-1 text-xs font-medium no-scrollbar backdrop-blur-xl">
+            {validExercises.map((exercise) => {
+              const isActive = activeExerciseId === exercise.id;
+              return (
+                <button
+                  key={exercise.id}
+                  type="button"
+                  onClick={() => setSelectedExerciseId(exercise.id)}
+                  aria-pressed={isActive}
+                  className={clsx(
+                    "shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 transition-all",
+                    isActive
+                      ? "bg-[rgba(14,165,233,0.14)] text-[var(--app-accent)] shadow-[0_10px_24px_rgba(14,165,233,0.12)]"
+                      : "text-[rgba(14,116,144,0.72)] hover:bg-[rgba(14,165,233,0.06)] hover:text-[var(--app-accent-strong)]"
+                  )}
+                >
+                  {isChinese ? exercise.nameZh : (exercise.nameEn || exercise.nameZh)}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -538,7 +597,7 @@ const Stats: React.FC = () => {
           <h3 className="mb-4 font-bold text-[var(--app-text)]">{t('stats.muscleDist')}</h3>
           <div className="h-64 w-full flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
+              <PieChart accessibilityLayer={false}>
                 <Pie
                   data={muscleData}
                   cx="50%"
@@ -547,12 +606,22 @@ const Stats: React.FC = () => {
                   outerRadius={80}
                   paddingAngle={5}
                   dataKey="value"
+                  rootTabIndex={-1}
                 >
                   {muscleData.map((_, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip
+                  cursor={false}
+                  content={({ active, payload }) => (
+                    <ChartTooltip
+                      active={active}
+                      payload={payload}
+                      valueFormatter={(value) => `${value}`}
+                    />
+                  )}
+                />
               </PieChart>
             </ResponsiveContainer>
           </div>
