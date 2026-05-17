@@ -315,11 +315,11 @@ const Stats: React.FC = () => {
       </div>
 
       {/* Interactive Summary Cards (Metric Selectors) */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         <button 
           onClick={() => setActiveMetric('workouts')}
           className={clsx(
-            "relative overflow-hidden rounded-[24px] border p-4 text-left transition-all",
+            "relative aspect-square overflow-hidden rounded-[24px] border p-4 text-left transition-all",
             activeMetric === 'workouts'
               ? "shadow-[0_18px_40px_rgba(14,165,233,0.16)]"
               : "border-[rgba(14,165,233,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(14,165,233,0.04)]"
@@ -338,7 +338,7 @@ const Stats: React.FC = () => {
         <button 
           onClick={() => setActiveMetric('duration')}
           className={clsx(
-            "relative overflow-hidden rounded-[24px] border p-4 text-left transition-all",
+            "relative aspect-square overflow-hidden rounded-[24px] border p-4 text-left transition-all",
             activeMetric === 'duration'
               ? "shadow-[0_18px_40px_rgba(16,185,129,0.16)]"
               : "border-[rgba(16,185,129,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(16,185,129,0.04)]"
@@ -356,7 +356,7 @@ const Stats: React.FC = () => {
         <button 
           onClick={() => setActiveMetric('calories')}
           className={clsx(
-            "relative overflow-hidden rounded-[24px] border p-4 text-left transition-all",
+            "relative aspect-square overflow-hidden rounded-[24px] border p-4 text-left transition-all",
             activeMetric === 'calories'
               ? "shadow-[0_18px_40px_rgba(249,115,22,0.16)]"
               : "border-[rgba(245,158,11,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(245,158,11,0.04)]"
@@ -374,7 +374,7 @@ const Stats: React.FC = () => {
         <button 
           onClick={() => setActiveMetric('sets')}
           className={clsx(
-            "relative overflow-hidden rounded-[24px] border p-4 text-left transition-all",
+            "relative aspect-square overflow-hidden rounded-[24px] border p-4 text-left transition-all",
             activeMetric === 'sets'
               ? "shadow-[0_18px_40px_rgba(139,92,246,0.16)]"
               : "border-[rgba(139,92,246,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(139,92,246,0.04)]"
@@ -392,7 +392,7 @@ const Stats: React.FC = () => {
         <button 
           onClick={() => setActiveMetric('volume')}
           className={clsx(
-            "relative col-span-2 overflow-hidden rounded-[24px] border p-4 text-left transition-all",
+            "relative aspect-square overflow-hidden rounded-[24px] border p-4 text-left transition-all",
             activeMetric === 'volume'
               ? "shadow-[0_18px_40px_rgba(236,72,153,0.16)]"
               : "border-[rgba(236,72,153,0.16)] bg-white text-[var(--app-text)] hover:bg-[rgba(236,72,153,0.04)]"
