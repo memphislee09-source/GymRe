@@ -200,7 +200,7 @@ const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: num
       <h2 className="text-4xl font-extrabold mb-2 text-center drop-shadow-md">{t('home.greatJob')}</h2>
       <p className="text-xl opacity-90 mb-8 text-center font-medium">{t('home.goalMet')}</p>
       
-      <div className="grid grid-cols-2 gap-3 w-full max-w-sm mb-12">
+      <div className="grid grid-cols-4 gap-2 w-full max-w-sm mb-12">
         <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
           <p className="text-xs opacity-75 uppercase mb-1">{t('home.duration')}</p>
           <p className="text-xl font-bold">{Math.floor(stats.duration / 60)}<span className="text-xs font-normal ml-1">min</span></p>
@@ -536,9 +536,9 @@ const Home: React.FC = () => {
                 </div>
                 <Check size={24} className="text-white" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-4 gap-2 text-center">
                  <div>
-                    <p className="text-xs opacity-75 uppercase">{t('stats.totalCalories')}</p>
+                    <p className="text-xs opacity-75 uppercase">{t('home.calories')}</p>
                     <p className="text-xl font-bold">{existingRecord.totalCalories} <span className="text-xs font-normal">kcal</span></p>
                  </div>
                  <div>
@@ -577,17 +577,19 @@ const Home: React.FC = () => {
                  const completedSets = exRec.sets.filter((s) => s.completed).length;
                  const exerciseNetDurationSeconds = calculateExerciseNetDurationSeconds(exRec.sets);
                  return (
-                   <div key={i} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex justify-between items-center">
-                  <div>
+                   <div key={i} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+                  <div className="min-w-0">
                         <h4 className="font-bold text-slate-800">{getName(exDef)}</h4>
                         <p className="text-xs text-slate-500">{completedSets} / {exRec.sets.length} {t('home.sets')}</p>
-                        {exerciseNetDurationSeconds > 0 && (
-                          <p className="text-[10px] font-medium text-emerald-600">
-                            {t('home.netDuration')} {formatDurationSeconds(exerciseNetDurationSeconds)}
-                          </p>
-                        )}
                      </div>
-                     <div className="text-right">
+                     {exerciseNetDurationSeconds > 0 ? (
+                       <div className="justify-self-center whitespace-nowrap text-sm font-bold text-emerald-600">
+                         {t('home.netDuration')} {formatDurationSeconds(exerciseNetDurationSeconds)}
+                       </div>
+                     ) : (
+                       <div />
+                     )}
+                     <div className="justify-self-end text-right">
                         {exRec.sets.some((s) => s.load > 0) && (
                             <p className="text-sm font-bold text-sky-600">
                                 Max {Math.max(...exRec.sets.map((s) => s.load))}kg
