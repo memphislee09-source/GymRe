@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { format, differenceInSeconds } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
@@ -280,6 +280,8 @@ const Home: React.FC = () => {
 
   // Expanded Exercise State (Accordion)
   const [expandedExercises, setExpandedExercises] = useState<string[]>([]);
+  const [completedSetRevealIds, setCompletedSetRevealIds] = useState<string[]>([]);
+  const completedSetRevealTimersRef = useRef<Map<string, number>>(new Map());
   
   // Preview Expansion State (for Idle mode)
   const [previewWarmupOpen, setPreviewWarmupOpen] = useState(false);
@@ -303,6 +305,34 @@ const Home: React.FC = () => {
     const randomIndex = Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length);
     return MOTIVATIONAL_QUOTES[randomIndex];
   });
+
+  useEffect(() => {
+    return () => {
+      completedSetRevealTimersRef.current.forEach((timerId) => {
+        window.clearTimeout(timerId);
+      });
+      completedSetRevealTimersRef.current.clear();
+    };
+  }, []);
+
+  const clearCompletedSetReveal = (setId: string) => {
+    const timerId = completedSetRevealTimersRef.current.get(setId);
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+      completedSetRevealTimersRef.current.delete(setId);
+    }
+    setCompletedSetRevealIds((prev) => prev.filter((id) => id !== setId));
+  };
+
+  const scheduleCompletedSetReveal = (setId: string) => {
+    clearCompletedSetReveal(setId);
+    const timerId = window.setTimeout(() => {
+      completedSetRevealTimersRef.current.delete(setId);
+      setCompletedSetRevealIds((prev) => (prev.includes(setId) ? prev : [...prev, setId]));
+    }, 1000);
+    completedSetRevealTimersRef.current.set(setId, timerId);
+  };
+
   const handleReplaceActionGroup = () => {
     haptics.impact(ImpactStyle.Medium);
     setModifyModalInitialView('replace');
@@ -373,6 +403,7 @@ const Home: React.FC = () => {
         endTime: now,
         startTime: currentSet.startTime || now 
       };
+      scheduleCompletedSetReveal(currentSet.id);
     } else {
       haptics.impact(ImpactStyle.Light);
       newData[exIdx].sets[setIdx] = {
@@ -380,6 +411,7 @@ const Home: React.FC = () => {
         completed: false,
         endTime: undefined
       };
+      clearCompletedSetReveal(currentSet.id);
     }
     updateActiveSessionExercises(newData);
   };
@@ -740,6 +772,7 @@ const Home: React.FC = () => {
                       const isStarted = !!set.startTime;
                       const isCompleted = set.completed;
                       const setNetDurationSeconds = calculateSetNetDurationSeconds(set);
+                      const shouldShowSetNetDuration = isCompleted && completedSetRevealIds.includes(set.id);
 
                       return (
                         <div key={set.id} className={clsx("grid grid-cols-10 gap-2 items-center py-2 px-2 rounded-lg transition-colors mb-1", isCompleted ? "bg-emerald-50/50" : "bg-slate-50")}>
@@ -763,7 +796,7 @@ const Home: React.FC = () => {
                             />
                           </div>
                           <div className="col-span-3 flex flex-col items-center gap-0.5">
-                             <div className="flex items-center justify-center gap-1">
+                             <div className="flex min-h-[1.5rem] items-center justify-center gap-1">
                                {!isStarted && !isCompleted && (
                                  <button
                                    onClick={() => startSet(exIdx, setIdx)}
@@ -771,24 +804,29 @@ const Home: React.FC = () => {
                                  >
                                    <Play size={14} fill="currentColor" />
                                  </button>
-                               )}
-                               {(isStarted || isCompleted) && (
-                                 <button
+                              )}
+                              {(isStarted || isCompleted) && (
+                                <button
+                                   type="button"
                                    onClick={() => toggleSetComplete(exIdx, setIdx)}
                                    className={clsx(
-                                     "p-1 transition-all active:scale-90",
-                                     isCompleted ? "text-emerald-600 animate-pop" : "text-emerald-500"
+                                     "flex items-center justify-center transition-all active:scale-90",
+                                     shouldShowSetNetDuration ? "px-1 py-0.5" : "p-1",
+                                     isCompleted ? "text-emerald-600" : "text-emerald-500"
                                    )}
                                  >
-                                 {isCompleted ? <Check size={16} /> : <LoaderCircle size={16} className="animate-spin" />}
-                                </button>
+                                 {isCompleted
+                                   ? shouldShowSetNetDuration
+                                     ? (
+                                       <span className="text-base font-normal text-slate-700 leading-none tabular-nums whitespace-nowrap">
+                                         {formatDurationSeconds(setNetDurationSeconds)}
+                                       </span>
+                                     )
+                                     : <Check size={16} />
+                                   : <LoaderCircle size={16} className="animate-spin" />}
+                                 </button>
                               )}
                              </div>
-                             {isCompleted && setNetDurationSeconds > 0 && (
-                               <span className="text-[10px] font-medium text-emerald-600">
-                                 {formatDurationSeconds(setNetDurationSeconds)}
-                               </span>
-                             )}
                           </div>
                         </div>
                       );
