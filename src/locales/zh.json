@@ -56,7 +56,8 @@
     "changeTemporaryPlan": "更换本次动作组",
     "clearTemporaryPlan": "清除临时计划",
     "temporaryPlanActive": "本次动作组已生效",
-    "modifyWorkout": "调整训练"
+    "modifyWorkout": "调整训练",
+    "finishTip": "能坚持的运动就是好运动。"
   },
   "plan": {
     "monday": "周一",

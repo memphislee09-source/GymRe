@@ -56,7 +56,8 @@
     "changeTemporaryPlan": "Replace This Workout Group",
     "clearTemporaryPlan": "Clear Temporary Plan",
     "temporaryPlanActive": "This workout group is active",
-    "modifyWorkout": "Modify Workout"
+    "modifyWorkout": "Modify Workout",
+    "finishTip": "The workout you can stick with is the best workout."
   },
   "plan": {
     "monday": "Monday",

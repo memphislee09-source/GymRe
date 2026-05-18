@@ -200,20 +200,20 @@ const CelebrationOverlay: React.FC<{ onClose: () => void, stats: { duration: num
       <h2 className="text-4xl font-extrabold mb-2 text-center drop-shadow-md">{t('home.greatJob')}</h2>
       <p className="text-xl opacity-90 mb-8 text-center font-medium">{t('home.goalMet')}</p>
       
-      <div className="grid grid-cols-4 gap-2 w-full max-w-sm mb-12">
-        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
+      <div className="grid w-full max-w-sm grid-cols-2 gap-3 mb-12">
+        <div className="rounded-2xl bg-white/10 p-4 text-center backdrop-blur-sm">
           <p className="text-xs opacity-75 uppercase mb-1">{t('home.duration')}</p>
           <p className="text-xl font-bold">{Math.floor(stats.duration / 60)}<span className="text-xs font-normal ml-1">min</span></p>
         </div>
-        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
+        <div className="rounded-2xl bg-white/10 p-4 text-center backdrop-blur-sm">
           <p className="text-xs opacity-75 uppercase mb-1">{t('home.netDuration')}</p>
           <p className="text-xl font-bold">{Math.floor(stats.netDuration / 60)}<span className="text-xs font-normal ml-1">min</span></p>
         </div>
-        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
+        <div className="rounded-2xl bg-white/10 p-4 text-center backdrop-blur-sm">
           <p className="text-xs opacity-75 uppercase mb-1">{t('stats.totalCalories')}</p>
           <p className="text-xl font-bold">{stats.calories}<span className="text-xs font-normal ml-1">cal</span></p>
         </div>
-        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
+        <div className="rounded-2xl bg-white/10 p-4 text-center backdrop-blur-sm">
           <p className="text-xs opacity-75 uppercase mb-1">{t('stats.totalSets')}</p>
           <p className="text-xl font-bold">{stats.sets}<span className="text-xs font-normal ml-1">{t('stats.unitSets')}</span></p>
         </div>
@@ -536,7 +536,7 @@ const Home: React.FC = () => {
                 </div>
                 <Check size={24} className="text-white" />
               </div>
-              <div className="grid grid-cols-4 gap-2 text-center">
+              <div className="grid grid-cols-2 gap-3 text-center">
                  <div>
                     <p className="text-xs opacity-75 uppercase">{t('home.calories')}</p>
                     <p className="text-xl font-bold">{existingRecord.totalCalories} <span className="text-xs font-normal">kcal</span></p>
@@ -567,7 +567,7 @@ const Home: React.FC = () => {
             </div>
             <div className="pt-2 text-center">
               <p className="text-xs text-slate-400 italic font-medium px-8">
-                "能坚持的运动就是好运动。"
+                "{t('home.finishTip')}"
               </p>
             </div>
             <div className="space-y-4">
