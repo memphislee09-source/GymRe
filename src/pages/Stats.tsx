@@ -499,14 +499,14 @@ const Stats: React.FC = () => {
           </ResponsiveContainer>
         </div>
 
-        <div className="mt-4 flex w-full overflow-x-auto rounded-full border border-[rgba(17,24,39,0.12)] bg-white p-1 text-xs font-medium no-scrollbar backdrop-blur-xl">
+        <div className="mt-4 grid grid-cols-5 gap-1 text-xs font-medium">
           {(['week', 'month', 'quarter', 'year', 'all'] as DateRange[]).map((r) => (
             <button
               key={r}
               onClick={() => setRange(r)}
               className={clsx(
-                "whitespace-nowrap rounded-full px-3 py-1.5 transition-all",
-                range === r ? "bg-[rgba(14,165,233,0.14)] text-[var(--app-accent)] shadow-[0_10px_24px_rgba(14,165,233,0.12)]" : "text-[rgba(14,116,144,0.72)] hover:bg-[rgba(14,165,233,0.06)] hover:text-[var(--app-accent-strong)]"
+                "min-w-0 rounded-full px-2 py-1.5 text-center whitespace-nowrap transition-all",
+                range === r ? "bg-[rgba(14,165,233,0.14)] text-[var(--app-accent)]" : "text-[rgba(14,116,144,0.72)] hover:bg-[rgba(14,165,233,0.06)] hover:text-[var(--app-accent-strong)]"
               )}
             >
               {t(`stats.${r}`)}
@@ -567,7 +567,7 @@ const Stats: React.FC = () => {
             </ResponsiveContainer>
           </div>
 
-          <div className="mt-4 flex w-full overflow-x-auto rounded-full border border-[rgba(17,24,39,0.12)] bg-white p-1 text-xs font-medium no-scrollbar backdrop-blur-xl">
+          <div className="mt-4 flex w-full gap-2 overflow-x-auto pb-1 text-xs font-medium no-scrollbar">
             {validExercises.map((exercise) => {
               const isActive = activeExerciseId === exercise.id;
               return (
@@ -579,7 +579,7 @@ const Stats: React.FC = () => {
                   className={clsx(
                     "shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 transition-all",
                     isActive
-                      ? "bg-[rgba(14,165,233,0.14)] text-[var(--app-accent)] shadow-[0_10px_24px_rgba(14,165,233,0.12)]"
+                      ? "bg-[rgba(14,165,233,0.14)] text-[var(--app-accent)]"
                       : "text-[rgba(14,116,144,0.72)] hover:bg-[rgba(14,165,233,0.06)] hover:text-[var(--app-accent-strong)]"
                   )}
                 >
