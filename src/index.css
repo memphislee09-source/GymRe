@@ -58,6 +58,23 @@ button, input, select, textarea {
   color: #0f172a;
 }
 
+.stats-chart-surface,
+.stats-chart-surface .recharts-wrapper,
+.stats-chart-surface .recharts-wrapper svg {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stats-chart-surface .recharts-wrapper,
+.stats-chart-surface .recharts-wrapper svg,
+.stats-chart-surface .recharts-wrapper *:focus,
+.stats-chart-surface .recharts-wrapper *:focus-visible {
+  outline: none !important;
+}
+
+.stats-chart-surface .recharts-wrapper {
+  user-select: none;
+}
+
 @keyframes fade-in-up {
   from {
     opacity: 0;

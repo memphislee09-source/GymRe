@@ -480,13 +480,13 @@ const Stats: React.FC = () => {
       </div>
 
       {/* Dynamic Activity Chart */}
-      <div className="rounded-[28px] border border-[rgba(17,24,39,0.12)] bg-white p-4 shadow-[0_18px_48px_rgba(17,24,39,0.08)] backdrop-blur-xl transition-all">
+      <div className="stats-chart-surface rounded-[28px] border border-[rgba(17,24,39,0.12)] bg-white p-4 shadow-[0_18px_48px_rgba(17,24,39,0.08)] backdrop-blur-xl transition-all">
         <h3 className="mb-4 font-bold text-[var(--app-text)] transition-all" style={{ color: getMetricColor() }}>
           {getMetricTitle()} {t('stats.trend')}
         </h3>
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} accessibilityLayer={false}>
+            <BarChart data={chartData} accessibilityLayer={false} tabIndex={-1} style={{ outline: 'none' }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
               <XAxis 
                 dataKey="label" 
@@ -544,14 +544,14 @@ const Stats: React.FC = () => {
 
       {/* Strength Progress Chart */}
       {validExercises.length > 0 && (
-        <div className="rounded-[28px] border border-[rgba(17,24,39,0.12)] bg-white p-4 shadow-[0_18px_48px_rgba(17,24,39,0.08)] backdrop-blur-xl">
+        <div className="stats-chart-surface rounded-[28px] border border-[rgba(17,24,39,0.12)] bg-white p-4 shadow-[0_18px_48px_rgba(17,24,39,0.08)] backdrop-blur-xl">
           <div className="mb-4">
             <h3 className="font-bold text-[var(--app-text)]">{t('stats.strengthProgress')}</h3>
           </div>
           
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={oneRMData} accessibilityLayer={false}>
+              <LineChart data={oneRMData} accessibilityLayer={false} tabIndex={-1} style={{ outline: 'none' }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                 <XAxis 
                   dataKey="dateLabel" 
@@ -620,11 +620,11 @@ const Stats: React.FC = () => {
 
       {/* Muscle Distribution (Always visible, filtered by range) */}
       {muscleData.length > 0 && (
-        <div className="rounded-[28px] border border-[rgba(17,24,39,0.12)] bg-white p-4 shadow-[0_18px_48px_rgba(17,24,39,0.08)] backdrop-blur-xl">
+        <div className="stats-chart-surface rounded-[28px] border border-[rgba(17,24,39,0.12)] bg-white p-4 shadow-[0_18px_48px_rgba(17,24,39,0.08)] backdrop-blur-xl">
           <h3 className="mb-4 font-bold text-[var(--app-text)]">{t('stats.muscleDist')}</h3>
           <div className="h-64 w-full flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart accessibilityLayer={false}>
+              <PieChart accessibilityLayer={false} tabIndex={-1} style={{ outline: 'none' }}>
                 <Pie
                   data={muscleData}
                   cx="50%"
