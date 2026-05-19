@@ -365,8 +365,11 @@ const Stats: React.FC = () => {
             } : undefined}
           >
             <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-[rgba(14,165,233,0.5)] to-transparent" />
-            <p className={clsx("mb-1 text-xs", activeMetric === 'workouts' ? "opacity-75" : "text-slate-400")}>{t('stats.totalWorkouts')}</p>
-            <p className="text-2xl font-bold">{summary.totalWorkouts}</p>
+            <div className="flex h-full flex-col justify-center gap-1.5">
+              <p className={clsx("text-xs font-bold", activeMetric === 'workouts' ? "opacity-75" : "text-slate-400")}>{t('stats.totalWorkouts')}</p>
+              <p className="text-2xl font-bold leading-none">{summary.totalWorkouts}</p>
+              <p className={clsx("text-sm font-normal leading-none", activeMetric === 'workouts' ? "opacity-75" : "text-slate-400")}>{t('stats.unitTimes')}</p>
+            </div>
           </button>
         </div>
 
@@ -384,8 +387,11 @@ const Stats: React.FC = () => {
             color: '#fff',
           } : undefined}
         >
-          <p className={clsx("mb-1 text-xs", activeMetric === 'duration' ? "opacity-75" : "text-slate-400")}>{t('stats.totalDuration')}</p>
-          <p className="text-2xl font-bold">{summary.totalDurationMinutes} <span className="text-sm font-normal">{t('stats.unitMin')}</span></p>
+          <div className="flex h-full flex-col justify-center gap-1.5">
+            <p className={clsx("text-xs font-bold", activeMetric === 'duration' ? "opacity-75" : "text-slate-400")}>{t('stats.totalDuration')}</p>
+            <p className="text-2xl font-bold leading-none">{summary.totalDurationMinutes}</p>
+            <p className={clsx("text-sm font-normal leading-none", activeMetric === 'duration' ? "opacity-75" : "text-slate-400")}>{t('stats.unitMin')}</p>
+          </div>
         </button>
 
         <button 
@@ -402,8 +408,11 @@ const Stats: React.FC = () => {
             color: '#fff',
           } : undefined}
         >
-          <p className={clsx("mb-1 text-xs", activeMetric === 'netDuration' ? "opacity-75" : "text-slate-400")}>{t('stats.netDuration')}</p>
-          <p className="text-2xl font-bold">{summary.totalNetDurationMinutes} <span className="text-sm font-normal">{t('stats.unitMin')}</span></p>
+          <div className="flex h-full flex-col justify-center gap-1.5">
+            <p className={clsx("text-xs font-bold", activeMetric === 'netDuration' ? "opacity-75" : "text-slate-400")}>{t('stats.netDuration')}</p>
+            <p className="text-2xl font-bold leading-none">{summary.totalNetDurationMinutes}</p>
+            <p className={clsx("text-sm font-normal leading-none", activeMetric === 'netDuration' ? "opacity-75" : "text-slate-400")}>{t('stats.unitMin')}</p>
+          </div>
         </button>
 
         <button 
@@ -420,8 +429,11 @@ const Stats: React.FC = () => {
             color: '#fff',
           } : undefined}
         >
-          <p className={clsx("mb-1 text-xs", activeMetric === 'calories' ? "opacity-75" : "text-slate-400")}>{t('stats.totalCalories')}</p>
-          <p className="text-2xl font-bold">{summary.totalCalories} <span className="text-sm font-normal">{t('stats.unitKcal')}</span></p>
+          <div className="flex h-full flex-col justify-center gap-1.5">
+            <p className={clsx("text-xs font-bold", activeMetric === 'calories' ? "opacity-75" : "text-slate-400")}>{t('stats.totalCalories')}</p>
+            <p className="text-2xl font-bold leading-none">{summary.totalCalories}</p>
+            <p className={clsx("text-sm font-normal leading-none", activeMetric === 'calories' ? "opacity-75" : "text-slate-400")}>{t('stats.unitKcal')}</p>
+          </div>
         </button>
 
         <button 
@@ -438,8 +450,11 @@ const Stats: React.FC = () => {
             color: '#fff',
           } : undefined}
         >
-          <p className={clsx("mb-1 text-xs", activeMetric === 'sets' ? "opacity-75" : "text-slate-400")}>{t('stats.totalSets')}</p>
-          <p className="text-2xl font-bold">{summary.totalSets}</p>
+          <div className="flex h-full flex-col justify-center gap-1.5">
+            <p className={clsx("text-xs font-bold", activeMetric === 'sets' ? "opacity-75" : "text-slate-400")}>{t('stats.totalSets')}</p>
+            <p className="text-2xl font-bold leading-none">{summary.totalSets}</p>
+            <p className={clsx("text-sm font-normal leading-none", activeMetric === 'sets' ? "opacity-75" : "text-slate-400")}>{t('stats.unitSets')}</p>
+          </div>
         </button>
 
         <button 
@@ -456,8 +471,11 @@ const Stats: React.FC = () => {
             color: '#fff',
           } : undefined}
         >
-          <p className={clsx("mb-1 text-xs", activeMetric === 'volume' ? "opacity-75" : "text-slate-400")}>{t('stats.totalVolume')}</p>
-          <p className="text-2xl font-bold">{(summary.totalVolume / 1000).toFixed(1)} <span className="text-sm font-normal">{t('stats.unitTon')}</span></p>
+          <div className="flex h-full flex-col justify-center gap-1.5">
+            <p className={clsx("text-xs font-bold", activeMetric === 'volume' ? "opacity-75" : "text-slate-400")}>{t('stats.totalVolume')}</p>
+            <p className="text-2xl font-bold leading-none">{(summary.totalVolume / 1000).toFixed(1)}</p>
+            <p className={clsx("text-sm font-normal leading-none", activeMetric === 'volume' ? "opacity-75" : "text-slate-400")}>{t('stats.unitTon')}</p>
+          </div>
         </button>
       </div>
 
@@ -469,6 +487,7 @@ const Stats: React.FC = () => {
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} accessibilityLayer={false}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
               <XAxis 
                 dataKey="label" 
                 axisLine={false} 
@@ -476,6 +495,14 @@ const Stats: React.FC = () => {
                 tick={{ fontSize: 10, fill: '#94a3b8' }} 
                 dy={10}
                 interval={range === 'month' ? 4 : range === 'quarter' ? 2 : 0} // Adjust tick interval for crowded charts
+              />
+              <YAxis 
+                 hide={false}
+                 axisLine={false}
+                 tickLine={false}
+                 tick={{ fontSize: 10, fill: '#94a3b8' }}
+                 width={30}
+                 domain={['auto', 'auto']}
               />
               <Tooltip 
                 cursor={false}
