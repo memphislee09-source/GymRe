@@ -21,11 +21,18 @@ GymRe 是一款本地优先的 Android 健身追踪器，适合长期记录训�
 
 #### 截图
 
-![首页](docs/public-home/zh/01-home.png)
-![计划](docs/public-home/zh/02-plan.png)
-![训练](docs/public-home/zh/03-training.png)
-![统计](docs/public-home/zh/04-stats.png)
-![动作组](docs/public-home/zh/05-action-groups.png)
+<table>
+  <tr>
+    <td><img src="docs/public-home/zh/01-home.png" alt="首页" /></td>
+    <td><img src="docs/public-home/zh/02-plan.png" alt="计划" /></td>
+    <td><img src="docs/public-home/zh/03-training.png" alt="训练" /></td>
+  </tr>
+  <tr>
+    <td><img src="docs/public-home/zh/04-stats.png" alt="统计" /></td>
+    <td><img src="docs/public-home/zh/05-action-groups.png" alt="动作组" /></td>
+    <td><img src="docs/public-home/zh/06-stats-power-training.png" alt="力量进程与训练部位" /></td>
+  </tr>
+</table>
 
 #### 视频
 
@@ -60,11 +67,18 @@ GymRe is a local-first Android workout tracker built for consistent training log
 
 #### Screenshots
 
-![Home](docs/public-home/en/01-home.jpg)
-![Plan](docs/public-home/en/02-plan.jpg)
-![Training](docs/public-home/en/03-training.png)
-![Stats](docs/public-home/en/04-stats.jpg)
-![Action groups](docs/public-home/en/05-action-groups.jpg)
+<table>
+  <tr>
+    <td><img src="docs/public-home/en/01-home.jpg" alt="Home" /></td>
+    <td><img src="docs/public-home/en/02-plan.jpg" alt="Plan" /></td>
+    <td><img src="docs/public-home/en/03-training.png" alt="Training" /></td>
+  </tr>
+  <tr>
+    <td><img src="docs/public-home/en/04-stats.jpg" alt="Stats" /></td>
+    <td><img src="docs/public-home/en/05-action-groups.jpg" alt="Action groups" /></td>
+    <td><img src="docs/public-home/en/06-stats-power-training.png" alt="Strength trends and muscle distribution" /></td>
+  </tr>
+</table>
 
 #### Videos
 
