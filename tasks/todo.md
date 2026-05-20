@@ -695,3 +695,20 @@
 ## Review
 - 新的 Google release APK 已按现有 release keystore 重新编译，签名指纹与 `/Volumes/code/app-google-release1.2.0.apk` 完全一致。
 - 产物已复制到 `/Volumes/code/app-google-release1.2.0-signed.apk`，可直接用于真机安装测试。
+
+# 本轮训练弹窗居中
+- [x] 定位手机端更换本次动作组弹窗贴底的原因
+- [x] 将训练相关弹窗改为手机端也垂直居中
+- [ ] 构建并同步到安卓模拟器
+- [ ] 在模拟器里复核修改动作弹窗与更换动作组弹窗
+
+## Review
+- 待完成。
+
+# 本轮发行版同步
+- [ ] 重新编译发行版 APK
+- [ ] 复制到稳定测试路径
+- [ ] 提交并推送到 GitHub
+
+## Review
+- 待完成。

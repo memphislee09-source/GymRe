@@ -173,8 +173,8 @@ export const ModifySessionModal: React.FC<ModifySessionModalProps> = ({ isOpen, 
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white w-[calc(100vw-1.5rem)] max-w-[400px] max-h-[calc(100dvh-1.5rem)] sm:max-h-[85vh] rounded-2xl overflow-hidden flex flex-col shadow-2xl animate-in slide-in-from-bottom-10 duration-300">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white w-[calc(100vw-1.5rem)] max-w-[400px] max-h-[calc(100dvh-1.5rem)] sm:max-h-[85vh] rounded-2xl overflow-hidden flex flex-col shadow-2xl animate-in zoom-in-95 duration-200">
         
         {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-slate-100">
