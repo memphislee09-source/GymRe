@@ -1,3 +1,24 @@
+# 本轮私有/公开同步规则
+- [x] 将公开库与私有库的主从关系写成一份简短说明
+- [x] 明确 `GymRe-internal` 为主库、`GymRe` 为公开镜像
+- [x] 确认后续默认先在私有库开发，再筛选公开提交到公开库
+
+## Review
+- 私有库现在作为主库，公开库只承接公开安全的提交。
+- 同步规则已写入 `tasks/public-private-sync.md`，后续可直接按这份说明执行。
+
+# 本轮公开库准备
+- [x] 将 README 收口为中英文公开首页，只保留必要信息
+- [x] 在关于页加入版权与许可证说明
+- [x] 将仓库许可证改为 Apache-2.0 并同步 README 说明
+- [x] 生成并验证 Google / China release APK
+
+## Review
+- README 已改成中英文公开首页，只保留了简介、功能、下载、隐私和许可证。
+- 关于页新增了版权与 Apache-2.0 说明，不改变原有页面结构。
+- `LICENSE` 已切换为 Apache License 2.0，README 也同步指向根许可证文件。
+- 已完成 `npm run build`、`npx cap sync android` 和 `./gradlew :app:assembleGoogleRelease :app:assembleChinaRelease --no-daemon`，输出文件位于 `android/app/build/outputs/apk/google/release/app-google-release.apk` 与 `android/app/build/outputs/apk/china/release/app-china-release.apk`。
+
 # 本轮配色对齐
 - [x] 保持现有功能、布局、交互不变，仅调整颜色
 - [x] 将全站配色收敛到 1.0 版本的浅色基线
@@ -712,3 +733,15 @@
 
 ## Review
 - 待完成。
+
+# 本轮 Remotion 竖版视频重新生成
+- [x] 修复 `/Users/memphis/code/gymre/remotion/src/GymRePromo.tsx` 中断的损坏代码
+- [x] 将用户提供的配乐 `/Users/memphis/Downloads/temp/ComfyUI_00004_.mp3` 拷贝并重命名为 `remotion/public/bgm.mp3`
+- [x] 渲染中文版视频 `gymre-intro.mp4` 并放置于 `/Users/memphis/Downloads/video/`
+- [x] 渲染英文版视频 `gymre-intro-en.mp4` 并放置于 `/Users/memphis/Downloads/video/`
+- [x] 验证输出视频文件完整性
+
+## Review
+- 修复了 `GymRePromo.tsx` 页面源码中由于日志截断造成的代码残缺。
+- 拷贝了用户提供的 ComfyUI 配乐 `ComfyUI_00004_.mp3` 到 Remotion 的 public 目录下作为 `bgm.mp3`。
+- 以 `--concurrency=1` 及本地 Chrome 为执行参数，成功渲染并导出了 9:16 中英文两版竖版视频，文件已完整落盘在 `/Users/memphis/Downloads/video/`，体积分别为 5.9MB 与 5.8MB。
