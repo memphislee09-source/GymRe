@@ -1,5 +1,10 @@
 # GymRe
 
+## Videos
+
+- Chinese intro video: [gymre-intro.mp4](docs/public-home/video/gymre-intro.mp4)
+- English intro video: [gymre-intro-en.mp4](docs/public-home/video/gymre-intro-en.mp4)
+
 <p align="center">
   <img src="docs/public-home/icon.png" alt="GymRe app icon" width="128" />
 </p>
@@ -33,10 +38,6 @@ GymRe 是一款本地优先的 Android 健身追踪器，适合长期记录训�
     <td><img src="docs/public-home/zh/06-stats-power-training.png" alt="力量进程与训练部位" /></td>
   </tr>
 </table>
-
-#### 视频
-
-[![中文介绍视频](docs/public-home/zh/01-home.png)](docs/public-home/video/gymre-intro.mp4)
 
 #### 下载
 
@@ -79,10 +80,6 @@ GymRe is a local-first Android workout tracker built for consistent training log
     <td><img src="docs/public-home/en/06-stats-power-training.png" alt="Strength trends and muscle distribution" /></td>
   </tr>
 </table>
-
-#### Videos
-
-[![English intro video](docs/public-home/en/01-home.jpg)](docs/public-home/video/gymre-intro-en.mp4)
 
 #### Download
 
