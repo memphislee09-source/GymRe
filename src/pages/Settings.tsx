@@ -462,6 +462,7 @@ const Settings: React.FC = () => {
                <div className="text-center space-y-1">
                   <h3 className="text-2xl font-bold text-slate-900">{t('common.appName')}</h3>
                   <p className="text-sm text-slate-400 font-mono">v1.2.0</p>
+                  <p className="text-xs text-slate-500 leading-relaxed">{t('settings.copyright')}</p>
                </div>
 
                <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 text-center max-w-xs">

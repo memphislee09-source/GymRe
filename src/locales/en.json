@@ -161,7 +161,8 @@
     "muscleGroupHint": "You can select more than one muscle group for filtering and categorization.",
     "metValue": "MET Value (Default 3.5)",
     "metValueHint": "Higher values mean the exercise is more intense and burns more energy.",
-    "deleteExerciseConfirm": "Delete exercise \"{{name}}\"?"
+    "deleteExerciseConfirm": "Delete exercise \"{{name}}\"?",
+    "copyright": "Copyright © 2026 memphislee. Licensed under Apache-2.0."
   },
   "muscle": {
     "chest": "Chest",

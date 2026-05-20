@@ -1,39 +1,25 @@
-# GymRe
+# GymRe / 健身计
 
 GymRe is a minimalist, local-first workout tracker for Android.
+GymRe 是一款本地优先的极简 Android 健身追踪器。
 
-## Features
+## What it does / 功能
 
-- Reusable action groups and weekly planning
 - Workout tracking with sets, reps, and load
-- Local statistics and calorie estimates
-- Offline-first data storage
+- Weekly action-group planning
+- Offline statistics and calorie estimates
 - English and Chinese UI
 
-## Development Baseline
+## Download / 下载
 
-`main` is the development baseline. Continue future work from `main`, which carries the latest UI color-alignment and copy fixes.
+- Release APKs are published on GitHub Releases.
+- 公开版 APK 会发布在 GitHub Releases。
 
-## Getting Started
+## Privacy / 隐私
 
-```bash
-npm install
-npm run dev
-```
+- Workout data stays on device.
+- 训练数据只保留在本地设备上。
 
-## Android Build
+## License / 许可
 
-```bash
-npm run build
-npx cap sync android
-cd android
-./gradlew :app:assembleGoogleRelease :app:assembleChinaRelease --no-daemon
-```
-
-## Privacy
-
-GymRe does not send your workout data to a server.
-
-## Contact
-
-- GitHub: [https://github.com/memphislee09-source/GymRe](https://github.com/memphislee09-source/GymRe)
+- Apache-2.0, see [`LICENSE`](./LICENSE)

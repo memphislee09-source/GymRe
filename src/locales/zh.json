@@ -161,7 +161,8 @@
     "muscleGroupHint": "可以同时选择多个肌群，应用会用来分类和筛选。",
     "metValue": "MET值 (默认 3.5)",
     "metValueHint": "数值越高，表示这个动作的强度和消耗越高。",
-    "deleteExerciseConfirm": "删除动作 \"{{name}}\"？"
+    "deleteExerciseConfirm": "删除动作 \"{{name}}\"？",
+    "copyright": "版权 © 2026 memphislee。采用 Apache-2.0 许可。"
   },
   "muscle": {
     "chest": "胸部",
