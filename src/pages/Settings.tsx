@@ -483,9 +483,6 @@ const Settings: React.FC = () => {
                  GitHub
                </a>
 
-               <div className="text-xs text-slate-300 pt-10">
-                 {t('welcome.introTitle')}
-               </div>
             </div>
         </div>
       ) : (
