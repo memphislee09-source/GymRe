@@ -686,3 +686,12 @@
 - 首页完成页提示语已经从硬编码中文改成 `home.finishTip`，中英文文案都已补齐。
 - 计划页 footer quote 仍然走翻译键，整体 tip 体系现在都在跟随语言选择。
 - 设置页切换语言后，首页完成页和计划页的 tip 都会跟着变化。
+
+# 本轮发行版 APK
+- [x] 重新编译 Google 发行版 APK
+- [x] 确认签名指纹与 `/Volumes/code/app-google-release1.2.0.apk` 一致
+- [x] 复制到稳定路径并提供给真机测试
+
+## Review
+- 新的 Google release APK 已按现有 release keystore 重新编译，签名指纹与 `/Volumes/code/app-google-release1.2.0.apk` 完全一致。
+- 产物已复制到 `/Volumes/code/app-google-release1.2.0-signed.apk`，可直接用于真机安装测试。
